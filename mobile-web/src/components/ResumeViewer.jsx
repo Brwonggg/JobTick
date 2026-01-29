@@ -1,0 +1,306 @@
+import { useState } from 'react';
+import { resumeAPI } from '../services/api';
+
+function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
+  const data = resume.parsed_data || {};
+  const [editing, setEditing] = useState(null); // { section, index, field }
+  const [editValue, setEditValue] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [localData, setLocalData] = useState(data);
+
+  const startEdit = (section, index, field, value) => {
+    setEditing({ section, index, field });
+    setEditValue(value || '');
+  };
+
+  const cancelEdit = () => {
+    setEditing(null);
+    setEditValue('');
+  };
+
+  const saveEdit = () => {
+    if (!editing) return;
+    const updated = JSON.parse(JSON.stringify(localData));
+    const { section, index, field } = editing;
+
+    if (section === 'personal_info') {
+      updated.personal_info[field] = editValue;
+    } else if (section === 'skills') {
+      updated.skills[field] = editValue.split(',').map(s => s.trim()).filter(Boolean);
+    } else if (section === 'experience' || section === 'education' || section === 'projects') {
+      if (field === 'achievements') {
+        updated[section][index].achievements = editValue.split('\n').filter(Boolean);
+      } else {
+        updated[section][index][field] = editValue;
+      }
+    }
+
+    setLocalData(updated);
+    setEditing(null);
+    setEditValue('');
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await resumeAPI.update(resume.id, { parsed_data: localData });
+      if (onUpdate) onUpdate();
+    } catch (err) {
+      console.error('Failed to save:', err);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const hasChanges = JSON.stringify(localData) !== JSON.stringify(data);
+
+  const EditableField = ({ section, index, field, value, display }) => {
+    const isEditing = editing?.section === section && editing?.index === index && editing?.field === field;
+
+    if (isEditing) {
+      const isMultiline = field === 'achievements';
+      return (
+        <div className="inline-edit">
+          {isMultiline ? (
+            <textarea
+              className="form-textarea"
+              value={editValue}
+              onChange={(e) => setEditValue(e.target.value)}
+              rows={4}
+              autoFocus
+            />
+          ) : (
+            <input
+              type="text"
+              className="form-input"
+              value={editValue}
+              onChange={(e) => setEditValue(e.target.value)}
+              autoFocus
+            />
+          )}
+          <div className="inline-edit-actions">
+            <button className="btn-sm btn-save" onClick={saveEdit}>Save</button>
+            <button className="btn-sm btn-cancel" onClick={cancelEdit}>Cancel</button>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <span
+        className="editable-field"
+        onClick={() => startEdit(section, index, field, value)}
+        title="Click to edit"
+      >
+        {display || value || '(empty)'}
+      </span>
+    );
+  };
+
+  return (
+    <div className="resume-viewer">
+      <div className="viewer-top-bar">
+        <button className="back-arrow-btn" onClick={onClose}>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M15 4L7 12L15 20" stroke="#3B9CF0" strokeWidth="3" strokeLinecap="square" strokeLinejoin="miter" />
+          </svg>
+        </button>
+      </div>
+
+      {/* Personal Info */}
+      {localData.personal_info && (
+        <div className="preview-section">
+          <div className="preview-section-title">Contact Information</div>
+          <div className="preview-personal">
+            <div className="preview-name">
+              <EditableField section="personal_info" index={null} field="name" value={localData.personal_info.name} />
+            </div>
+            <div className="preview-contact-row">
+              {['email', 'phone', 'location', 'linkedin', 'github'].map((f) => (
+                localData.personal_info[f] ? (
+                  <span key={f} className="contact-item">
+                    <EditableField section="personal_info" index={null} field={f} value={localData.personal_info[f]} />
+                  </span>
+                ) : null
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Education */}
+      {localData.education && localData.education.length > 0 && (
+        <div className="preview-section">
+          <div className="preview-section-title">Education</div>
+          {localData.education.map((edu, i) => (
+            <div key={i} className="preview-item">
+              <div className="preview-item-header">
+                <div>
+                  <strong>
+                    <EditableField section="education" index={i} field="institution" value={edu.institution} />
+                  </strong>
+                  {edu.location && (
+                    <span className="preview-location"> — <EditableField section="education" index={i} field="location" value={edu.location} /></span>
+                  )}
+                </div>
+                <div className="preview-dates">
+                  <EditableField section="education" index={i} field="dates" value={edu.dates} />
+                </div>
+              </div>
+              <div className="preview-item-sub">
+                <em>
+                  <EditableField section="education" index={i} field="degree" value={edu.degree} />
+                  {edu.field && <> in <EditableField section="education" index={i} field="field" value={edu.field} /></>}
+                </em>
+              </div>
+              {edu.achievements && edu.achievements.length > 0 && (
+                <ul className="preview-bullets">
+                  {edu.achievements.map((a, j) => <li key={j}>{a}</li>)}
+                </ul>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Experience */}
+      {localData.experience && localData.experience.length > 0 && (
+        <div className="preview-section">
+          <div className="preview-section-title">Experience</div>
+          {localData.experience.map((exp, i) => (
+            <div key={i} className="preview-item">
+              <div className="preview-item-header">
+                <div>
+                  <strong>
+                    <EditableField section="experience" index={i} field="title" value={exp.title} />
+                  </strong>
+                  {exp.company && (
+                    <span> — <EditableField section="experience" index={i} field="company" value={exp.company} /></span>
+                  )}
+                </div>
+                <div className="preview-dates">
+                  <EditableField section="experience" index={i} field="dates" value={exp.dates} />
+                </div>
+              </div>
+              {exp.achievements && exp.achievements.length > 0 && (
+                <div className="editable-bullets" onClick={() => startEdit('experience', i, 'achievements', exp.achievements.join('\n'))}>
+                  <ul className="preview-bullets">
+                    {exp.achievements.map((a, j) => <li key={j}>{a}</li>)}
+                  </ul>
+                </div>
+              )}
+              {editing?.section === 'experience' && editing?.index === i && editing?.field === 'achievements' && (
+                <div className="inline-edit">
+                  <textarea
+                    className="form-textarea"
+                    value={editValue}
+                    onChange={(e) => setEditValue(e.target.value)}
+                    rows={5}
+                    placeholder="One bullet point per line"
+                    autoFocus
+                  />
+                  <div className="inline-edit-actions">
+                    <button className="btn-sm btn-save" onClick={saveEdit}>Save</button>
+                    <button className="btn-sm btn-cancel" onClick={cancelEdit}>Cancel</button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Projects */}
+      {localData.projects && localData.projects.length > 0 && (
+        <div className="preview-section">
+          <div className="preview-section-title">Projects</div>
+          {localData.projects.map((proj, i) => (
+            <div key={i} className="preview-item">
+              <div className="preview-item-header">
+                <div>
+                  <strong>
+                    <EditableField section="projects" index={i} field="name" value={proj.name} />
+                  </strong>
+                  {proj.technologies && proj.technologies.length > 0 && (
+                    <span className="preview-tech"> | {proj.technologies.join(', ')}</span>
+                  )}
+                </div>
+                {proj.dates && (
+                  <div className="preview-dates">
+                    <EditableField section="projects" index={i} field="dates" value={proj.dates} />
+                  </div>
+                )}
+              </div>
+              {proj.achievements && proj.achievements.length > 0 && (
+                <div className="editable-bullets" onClick={() => startEdit('projects', i, 'achievements', proj.achievements.join('\n'))}>
+                  <ul className="preview-bullets">
+                    {proj.achievements.map((a, j) => <li key={j}>{a}</li>)}
+                  </ul>
+                </div>
+              )}
+              {editing?.section === 'projects' && editing?.index === i && editing?.field === 'achievements' && (
+                <div className="inline-edit">
+                  <textarea
+                    className="form-textarea"
+                    value={editValue}
+                    onChange={(e) => setEditValue(e.target.value)}
+                    rows={4}
+                    placeholder="One bullet point per line"
+                    autoFocus
+                  />
+                  <div className="inline-edit-actions">
+                    <button className="btn-sm btn-save" onClick={saveEdit}>Save</button>
+                    <button className="btn-sm btn-cancel" onClick={cancelEdit}>Cancel</button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Skills */}
+      {localData.skills && (
+        <div className="preview-section">
+          <div className="preview-section-title">Technical Skills</div>
+          <div className="preview-skills">
+            {Object.entries(localData.skills).map(([category, items]) => {
+              if (!items || (Array.isArray(items) && items.length === 0)) return null;
+              const displayItems = Array.isArray(items) ? items.join(', ') : items;
+              if (!displayItems) return null;
+              const label = category.charAt(0).toUpperCase() + category.slice(1).replace('_', ' ');
+              return (
+                <div key={category} className="preview-skill-row">
+                  <strong>{label}:</strong>{' '}
+                  <EditableField
+                    section="skills"
+                    index={null}
+                    field={category}
+                    value={Array.isArray(items) ? items.join(', ') : items}
+                    display={displayItems}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Actions */}
+      <div className="viewer-actions">
+        {hasChanges && (
+          <button className="btn btn-primary" onClick={handleSave} disabled={saving}>
+            {saving ? 'Saving...' : 'Save Changes'}
+          </button>
+        )}
+        {onExportPdf && (
+          <button className="btn btn-outline" onClick={() => onExportPdf(resume.id)} style={{ marginTop: hasChanges ? '8px' : '0' }}>
+            Export PDF
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default ResumeViewer;

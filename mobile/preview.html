@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JobTailor Mobile App - Preview</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #1E40AF 0%, #0D9488 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            width: 100%;
+            display: flex;
+            gap: 40px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .info {
+            flex: 1;
+            min-width: 300px;
+            color: white;
+        }
+
+        .info h1 {
+            font-size: 48px;
+            margin-bottom: 20px;
+            font-weight: 700;
+        }
+
+        .info p {
+            font-size: 20px;
+            margin-bottom: 30px;
+            opacity: 0.9;
+        }
+
+        .status {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            margin: 10px 0;
+            font-size: 16px;
+        }
+
+        .status-icon {
+            width: 24px;
+            height: 24px;
+            margin-right: 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .check {
+            color: #16A34A;
+            background: white;
+            border-radius: 50%;
+        }
+
+        .pending {
+            color: #F59E0B;
+            background: white;
+            border-radius: 50%;
+        }
+
+        .phone-mockup {
+            flex: 1;
+            min-width: 300px;
+            max-width: 375px;
+            height: 667px;
+            background: #F8FAFC;
+            border-radius: 36px;
+            box-shadow: 0 40px 80px rgba(0, 0, 0, 0.3);
+            padding: 12px;
+            position: relative;
+        }
+
+        .phone-screen {
+            width: 100%;
+            height: 100%;
+            background: white;
+            border-radius: 24px;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .app-header {
+            background: #1E40AF;
+            color: white;
+            padding: 60px 20px 20px;
+            text-align: center;
+        }
+
+        .app-header h2 {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        .app-content {
+            padding: 20px;
+        }
+
+        .card {
+            background: white;
+            border: 1px solid #E5E7EB;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .card h3 {
+            font-size: 18px;
+            color: #1E293B;
+            margin-bottom: 8px;
+        }
+
+        .card p {
+            color: #64748B;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .btn {
+            background: #1E40AF;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            text-decoration: none;
+            display: inline-block;
+            margin-top: 10px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 2px solid #1E40AF;
+            color: #1E40AF;
+        }
+
+        .bottom-nav {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            border-top: 1px solid #E5E7EB;
+            display: flex;
+            justify-content: space-around;
+            padding: 12px 0;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #94A3B8;
+            font-size: 12px;
+        }
+
+        .nav-item.active {
+            color: #1E40AF;
+        }
+
+        .nav-icon {
+            width: 24px;
+            height: 24px;
+            margin-bottom: 4px;
+        }
+
+        .instructions {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 20px;
+        }
+
+        .instructions h3 {
+            font-size: 20px;
+            margin-bottom: 15px;
+        }
+
+        .instructions ol {
+            margin-left: 20px;
+        }
+
+        .instructions li {
+            margin: 10px 0;
+            line-height: 1.6;
+        }
+
+        .instructions a {
+            color: white;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="info">
+            <h1>📱 JobTailor Mobile App</h1>
+            <p>Your AI-powered job search and resume tailoring app is ready!</p>
+
+            <div class="status">
+                <h3 style="margin-bottom: 15px;">Setup Status</h3>
+                <div class="status-item">
+                    <span class="status-icon check">✓</span>
+                    Backend API Running on port 8000
+                </div>
+                <div class="status-item">
+                    <span class="status-icon check">✓</span>
+                    Database initialized
+                </div>
+                <div class="status-item">
+                    <span class="status-icon check">✓</span>
+                    Mobile app code ready
+                </div>
+                <div class="status-item">
+                    <span class="status-icon pending">⏳</span>
+                    Waiting for Node.js installation
+                </div>
+            </div>
+
+            <div class="instructions">
+                <h3>🚀 To View Live Mobile App:</h3>
+                <ol>
+                    <li><strong>Install Node.js</strong> from <a href="https://nodejs.org/" target="_blank">nodejs.org</a></li>
+                    <li><strong>Restart your terminal</strong> after installation</li>
+                    <li><strong>Tell Claude:</strong> "Node.js is installed"</li>
+                    <li>I'll start the Expo server for you!</li>
+                    <li>Access the app at <strong>http://localhost:19006</strong></li>
+                </ol>
+            </div>
+
+            <div class="instructions">
+                <h3>✨ What's Already Built:</h3>
+                <ul style="list-style: none;">
+                    <li>✓ User authentication (login/register)</li>
+                    <li>✓ Home dashboard</li>
+                    <li>✓ Job search interface</li>
+                    <li>✓ Application tracking</li>
+                    <li>✓ User profile management</li>
+                    <li>✓ Material Design UI</li>
+                    <li>✓ Bottom tab navigation</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="phone-mockup">
+            <div class="phone-screen">
+                <div class="app-header">
+                    <h2>Welcome back!</h2>
+                    <p style="opacity: 0.9; margin-top: 5px;">test@example.com</p>
+                </div>
+
+                <div class="app-content">
+                    <div class="card">
+                        <h3>Quick Stats</h3>
+                        <div style="display: flex; justify-content: space-around; margin-top: 15px;">
+                            <div style="text-align: center;">
+                                <div style="font-size: 32px; font-weight: bold; color: #1E40AF;">0</div>
+                                <div style="color: #64748B; font-size: 14px;">Applications</div>
+                            </div>
+                            <div style="text-align: center;">
+                                <div style="font-size: 32px; font-weight: bold; color: #1E40AF;">0</div>
+                                <div style="color: #64748B; font-size: 14px;">Interviews</div>
+                            </div>
+                            <div style="text-align: center;">
+                                <div style="font-size: 32px; font-weight: bold; color: #1E40AF;">0</div>
+                                <div style="color: #64748B; font-size: 14px;">Offers</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h3>AI Resume Tailoring</h3>
+                        <p>Transform your resume to match any job posting with AI-powered tailoring.</p>
+                        <a href="#" class="btn">Tailor Resume</a>
+                    </div>
+
+                    <div class="card">
+                        <h3>Recommended Jobs</h3>
+                        <p>No jobs recommended yet. Start by creating your master resume.</p>
+                        <a href="#" class="btn btn-outline">Browse Jobs</a>
+                    </div>
+                </div>
+
+                <div class="bottom-nav">
+                    <div class="nav-item active">
+                        <div class="nav-icon">🏠</div>
+                        <span>Home</span>
+                    </div>
+                    <div class="nav-item">
+                        <div class="nav-icon">💼</div>
+                        <span>Jobs</span>
+                    </div>
+                    <div class="nav-item">
+                        <div class="nav-icon">📄</div>
+                        <span>Applications</span>
+                    </div>
+                    <div class="nav-item">
+                        <div class="nav-icon">👤</div>
+                        <span>Profile</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

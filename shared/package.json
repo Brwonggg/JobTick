@@ -1,0 +1,8 @@
+{
+  "name": "@jobtailor/shared",
+  "version": "1.0.0",
+  "description": "Shared code for JobTailor web and mobile apps",
+  "main": "index.ts",
+  "types": "index.ts",
+  "private": true
+}
