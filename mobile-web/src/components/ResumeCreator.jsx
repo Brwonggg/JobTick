@@ -1,26 +1,49 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { resumeAPI } from '../services/api';
 
 const STEPS = [
   {
     key: 'education',
     label: 'Education',
-    placeholder: 'Describe your education. Include:\n- School name, degree, field of study\n- Location and dates attended\n- Any notable achievements or GPA\n\nExample:\nSouthwestern University, Georgetown TX\nBachelor of Arts in Computer Science, Minor in Business\nAug 2018 - May 2021\nDean\'s List all semesters',
+    instructions: null, // Hide guidance section for education
+    example: null,
+    placeholder: `School name, location
+Degree, field of study
+Dates attended (e.g., Aug 2018 - May 2021)
+Notable achievements or GPA`,
   },
   {
     key: 'experience',
     label: 'Experience',
-    placeholder: 'Describe your work experience. Include:\n- Job title, company, location, dates\n- What you did, tools you used, impact you made\n- Any metrics or achievements\n\nExample:\nResearch Assistant at Texas A&M, College Station TX\nJune 2020 - Present\nBuilt a REST API using FastAPI and PostgreSQL for learning management data. Developed a full-stack app with Flask, React and Docker to analyze GitHub data.',
+    instructions: [
+      'Job title, company, location, dates',
+      'What you did, tools you used, impact you made',
+      'Any metrics or achievements',
+    ],
+    example: 'Research Assistant at Texas A&M, College Station TX\nJune 2020 - Present\nBuilt a REST API using FastAPI and PostgreSQL for learning management data. Developed a full-stack app with Flask, React and Docker to analyze GitHub data.',
+    placeholder: 'Enter your work experience here...',
   },
   {
     key: 'projects',
     label: 'Projects',
-    placeholder: 'Describe your personal or academic projects. Include:\n- Project name and technologies used\n- What it does and your role\n- Any metrics (downloads, users, stars)\n\nExample:\nGitlytics - Python, Flask, React, PostgreSQL, Docker\nFull-stack web app that visualizes GitHub collaboration data. Implemented OAuth, used Celery and Redis for async tasks.',
+    instructions: [
+      'Project name and technologies used',
+      'What it does and your role',
+      'Any metrics (downloads, users, stars)',
+    ],
+    example: 'Gitlytics - Python, Flask, React, PostgreSQL, Docker\nFull-stack web app that visualizes GitHub collaboration data. Implemented OAuth, used Celery and Redis for async tasks.',
+    placeholder: 'Enter your projects here...',
   },
   {
     key: 'skills',
     label: 'Technical Skills',
-    placeholder: 'List your skills. Include:\n- Programming languages\n- Frameworks and libraries\n- Developer tools\n- Any certifications\n\nExample:\nLanguages: Java, Python, JavaScript, SQL\nFrameworks: React, Node.js, Flask, FastAPI\nTools: Git, Docker, AWS, VS Code',
+    instructions: [
+      'Programming languages',
+      'Frameworks and libraries',
+      'Developer tools and certifications',
+    ],
+    example: 'Languages: Java, Python, JavaScript, SQL\nFrameworks: React, Node.js, Flask, FastAPI\nTools: Git, Docker, AWS, VS Code',
+    placeholder: 'Enter your skills here...',
   },
 ];
 
@@ -75,7 +98,22 @@ function ResumeCreator({ onComplete }) {
       setPreview(result);
       setStep(STEPS.length); // go to preview
     } catch (err) {
-      setError(err.response?.data?.detail || 'Failed to generate resume. Please try again.');
+      const detail = err.response?.data?.detail || '';
+      let userMessage = 'Failed to generate resume. Please try again.';
+
+      if (detail.includes('API key') || detail.includes('OpenAI')) {
+        userMessage = 'Resume generation is temporarily unavailable. Please try again later.';
+      } else if (detail.includes('JSON') || detail.includes('parse')) {
+        userMessage = 'Something went wrong processing your resume. Please try again.';
+      } else if (err.response?.status === 400) {
+        userMessage = detail || 'Please check your input and try again.';
+      } else if (err.response?.status === 401) {
+        userMessage = 'Please log in to create a resume.';
+      } else if (!navigator.onLine) {
+        userMessage = 'No internet connection. Please check your network and try again.';
+      }
+
+      setError(userMessage);
     } finally {
       setLoading(false);
     }
@@ -135,11 +173,41 @@ function ResumeCreator({ onComplete }) {
     }
   };
 
+  const handleExportPdf = async () => {
+    if (!preview?.id) return;
+    try {
+      const blob = await resumeAPI.export(preview.id, 'pdf');
+      const url = window.URL.createObjectURL(new Blob([blob]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `${title || 'resume'}.pdf`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('Export failed:', err);
+      setError('Failed to export PDF. Please try again.');
+    }
+  };
+
   const canProceed = () => {
     if (step === 0) return formData.education.trim().length > 0;
     // Other steps are optional
     return true;
   };
+
+  // Handle Ctrl+Enter to proceed to next step
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !isPreview && !loading && canProceed()) {
+        e.preventDefault();
+        handleNext();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [step, formData, isPreview, loading]);
 
   // Loading state
   if (loading) {
@@ -296,6 +364,9 @@ function ResumeCreator({ onComplete }) {
           <button className="btn btn-outline" onClick={handleBack}>
             Back to Edit
           </button>
+          <button className="btn btn-outline" onClick={handleExportPdf}>
+            Export PDF
+          </button>
           {!saved ? (
             <button className="btn btn-primary" onClick={handleSave} disabled={saving}>
               {saving ? 'Saving...' : 'Save Resume'}
@@ -313,32 +384,51 @@ function ResumeCreator({ onComplete }) {
   // Form steps
   return (
     <div className="resume-creator">
-      <div className="creator-header">
-        <h2>Create Resume</h2>
-        <div className="creator-progress">
-          {STEPS.map((s, i) => (
-            <div
-              key={s.key}
-              className={`progress-dot ${i === step ? 'active' : ''} ${i < step ? 'completed' : ''}`}
-              onClick={() => i <= step && setStep(i)}
-            />
-          ))}
+      <div className={`creator-top-row ${!currentStep.instructions ? 'no-guidance' : ''}`}>
+        <div className="creator-header">
+          <h2>Create Resume</h2>
+          <div className="creator-progress">
+            {STEPS.map((s, i) => (
+              <div
+                key={s.key}
+                className={`progress-dot ${i === step ? 'active' : ''} ${i < step ? 'completed' : ''}`}
+                onClick={() => i <= step && setStep(i)}
+              />
+            ))}
+          </div>
+          <p className="creator-step-label">
+            Step {step + 1} of {STEPS.length}: {currentStep.label}
+          </p>
         </div>
-        <p className="creator-step-label">
-          Step {step + 1} of {STEPS.length}: {currentStep.label}
-        </p>
+
+        {currentStep.instructions && (
+          <div className="creator-guidance">
+            <div className="creator-include">
+              <div className="creator-section-title">Include:</div>
+              <ul className="creator-section-list">
+                {currentStep.instructions.map((item, i) => (
+                  <li key={i}>{item}</li>
+                ))}
+              </ul>
+            </div>
+            {currentStep.example && (
+              <div className="creator-example-box">
+                <div className="creator-section-title">Example:</div>
+                <pre className="creator-example">{currentStep.example}</pre>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {error && <div className="alert alert-error">{error}</div>}
 
-      <div className="form-group">
-        <label className="form-label">{currentStep.label}</label>
+      <div className="creator-input-area">
         <textarea
           className="form-textarea creator-textarea"
           value={formData[currentStep.key]}
           onChange={(e) => setFormData({ ...formData, [currentStep.key]: e.target.value })}
           placeholder={currentStep.placeholder}
-          rows={10}
         />
       </div>
 

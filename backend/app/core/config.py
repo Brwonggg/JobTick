@@ -45,7 +45,7 @@ class Settings(BaseSettings):
     MAX_FILE_SIZE: int = 10485760  # 10MB
 
     # CORS
-    ALLOWED_ORIGINS: Union[List[str], str] = "http://localhost:3000,http://localhost:19006,http://localhost:19000"
+    ALLOWED_ORIGINS: Union[List[str], str] = "http://localhost:3000,http://localhost:3001,http://localhost:19006,http://localhost:19000"
 
     @field_validator('ALLOWED_ORIGINS', mode='before')
     @classmethod
@@ -60,6 +60,10 @@ class Settings(BaseSettings):
 
     # Job Aggregation
     JOB_AGGREGATION_INTERVAL: int = 3600
+
+    # Adzuna API (for job aggregation)
+    ADZUNA_API_ID: str = ""
+    ADZUNA_API_KEY: str = ""
 
     class Config:
         env_file = ".env"

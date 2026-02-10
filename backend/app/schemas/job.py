@@ -2,7 +2,7 @@
 Job Pydantic schemas for API validation.
 """
 from datetime import datetime
-from typing import Optional
+from typing import Optional, List
 from uuid import UUID
 from pydantic import BaseModel
 
@@ -47,6 +47,12 @@ class JobInDB(JobBase):
     is_active: bool
     created_at: datetime
     updated_at: datetime
+    # New detail fields
+    company_website: Optional[str] = None
+    recruiter_email: Optional[str] = None
+    skills: Optional[List[str]] = []
+    apply_url: Optional[str] = None
+    source_url: Optional[str] = None
 
     class Config:
         from_attributes = True
@@ -55,6 +61,9 @@ class JobInDB(JobBase):
 class Job(JobInDB):
     """Schema for job response."""
     match_score: Optional[float] = None  # Calculated at runtime
+    matching_skills: Optional[List[str]] = []  # Skills matching user's resume
+    brief: Optional[str] = None  # Short summary for card display
+    applicants: Optional[int] = 0  # Number of applicants
 
 
 class JobSearch(BaseModel):

@@ -24,11 +24,17 @@ async def tailor_resume_keyword_optimization(
     Returns:
         dict: Contains 'tailored_resume' and 'insights'
     """
+    # Research company and hiring intelligence
+    company_context = await _research_company(job_description)
+    intelligence_section = ""
+    if company_context:
+        intelligence_section = f"\nHiring Intelligence:\n{company_context}\n\nUse this intelligence to identify the most critical keywords and avoid red flags.\n"
+
     prompt = f"""You are an ATS (Applicant Tracking System) optimization expert.
 
 Job Description:
 {job_description}
-
+{intelligence_section}
 Current Resume:
 {json.dumps(resume_data, indent=2)}
 
@@ -37,6 +43,10 @@ Task: Optimize this resume for ATS by:
 2. Highlighting matching skills in the resume
 3. Suggesting where to add relevant keywords naturally
 4. Maintaining honesty - don't add false skills
+5. Do NOT append explanatory commentary like "demonstrating X" or "aligning with Y" to bullet points
+6. Do NOT end bullet points with a period
+7. Never remove existing bullet points - rephrase them to be relevant instead
+8. Do NOT add a summary or objective section
 
 Return JSON with:
 {{
@@ -64,15 +74,98 @@ Return JSON with:
     return json.loads(response)
 
 
+async def _research_company(job_description: str) -> str:
+    """
+    Extract company name from job description and research its mission,
+    values, culture, hiring intelligence, and what makes candidates succeed or fail.
+    Returns a company context string to feed into the tailoring prompt.
+    """
+    try:
+        prompt = f"""From this job description, identify the company and provide everything you know about them AND about what makes applications succeed or fail for this type of role.
+
+Job Description:
+{job_description}
+
+Return JSON with:
+{{
+  "company_name": "string or null if not identifiable",
+  "industry": "string",
+  "mission": "company mission statement or summary",
+  "values": ["value1", "value2"],
+  "culture": "description of work culture and what they value in employees",
+  "tech_stack": ["known technologies they use"],
+  "hiring_style": "what they typically look for in candidates based on their reputation",
+  "tips": "specific advice for tailoring a resume for this company",
+  "ats_keywords_to_include": ["exact keyword phrases that ATS systems for this role would scan for"],
+  "common_rejection_reasons": ["why candidates typically get rejected for this type of role at this type of company"],
+  "recruiter_priorities": ["what recruiters screening for this role care about most, in priority order"],
+  "red_flags_to_avoid": ["resume patterns, phrases, or formatting that would cause filtering or rejection"],
+  "differentiators": ["what makes a candidate stand out vs blend in for this role and company"],
+  "industry_norms": "what resumes in this industry and role level typically look like, expected length, tone, and conventions"
+}}
+
+Use your full knowledge of hiring practices, recruiter preferences, ATS systems, and company reputations. Even if the company is not identifiable, provide thorough hiring intelligence for the role type and industry."""
+
+        messages = [
+            {"role": "system", "content": "You are a hiring intelligence expert and career research analyst. You have deep knowledge of companies, ATS systems, recruiter screening patterns, common rejection reasons, and what makes candidates stand out in applications. Return only valid JSON."},
+            {"role": "user", "content": prompt}
+        ]
+
+        response = await openai_service.chat_completion(
+            messages=messages,
+            model=openai_service.cheap_model,
+            temperature=0.4,
+            response_format={"type": "json_object"}
+        )
+
+        research = json.loads(response)
+
+        # Build context string
+        parts = []
+        if research.get("company_name"):
+            parts.append(f"Company: {research['company_name']}")
+        if research.get("industry"):
+            parts.append(f"Industry: {research['industry']}")
+        if research.get("mission"):
+            parts.append(f"Mission: {research['mission']}")
+        if research.get("values"):
+            parts.append(f"Values: {', '.join(research['values'])}")
+        if research.get("culture"):
+            parts.append(f"Culture: {research['culture']}")
+        if research.get("hiring_style"):
+            parts.append(f"Hiring style: {research['hiring_style']}")
+        if research.get("tips"):
+            parts.append(f"Tips: {research['tips']}")
+        if research.get("ats_keywords_to_include"):
+            parts.append(f"Critical ATS keywords: {', '.join(research['ats_keywords_to_include'])}")
+        if research.get("common_rejection_reasons"):
+            parts.append(f"Common rejection reasons: {', '.join(research['common_rejection_reasons'])}")
+        if research.get("recruiter_priorities"):
+            parts.append(f"Recruiter priorities: {', '.join(research['recruiter_priorities'])}")
+        if research.get("red_flags_to_avoid"):
+            parts.append(f"Red flags to avoid: {', '.join(research['red_flags_to_avoid'])}")
+        if research.get("differentiators"):
+            parts.append(f"What makes candidates stand out: {', '.join(research['differentiators'])}")
+        if research.get("industry_norms"):
+            parts.append(f"Industry resume norms: {research['industry_norms']}")
+
+        return "\n".join(parts) if parts else ""
+    except Exception:
+        return ""
+
+
 async def tailor_resume_full_rewrite(
     resume_data: Dict[str, Any],
-    job_description: str
+    job_description: str,
+    learning_context: str = ""
 ) -> Dict[str, Any]:
     """
-    Level 2: Full Rewrite
+    Level 2: Full Rewrite with Company Research
+    - Research the company's mission, values, culture
     - Analyze job requirements deeply
-    - Rewrite experience descriptions to match role
+    - Rewrite experience descriptions to match role and company
     - Emphasize relevant skills
+    - Optimize for both ATS and human reviewers
     - Uses GPT-4 for quality
 
     Args:
@@ -82,40 +175,82 @@ async def tailor_resume_full_rewrite(
     Returns:
         dict: Contains 'tailored_resume' and 'insights'
     """
-    prompt = f"""You are an expert resume writer specializing in tailoring resumes for specific jobs.
+    # Step 1: Research the company
+    company_context = await _research_company(job_description)
 
-Job Description:
+    company_section = ""
+    if company_context:
+        company_section = f"""
+## Company & Hiring Intelligence
+{company_context}
+
+Use this intelligence to:
+- Mirror exact ATS keywords naturally throughout the resume
+- Align language and tone with the company's values and culture
+- Emphasize experiences that resonate with their mission
+- Avoid patterns listed as red flags or common rejection reasons
+- Prioritize what recruiters in this field care about most
+- Frame achievements to match what differentiates successful candidates
+- Follow industry resume norms and conventions
+"""
+
+    learning_section = ""
+    if learning_context:
+        learning_section = f"""
+## Learning from Past Applications
+{learning_context}
+
+Use these insights to avoid patterns that led to rejections and emphasize patterns that led to interviews/offers.
+"""
+
+    prompt = f"""You are an expert resume writer and career strategist specializing in tailoring resumes for specific jobs and companies.
+
+## Job Description
 {job_description}
-
-Current Resume:
+{company_section}{learning_section}
+## Current Resume
 {json.dumps(resume_data, indent=2)}
 
-Task: Rewrite this resume to perfectly match the job requirements:
-1. Analyze the job's key requirements and qualifications
-2. Rewrite experience descriptions to highlight relevant achievements
-3. Reorder and emphasize skills that match the job
-4. Adjust the professional summary to align with the role
-5. Maintain truthfulness - enhance presentation, don't fabricate
+## Task
+Rewrite this resume to maximize the candidate's chances of getting an interview:
+
+1. **ATS Optimization**: Ensure key terms from the job description appear naturally in the resume. Mirror the job posting's exact phrasing where the candidate has matching experience.
+2. **Company Alignment**: Phrase achievements using language that aligns with the company's values and culture. Show the candidate would be a cultural fit.
+3. **Impact-First Bullet Points**: Rewrite every bullet point to lead with measurable impact (numbers, percentages, outcomes). Use strong action verbs.
+4. **Skills Reordering**: Put the most relevant skills first. Remove or deprioritize skills not relevant to this role.
+5. **Experience Reframing**: Rewrite experience descriptions to emphasize the aspects most relevant to the target role, even if they were secondary responsibilities.
+6. **Human Appeal**: Beyond ATS, make the resume compelling for the hiring manager. Tell a coherent career story that leads naturally to this role.
+7. **Truthfulness**: Enhance presentation and framing, but never fabricate experiences, skills, or metrics.
+8. **Bullet Point Style**: Do NOT append explanatory commentary like "demonstrating X", "aligning with Y", or "showcasing Z" to bullet points. Let achievements speak for themselves — recruiters infer the value.
+9. **No Trailing Periods**: Do NOT end bullet points with a period. Resume bullets omit trailing periods.
+10. **Preserve All Content**: Never remove existing bullet points from any section including projects. Rephrase every bullet to sound relevant to the target role, even if the original seems unrelated.
+11. **No Summary**: Do NOT add a summary or objective section. If one exists, remove it.
+
+## Output Format
+The tailored_resume MUST use the exact same JSON structure as the input resume.
 
 Return JSON with:
 {{
-  "tailored_resume": {{...completely rewritten resume...}},
+  "tailored_resume": {{...completely rewritten resume with same structure...}},
   "insights": {{
-    "key_changes": ["change1", "change2"],
+    "company_name": "identified company name or null",
+    "key_changes": ["change1", "change2", "change3"],
     "match_score": 92,
-    "strengths_highlighted": ["strength1", "strength2"],
-    "recommendations": ["recommendation1", "recommendation2"]
+    "strengths": ["strength1", "strength2"],
+    "recommendations": ["recommendation1", "recommendation2"],
+    "ats_keywords_added": ["keyword1", "keyword2"],
+    "company_alignment_notes": "how the resume was aligned to the company"
   }}
 }}"""
 
     messages = [
-        {"role": "system", "content": "You are a professional resume writer with expertise in job matching. Return only valid JSON."},
+        {"role": "system", "content": "You are a professional resume writer and career strategist with deep expertise in ATS optimization, hiring psychology, and company research. You craft resumes that pass ATS systems AND impress human reviewers. Return only valid JSON."},
         {"role": "user", "content": prompt}
     ]
 
     response = await openai_service.chat_completion(
         messages=messages,
-        model=openai_service.default_model,  # Use GPT-4 for quality
+        model=openai_service.default_model,
         temperature=0.7,
         response_format={"type": "json_object"}
     )
@@ -142,11 +277,17 @@ async def tailor_resume_coaching_mode(
     Returns:
         dict: Contains 'tailored_resume', 'insights', and 'coaching'
     """
+    # Research company and hiring intelligence
+    company_context = await _research_company(job_description)
+    intelligence_section = ""
+    if company_context:
+        intelligence_section = f"\nCompany & Hiring Intelligence:\n{company_context}\n"
+
     prompt = f"""You are a professional career coach providing personalized resume coaching.
 
 Job Description:
 {job_description}
-
+{intelligence_section}
 Current Resume:
 {json.dumps(resume_data, indent=2)}
 
@@ -156,6 +297,10 @@ Task: Provide comprehensive coaching:
 3. Identify skill gaps and how to address them
 4. Provide interview preparation tips
 5. Suggest career development actions
+6. Do NOT append explanatory commentary like "demonstrating X" or "aligning with Y" to bullet points
+7. Do NOT end bullet points with a period
+8. Never remove existing bullet points - rephrase them to be relevant instead
+9. Do NOT add a summary or objective section
 
 Return JSON with:
 {{
@@ -197,7 +342,8 @@ Return JSON with:
 async def tailor_resume(
     resume_data: Dict[str, Any],
     job_description: str,
-    level: str = "keyword"
+    level: str = "keyword",
+    learning_context: str = ""
 ) -> Dict[str, Any]:
     """
     Main function to tailor a resume based on the selected level.
@@ -216,7 +362,7 @@ async def tailor_resume(
     if level == "keyword":
         result = await tailor_resume_keyword_optimization(resume_data, job_description)
     elif level == "rewrite":
-        result = await tailor_resume_full_rewrite(resume_data, job_description)
+        result = await tailor_resume_full_rewrite(resume_data, job_description, learning_context)
     elif level == "coaching":
         result = await tailor_resume_coaching_mode(resume_data, job_description)
     else:
@@ -225,8 +371,34 @@ async def tailor_resume(
             detail=f"Invalid tailoring level: {level}. Must be one of: keyword, rewrite, coaching"
         )
 
-    # Score the tailored result
+    # Hard-enforce: never include summary or objective
     tailored_data = result.get("tailored_resume", resume_data)
+    tailored_data.pop("summary", None)
+    tailored_data.pop("objective", None)
+
+    # Hard-enforce: never remove bullet points from experience or projects
+    # If GPT dropped achievements, restore originals
+    for section in ("experience", "projects"):
+        originals = resume_data.get(section, [])
+        tailored = tailored_data.get(section, [])
+        for i, orig_item in enumerate(originals):
+            orig_achievements = orig_item.get("achievements", [])
+            if not orig_achievements:
+                continue
+            if i < len(tailored):
+                tailored_achievements = tailored[i].get("achievements", [])
+                if not tailored_achievements:
+                    # GPT removed all achievements — restore originals
+                    tailored[i]["achievements"] = orig_achievements
+            else:
+                # GPT removed the entire entry — restore it
+                tailored.append(orig_item)
+        tailored_data[section] = tailored
+
+    # Hard-enforce: never modify education
+    tailored_data["education"] = resume_data.get("education", [])
+
+    # Score the tailored result
     score = await score_resume_fn(tailored_data, job_description)
     result["score"] = score
 

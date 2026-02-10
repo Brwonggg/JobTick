@@ -2,7 +2,7 @@
  * SuggestionCard - Shows a resume section suggestion with original vs suggested text,
  * explanation, and accept/reject buttons.
  */
-function SuggestionCard({ suggestion, onAccept, onReject, disabled }) {
+function SuggestionCard({ suggestion, onAccept, onReject, disabled, decision }) {
   const impactColors = {
     'ATS keyword match': '#1E40AF',
     'Readability': '#059669',
@@ -38,18 +38,18 @@ function SuggestionCard({ suggestion, onAccept, onReject, disabled }) {
 
       <div className="suggestion-actions">
         <button
-          className="btn-accept"
+          className={`btn-accept ${decision === 'accepted' ? 'btn-decided' : ''}`}
           onClick={() => onAccept(suggestion)}
-          disabled={disabled}
+          disabled={disabled || decision === 'accepted'}
         >
-          Accept
+          {decision === 'accepted' ? 'Accepted' : 'Accept'}
         </button>
         <button
-          className="btn-reject"
+          className={`btn-reject ${decision === 'rejected' ? 'btn-decided' : ''}`}
           onClick={() => onReject(suggestion)}
-          disabled={disabled}
+          disabled={disabled || decision === 'rejected'}
         >
-          Reject
+          {decision === 'rejected' ? 'Rejected' : 'Reject'}
         </button>
       </div>
     </div>

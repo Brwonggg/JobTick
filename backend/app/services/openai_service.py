@@ -10,16 +10,22 @@ class OpenAIService:
     """Service for interacting with OpenAI API."""
 
     def __init__(self):
-        """Initialize OpenAI client."""
-        if not settings.OPENAI_API_KEY or settings.OPENAI_API_KEY == "your-openai-api-key-here":
-            raise HTTPException(
-                status_code=500,
-                detail="OpenAI API key not configured. Please set OPENAI_API_KEY in your .env file."
-            )
-
-        self.client = OpenAI(api_key=settings.OPENAI_API_KEY)
+        """Initialize OpenAI client with lazy validation."""
+        self._client = None
         self.default_model = "gpt-4o"
         self.cheap_model = "gpt-4o-mini"
+
+    @property
+    def client(self):
+        """Lazy initialization of OpenAI client - validates API key on first use."""
+        if self._client is None:
+            if not settings.OPENAI_API_KEY or settings.OPENAI_API_KEY == "your-openai-api-key-here":
+                raise HTTPException(
+                    status_code=500,
+                    detail="OpenAI API key not configured. Please set OPENAI_API_KEY in your .env file."
+                )
+            self._client = OpenAI(api_key=settings.OPENAI_API_KEY)
+        return self._client
 
     async def chat_completion(
         self,
@@ -125,7 +131,8 @@ class OpenAIService:
             "projects": [{
                 "name": "string",
                 "description": "string",
-                "technologies": ["string"]
+                "technologies": ["string"],
+                "achievements": ["string"]
             }]
         }
 
@@ -144,6 +151,10 @@ Instructions:
 - For arrays, include all items found
 - Ensure dates are in a consistent format
 - Be thorough and extract all relevant details
+- CRITICAL: Every bullet point under each experience entry MUST go into that entry's "achievements" array, one string per bullet. The "description" field is only for a brief role summary if present, NOT for bullet points.
+- CRITICAL: Every bullet point under each project MUST go into that project's "achievements" array, one string per bullet. The "description" field is only for a brief project summary, NOT for bullet points.
+- Do NOT merge multiple bullet points into a single string. Each bullet point must be its own array element.
+- Copy bullet point text exactly as written in the resume — do not rephrase, summarize, or omit any.
 
 Return only the JSON, no additional text."""
 
@@ -171,5 +182,17 @@ Return only the JSON, no additional text."""
             )
 
 
-# Global instance
+# Singleton instance with lazy initialization
+_openai_service_instance = None
+
+
+def get_openai_service() -> OpenAIService:
+    """Get the OpenAI service singleton instance."""
+    global _openai_service_instance
+    if _openai_service_instance is None:
+        _openai_service_instance = OpenAIService()
+    return _openai_service_instance
+
+
+# For backwards compatibility - will be lazily initialized
 openai_service = OpenAIService()

@@ -1,7 +1,7 @@
 from typing import Dict, Any
 from fastapi import UploadFile, HTTPException
 
-from app.services.storage import save_upload_file
+from app.services.storage import save_upload_file, delete_file
 from app.services.document_parser import extract_text_from_file, clean_text
 from app.services.openai_service import openai_service
 
@@ -25,6 +25,7 @@ async def parse_resume_file(file: UploadFile) -> Dict[str, Any]:
     Raises:
         HTTPException: If any step fails
     """
+    file_path = None
     try:
         # Step 1: Save the uploaded file
         file_path = await save_upload_file(file)
@@ -50,8 +51,14 @@ async def parse_resume_file(file: UploadFile) -> Dict[str, Any]:
         }
 
     except HTTPException:
+        # Clean up file on failure
+        if file_path:
+            delete_file(file_path)
         raise
     except Exception as e:
+        # Clean up file on failure
+        if file_path:
+            delete_file(file_path)
         raise HTTPException(
             status_code=500,
             detail=f"Failed to parse resume: {str(e)}"

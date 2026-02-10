@@ -3,7 +3,7 @@ Job database model.
 """
 import uuid
 from datetime import datetime
-from sqlalchemy import Column, String, DateTime, Integer, Boolean, Text, Enum
+from sqlalchemy import Column, String, DateTime, Integer, Boolean, Text, Enum, JSON, UniqueConstraint
 from sqlalchemy.orm import relationship
 import enum
 
@@ -22,10 +22,12 @@ class JobType(str, enum.Enum):
 
 class JobSource(str, enum.Enum):
     """Job source enum."""
+    ADZUNA = "adzuna"
     INDEED = "indeed"
     LINKEDIN = "linkedin"
     JOBSTREET = "jobstreet"
     MYCAREERSFUTURE = "mycareersfuture"
+    GLASSDOOR = "glassdoor"
     DIRECT = "direct"
     OTHER = "other"
 
@@ -33,6 +35,9 @@ class JobSource(str, enum.Enum):
 class Job(Base):
     """Job model."""
     __tablename__ = "jobs"
+    __table_args__ = (
+        UniqueConstraint('external_id', 'source', name='unique_job_source'),
+    )
 
     id = Column(GUID(), primary_key=True, default=uuid.uuid4)
     external_id = Column(String, index=True)  # ID from source platform
@@ -50,6 +55,15 @@ class Job(Base):
     is_active = Column(Boolean, default=True, nullable=False, index=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # New fields for job details
+    company_website = Column(String)
+    recruiter_email = Column(String)
+    skills = Column(JSON, default=list)
+    apply_url = Column(String)
+    source_url = Column(String)
+    brief = Column(String)  # Short summary for card display
+    applicants = Column(Integer, default=0)  # Number of applicants for competition visibility
 
     # Relationships
     applications = relationship("Application", back_populates="job")

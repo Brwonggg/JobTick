@@ -56,6 +56,8 @@ def _extract_text_from_resume(resume_data: Dict[str, Any]) -> str:
     # Projects
     for proj in resume_data.get("projects", []):
         parts.append(proj.get("description", ""))
+        for a in proj.get("achievements", []):
+            parts.append(a)
 
     return " ".join(p for p in parts if p)
 
@@ -106,6 +108,7 @@ def _get_bullet_points(resume_data: Dict[str, Any]) -> list:
         desc = proj.get("description", "")
         if desc:
             bullets.append(desc)
+        bullets.extend(proj.get("achievements", []))
     return [b for b in bullets if b]
 
 

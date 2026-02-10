@@ -97,6 +97,8 @@ function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
     );
   };
 
+  const isEmpty = !localData.personal_info && !localData.education?.length && !localData.experience?.length && !localData.projects?.length && !localData.skills;
+
   return (
     <div className="resume-viewer">
       <div className="viewer-top-bar">
@@ -105,7 +107,14 @@ function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
             <path d="M15 4L7 12L15 20" stroke="#3B9CF0" strokeWidth="3" strokeLinecap="square" strokeLinejoin="miter" />
           </svg>
         </button>
+        <span style={{ fontWeight: 600, fontSize: '16px', color: '#1E293B' }}>{resume.title}</span>
       </div>
+
+      {isEmpty && (
+        <div className="card" style={{ textAlign: 'center', color: '#64748B', marginTop: '24px' }}>
+          <p>This resume has no content yet. Upload or create a resume to get started.</p>
+        </div>
+      )}
 
       {/* Personal Info */}
       {localData.personal_info && (

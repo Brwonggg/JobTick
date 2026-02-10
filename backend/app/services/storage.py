@@ -7,7 +7,7 @@ from fastapi import UploadFile, HTTPException
 # Configuration
 UPLOAD_DIR = Path("./uploads")
 MAX_FILE_SIZE = 10 * 1024 * 1024  # 10MB in bytes
-ALLOWED_EXTENSIONS = {".pdf", ".doc", ".docx"}
+ALLOWED_EXTENSIONS = {".pdf", ".docx"}
 
 
 def validate_file(file: UploadFile) -> None:

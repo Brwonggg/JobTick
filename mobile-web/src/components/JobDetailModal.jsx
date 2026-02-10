@@ -1,0 +1,213 @@
+import { useState, useEffect } from 'react';
+import { jobAPI } from '../services/api';
+
+function JobDetailModal({ job, isOpen, onClose, isBookmarked, onBookmarkToggle }) {
+  const [loading, setLoading] = useState(false);
+  const [matchData, setMatchData] = useState(null);
+
+  useEffect(() => {
+    // Close on escape key
+    const handleEscape = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    if (isOpen) {
+      document.addEventListener('keydown', handleEscape);
+      document.body.style.overflow = 'hidden';
+    }
+    return () => {
+      document.removeEventListener('keydown', handleEscape);
+      document.body.style.overflow = '';
+    };
+  }, [isOpen, onClose]);
+
+  // Fetch match score when modal opens
+  useEffect(() => {
+    if (isOpen && job?.id) {
+      setMatchData(null);
+      jobAPI.getMatch(job.id)
+        .then(data => setMatchData(data))
+        .catch(() => setMatchData(null)); // Silently fail if not logged in
+    }
+  }, [isOpen, job?.id]);
+
+  if (!isOpen || !job) return null;
+
+  const handleApply = () => {
+    const url = job.apply_url || job.source_url;
+    if (url) {
+      window.open(url, '_blank');
+    }
+  };
+
+  const handleBookmark = async () => {
+    if (onBookmarkToggle) {
+      onBookmarkToggle(job);
+    }
+  };
+
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-content job-detail-modal" onClick={(e) => e.stopPropagation()}>
+        {/* Header */}
+        <div className="modal-header">
+          <div>
+            <h2 className="job-detail-title">{job.title}</h2>
+            <div className="job-detail-company">
+              {job.company}
+              {job.company_website && (
+                <a
+                  href={job.company_website}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="company-link"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  Visit Website
+                </a>
+              )}
+            </div>
+          </div>
+          <button className="modal-close-btn" onClick={onClose}>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M18 6L6 18M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+
+        {/* Meta info */}
+        <div className="job-detail-meta">
+          {job.location && (
+            <span className="meta-item">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                <circle cx="12" cy="10" r="3"/>
+              </svg>
+              {job.location}
+            </span>
+          )}
+          {(job.type || job.job_type) && (
+            <span className="meta-item job-type-badge">
+              {(job.type || job.job_type || '').split(/[-_]/).map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join('-')}
+            </span>
+          )}
+          {(job.salary || job.salary_range) && (
+            <span className="meta-item salary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <line x1="12" y1="1" x2="12" y2="23"/>
+                <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+              </svg>
+              {job.salary || job.salary_range}
+            </span>
+          )}
+        </div>
+
+        {/* Match Score */}
+        {matchData?.match_score !== null && matchData?.match_score !== undefined && (
+          <div className="job-match-section">
+            <div className="match-score-badge" style={{
+              background: matchData.match_score >= 70 ? 'rgba(16, 185, 129, 0.1)' : matchData.match_score >= 40 ? 'rgba(245, 158, 11, 0.1)' : 'rgba(239, 68, 68, 0.1)',
+              color: matchData.match_score >= 70 ? '#059669' : matchData.match_score >= 40 ? '#D97706' : '#DC2626',
+              padding: '8px 16px',
+              borderRadius: '8px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+              fontWeight: 600,
+              marginBottom: '16px'
+            }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                <polyline points="22 4 12 14.01 9 11.01"/>
+              </svg>
+              {matchData.match_score}% Match
+            </div>
+          </div>
+        )}
+
+        {/* Skills */}
+        {job.skills && job.skills.length > 0 && (() => {
+          // Get matching skills from either matchData (API response), or job object (sample jobs or search results)
+          const matchingSkillsList = matchData?.matching_skills || job.matchingSkills || job.matching_skills || [];
+          return (
+            <div className="job-detail-section">
+              <h4>Skills Required</h4>
+              <div className="skills-list">
+                {job.skills.map((skill, i) => (
+                  <span key={i} className={`skill-badge ${matchingSkillsList.includes(skill) ? 'skill-match' : ''}`}>{skill}</span>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
+
+        {/* Description */}
+        <div className="job-detail-section">
+          <h4>Description</h4>
+          <p className="job-detail-description">{job.description}</p>
+        </div>
+
+        {/* Requirements */}
+        {job.requirements && (
+          <div className="job-detail-section">
+            <h4>Requirements</h4>
+            <p className="job-detail-description">{job.requirements}</p>
+          </div>
+        )}
+
+        {/* Experience */}
+        {job.experience && (
+          <div className="job-detail-section">
+            <h4>Experience Level</h4>
+            <p>{job.experience}</p>
+          </div>
+        )}
+
+        {/* Contact/Recruiter */}
+        {job.recruiter_email && (
+          <div className="job-detail-section">
+            <h4>Recruiter Contact</h4>
+            <a href={`mailto:${job.recruiter_email}`} className="recruiter-email">
+              {job.recruiter_email}
+            </a>
+          </div>
+        )}
+
+        {/* Posted date */}
+        {job.posted_at && (
+          <div className="job-detail-posted">
+            Posted {new Date(job.posted_at).toLocaleDateString()}
+          </div>
+        )}
+
+        {/* Actions */}
+        <div className="modal-actions">
+          <button className="btn btn-primary" onClick={handleApply}>
+            Apply Now
+          </button>
+          <button
+            className={`btn ${isBookmarked ? 'btn-bookmarked' : 'btn-outline'}`}
+            onClick={handleBookmark}
+          >
+            {isBookmarked ? (
+              <>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="#3B82F6" stroke="#3B82F6" strokeWidth="2">
+                  <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+                </svg>
+                Saved
+              </>
+            ) : (
+              <>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+                </svg>
+                Save Job
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default JobDetailModal;

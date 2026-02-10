@@ -3,6 +3,7 @@ Resume Creator service - takes free-form text from multi-step form
 and uses GPT-4o to structure it into a professional resume.
 """
 import json
+from fastapi import HTTPException
 from app.services.openai_service import openai_service
 
 
@@ -39,6 +40,7 @@ async def create_resume_from_form(
 - If the user mentions metrics or numbers, always include them
 - Identify the discipline (tech, finance, healthcare, etc.) and use appropriate terminology
 - For skills, categorize them appropriately (languages, frameworks, tools, libraries, or domain-specific categories)
+- If dates are not provided, leave the dates field as an empty string "" — never use "Unknown" or placeholder text
 - Return ONLY valid JSON matching the schema below
 
 ## Output Schema
@@ -102,5 +104,19 @@ Return only the JSON, no additional text."""
         response_format={"type": "json_object"}
     )
 
-    parsed_data = json.loads(response)
+    try:
+        parsed_data = json.loads(response)
+    except json.JSONDecodeError as e:
+        raise HTTPException(
+            status_code=500,
+            detail="Failed to process resume data. Please try again."
+        )
+
+    # Validate response has expected structure
+    if not isinstance(parsed_data, dict):
+        raise HTTPException(
+            status_code=500,
+            detail="Invalid resume format returned. Please try again."
+        )
+
     return parsed_data

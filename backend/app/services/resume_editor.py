@@ -33,10 +33,9 @@ Current Resume:
 {json.dumps(resume_data, indent=2)}
 
 For each section that can be improved, provide a suggestion. Focus on:
-1. Summary/objective alignment with the role
-2. Experience bullet points - make them more impactful and relevant
-3. Skills - add missing relevant skills, reorder for relevance
-4. Education - highlight relevant coursework or achievements
+1. Experience bullet points - make them more impactful and relevant
+2. Skills - add missing relevant skills, reorder for relevance
+3. Projects - rephrase bullet points to sound relevant to the target role
 
 Return JSON with:
 {{
@@ -55,7 +54,11 @@ Rules:
 - Only suggest changes that genuinely improve the resume for this specific job
 - Keep suggestions truthful - enhance presentation, never fabricate
 - Provide 3-8 suggestions, prioritized by impact
-- Be specific about what changed and why"""
+- Be specific about what changed and why
+- Do NOT add explanatory phrases like "demonstrating X" or "aligning with Y" to suggestions
+- Do NOT end bullet points with periods
+- Do NOT suggest adding a summary or objective section
+- Do NOT suggest adding coursework or subjects to education - only GPA or honours if relevant"""
 
     messages = [
         {
@@ -74,7 +77,15 @@ Rules:
     )
 
     parsed = json.loads(response)
-    return parsed.get("suggestions", [])
+    suggestions = parsed.get("suggestions", [])
+    # Hard-enforce: never suggest summary/objective or education changes
+    suggestions = [
+        s for s in suggestions
+        if not s.get("section", "").startswith("summary")
+        and not s.get("section", "").startswith("objective")
+        and not s.get("section", "").startswith("education")
+    ]
+    return suggestions
 
 
 async def optimize_with_scoring(

@@ -171,7 +171,7 @@ function AnalyticsScreen() {
       </div>
 
       {/* Conversion Metrics */}
-      <div className="card">
+      <div className="card card-compact">
         <div className="card-title" style={{ fontWeight: '600' }}>Conversion Rates</div>
         <div className="metrics-list">
           <div className="metric-item">
@@ -213,39 +213,17 @@ function AnalyticsScreen() {
         </div>
       </div>
 
-      {/* Advanced Metrics */}
-      <div className="card">
-        <div className="card-title" style={{ fontWeight: '600' }}>Advanced Metrics</div>
-        <div className="advanced-metrics">
-          <div className="adv-metric">
-            <div className="adv-metric-icon">📅</div>
-            <div className="adv-metric-info">
-              <div className="adv-metric-value">7 days</div>
-              <div className="adv-metric-label">Avg. Response Time</div>
-            </div>
-          </div>
-          <div className="adv-metric">
-            <div className="adv-metric-icon">🎯</div>
-            <div className="adv-metric-info">
-              <div className="adv-metric-value">85%</div>
-              <div className="adv-metric-label">Resume Match Score</div>
-            </div>
-          </div>
-          <div className="adv-metric">
-            <div className="adv-metric-icon">📈</div>
-            <div className="adv-metric-info">
-              <div className="adv-metric-value">+23%</div>
-              <div className="adv-metric-label">vs. Last Month</div>
-            </div>
-          </div>
-          <div className="adv-metric">
-            <div className="adv-metric-icon">🏆</div>
-            <div className="adv-metric-info">
-              <div className="adv-metric-value">Tech</div>
-              <div className="adv-metric-label">Top Industry</div>
-            </div>
-          </div>
+      {/* Insights */}
+      <div className="insights-card">
+        <div className="insights-header">
+          <span className="insights-icon">💡</span>
+          <span className="insights-title">Insights</span>
         </div>
+        <ul className="insights-list">
+          <li>Your interview rate is above average! Keep tailoring resumes for each application.</li>
+          <li>Consider following up on applications after 1 week of no response.</li>
+          <li>Tech companies have the highest response rate for your profile.</li>
+        </ul>
       </div>
 
     </div>

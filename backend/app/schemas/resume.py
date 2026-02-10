@@ -52,6 +52,6 @@ class ResumeUpload(BaseModel):
 class TailoringRequest(BaseModel):
     """Schema for resume tailoring request."""
     resume_id: UUID
-    job_id: UUID
-    tailoring_level: str  # "keyword", "full_rewrite", "coaching"
+    job_description: str
+    tailoring_level: str = "rewrite"
     save_version: bool = False

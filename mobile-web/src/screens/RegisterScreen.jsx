@@ -128,7 +128,7 @@ function RegisterScreen() {
               maxLength={72}
               required
             />
-            <p style={{ fontSize: '12px', color: '#64748B', marginTop: '4px' }}>
+            <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
               Must be 8-72 characters
             </p>
           </div>
@@ -173,7 +173,7 @@ function RegisterScreen() {
             </select>
           </div>
 
-          <button type="submit" className="btn btn-primary" disabled={loading}>
+          <button type="submit" className="btn btn-primary btn-block" disabled={loading}>
             {loading ? 'Creating account...' : 'Create Account'}
           </button>
         </form>

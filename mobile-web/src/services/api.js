@@ -25,10 +25,12 @@ api.interceptors.request.use(
 );
 
 // Redirect to login on 401 (expired/invalid token)
+// But NOT for auth endpoints (login/register) - let them show error messages
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const isAuthEndpoint = error.config?.url?.includes('/auth/');
+    if (error.response?.status === 401 && !isAuthEndpoint) {
       localStorage.removeItem('access_token');
       localStorage.removeItem('token_type');
       window.location.href = '/login';
@@ -156,6 +158,36 @@ export const jobAPI = {
 
   get: async (id) => {
     const response = await api.get(`/jobs/${id}`);
+    return response.data;
+  },
+
+  // Bookmark management
+  bookmark: async (jobId) => {
+    const response = await api.post(`/jobs/${jobId}/bookmark`);
+    return response.data;
+  },
+
+  unbookmark: async (jobId) => {
+    const response = await api.delete(`/jobs/${jobId}/bookmark`);
+    return response.data;
+  },
+
+  getBookmarked: async () => {
+    const response = await api.get('/jobs/bookmarked');
+    return response.data;
+  },
+
+  // Sync jobs from external APIs
+  sync: async (query = 'software engineer', location = 'Singapore', country = 'sg') => {
+    const response = await api.post('/jobs/sync', null, {
+      params: { query, location, country }
+    });
+    return response.data;
+  },
+
+  // Get match score for a job based on user's resume
+  getMatch: async (jobId) => {
+    const response = await api.get(`/jobs/${jobId}/match`);
     return response.data;
   },
 };

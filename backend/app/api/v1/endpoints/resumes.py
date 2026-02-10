@@ -3,13 +3,15 @@ Resume management endpoints.
 """
 from typing import List
 from pydantic import BaseModel
-from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File
+from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.db.base import get_db
 from app.models.user import User
 from app.models.resume import Resume
+from app.models.outcome import OutcomeTracking
+from app.models.feedback import ResumeFeedback
 from app.schemas.resume import Resume as ResumeSchema, ResumeCreate, ResumeUpdate, TailoringRequest
 from app.api.v1.endpoints.auth import get_current_user
 from app.services.resume_parser import parse_resume_file
@@ -128,8 +130,8 @@ async def delete_resume(
 @router.post("/upload", response_model=ResumeSchema, status_code=status.HTTP_201_CREATED)
 async def upload_resume(
     file: UploadFile = File(...),
-    title: str = "My Resume",
-    is_master: bool = True,
+    title: str = Form("My Resume"),
+    is_master: bool = Form(True),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
@@ -253,11 +255,46 @@ async def tailor_resume_endpoint(
         # For demo purposes, we'll allow it
         pass
 
+    # Build learning context from past outcomes and feedback
+    learning_parts = []
+
+    # Get outcome stats
+    outcomes = db.query(OutcomeTracking).filter(
+        OutcomeTracking.user_id == current_user.id
+    ).all()
+    if outcomes:
+        positive = [o for o in outcomes if o.outcome in ("callback", "interview", "offer")]
+        negative = [o for o in outcomes if o.outcome in ("rejection", "no_response")]
+        learning_parts.append(f"Past results: {len(positive)} positive outcomes (callbacks/interviews/offers), {len(negative)} rejections/no responses out of {len(outcomes)} tracked applications.")
+        if positive:
+            avg_pos_score = sum(o.score_at_submission for o in positive if o.score_at_submission) / max(sum(1 for o in positive if o.score_at_submission), 1)
+            learning_parts.append(f"Successful applications had an average score of {avg_pos_score:.0f}.")
+        if negative:
+            avg_neg_score = sum(o.score_at_submission for o in negative if o.score_at_submission) / max(sum(1 for o in negative if o.score_at_submission), 1)
+            learning_parts.append(f"Rejected applications had an average score of {avg_neg_score:.0f}.")
+
+    # Get feedback patterns (what suggestions the user liked/disliked)
+    feedback = db.query(ResumeFeedback).filter(
+        ResumeFeedback.user_id == current_user.id
+    ).order_by(ResumeFeedback.created_at.desc()).limit(20).all()
+    if feedback:
+        accepted = [f for f in feedback if f.action == "accepted"]
+        rejected = [f for f in feedback if f.action == "rejected"]
+        if accepted:
+            accepted_sections = [f.suggestion_section for f in accepted[:5]]
+            learning_parts.append(f"User tends to accept suggestions for: {', '.join(accepted_sections)}.")
+        if rejected:
+            rejected_sections = [f.suggestion_section for f in rejected[:5]]
+            learning_parts.append(f"User tends to reject suggestions for: {', '.join(rejected_sections)}.")
+
+    learning_context = "\n".join(learning_parts)
+
     # Tailor the resume
     result = await tailor_resume(
         resume_data=resume.parsed_data,
         job_description=request.job_description,
-        level=request.tailoring_level
+        level=request.tailoring_level,
+        learning_context=learning_context
     )
 
     # Save as new version if requested
