@@ -1,9 +1,13 @@
 import { useState, useEffect } from 'react';
-import { jobAPI } from '../services/api';
+import { useNavigate } from 'react-router-dom';
+import { jobAPI, applicationAPI } from '../services/api';
 
 function JobDetailModal({ job, isOpen, onClose, isBookmarked, onBookmarkToggle }) {
   const [loading, setLoading] = useState(false);
   const [matchData, setMatchData] = useState(null);
+  const [applicationStatus, setApplicationStatus] = useState(null);
+  const [isApplying, setIsApplying] = useState(false);
+  const navigate = useNavigate();
 
   useEffect(() => {
     // Close on escape key
@@ -30,13 +34,37 @@ function JobDetailModal({ job, isOpen, onClose, isBookmarked, onBookmarkToggle }
     }
   }, [isOpen, job?.id]);
 
+  // Fetch application status when modal opens
+  useEffect(() => {
+    if (isOpen && job?.id) {
+      setApplicationStatus(null);
+      applicationAPI.getByJobId(job.id)
+        .then(app => setApplicationStatus(app))
+        .catch(() => setApplicationStatus(null)); // Silently fail if not logged in
+    }
+  }, [isOpen, job?.id]);
+
   if (!isOpen || !job) return null;
 
-  const handleApply = () => {
-    const url = job.apply_url || job.source_url;
-    if (url) {
-      window.open(url, '_blank');
+  const handleApply = async () => {
+    setIsApplying(true);
+    try {
+      // Track application if user is logged in and hasn't applied yet
+      if (!applicationStatus) {
+        await applicationAPI.create({
+          job_id: job.id,
+          status: 'APPLIED'
+        });
+      }
+    } catch (error) {
+      console.error('Failed to track application:', error);
+    } finally {
+      setIsApplying(false);
     }
+
+    // Navigate to apply screen with full job details
+    onClose();
+    navigate(`/apply/${job.id}`, { state: { job } });
   };
 
   const handleBookmark = async () => {
@@ -45,6 +73,7 @@ function JobDetailModal({ job, isOpen, onClose, isBookmarked, onBookmarkToggle }
     }
   };
 
+
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content job-detail-modal" onClick={(e) => e.stopPropagation()}>
@@ -52,20 +81,7 @@ function JobDetailModal({ job, isOpen, onClose, isBookmarked, onBookmarkToggle }
         <div className="modal-header">
           <div>
             <h2 className="job-detail-title">{job.title}</h2>
-            <div className="job-detail-company">
-              {job.company}
-              {job.company_website && (
-                <a
-                  href={job.company_website}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="company-link"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  Visit Website
-                </a>
-              )}
-            </div>
+            <div className="job-detail-company">{job.company}</div>
           </div>
           <button className="modal-close-btn" onClick={onClose}>
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -124,6 +140,17 @@ function JobDetailModal({ job, isOpen, onClose, isBookmarked, onBookmarkToggle }
           </div>
         )}
 
+        {/* Application Status Badge */}
+        {applicationStatus && (
+          <div className="application-status-badge">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+              <polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+            Applied {new Date(applicationStatus.created_at).toLocaleDateString()}
+          </div>
+        )}
+
         {/* Skills */}
         {job.skills && job.skills.length > 0 && (() => {
           // Get matching skills from either matchData (API response), or job object (sample jobs or search results)
@@ -162,16 +189,6 @@ function JobDetailModal({ job, isOpen, onClose, isBookmarked, onBookmarkToggle }
           </div>
         )}
 
-        {/* Contact/Recruiter */}
-        {job.recruiter_email && (
-          <div className="job-detail-section">
-            <h4>Recruiter Contact</h4>
-            <a href={`mailto:${job.recruiter_email}`} className="recruiter-email">
-              {job.recruiter_email}
-            </a>
-          </div>
-        )}
-
         {/* Posted date */}
         {job.posted_at && (
           <div className="job-detail-posted">
@@ -181,8 +198,12 @@ function JobDetailModal({ job, isOpen, onClose, isBookmarked, onBookmarkToggle }
 
         {/* Actions */}
         <div className="modal-actions">
-          <button className="btn btn-primary" onClick={handleApply}>
-            Apply Now
+          <button
+            className="btn btn-primary"
+            onClick={handleApply}
+            disabled={isApplying}
+          >
+            {isApplying ? 'Tracking...' : applicationStatus ? 'Apply Again' : 'Apply Now'}
           </button>
           <button
             className={`btn ${isBookmarked ? 'btn-bookmarked' : 'btn-outline'}`}
@@ -205,6 +226,7 @@ function JobDetailModal({ job, isOpen, onClose, isBookmarked, onBookmarkToggle }
             )}
           </button>
         </div>
+
       </div>
     </div>
   );

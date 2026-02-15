@@ -127,13 +127,14 @@ export const resumeAPI = {
     return response.data;
   },
 
-  createFromForm: async (education, experience, projects, skills, title = 'My Resume') => {
+  createFromForm: async (education, experience, projects, skills, title = 'My Resume', personal_info = '') => {
     const response = await api.post('/resumes/create-from-form', {
       education,
       experience,
       projects,
       skills,
       title,
+      personal_info,
     });
     return response.data;
   },
@@ -190,6 +191,12 @@ export const jobAPI = {
     const response = await api.get(`/jobs/${jobId}/match`);
     return response.data;
   },
+
+  // Get AI-generated company and role insights
+  getInsights: async (jobId) => {
+    const response = await api.get(`/jobs/${jobId}/insights`);
+    return response.data;
+  },
 };
 
 // Application API
@@ -212,6 +219,11 @@ export const applicationAPI = {
   needsFollowup: async () => {
     const response = await api.get('/applications/needs-followup');
     return response.data;
+  },
+
+  getByJobId: async (jobId) => {
+    const applications = await applicationAPI.list();
+    return applications.find(app => app.job_id === jobId) || null;
   },
 };
 

@@ -13,6 +13,7 @@ from app.models.user import User
 from app.schemas.job import Job as JobSchema, JobSearch
 from app.api.v1.endpoints.auth import get_current_user, get_current_user_optional
 from app.services.job_aggregator import JobAggregatorService
+from app.services.company_insights import generate_company_insights
 
 router = APIRouter()
 
@@ -284,3 +285,22 @@ async def get_job_match(
             if s.lower() in {u.lower() for u in user_skills}
         ] if user_skills else []
     }
+
+
+@router.get("/{job_id}/insights")
+async def get_job_insights(
+    job_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Get AI-generated insights about the company and role."""
+    job = db.query(Job).filter(Job.id == job_id).first()
+
+    if not job:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Job not found"
+        )
+
+    insights = await generate_company_insights(job)
+    return insights

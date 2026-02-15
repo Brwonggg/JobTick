@@ -12,6 +12,8 @@ function HomeScreen() {
   const [savedJobs, setSavedJobs] = useState([]);
   const [bookmarkedIds, setBookmarkedIds] = useState(new Set());
   const [showSaved, setShowSaved] = useState(false);
+  const [showApplied, setShowApplied] = useState(false);
+  const [appliedJobs, setAppliedJobs] = useState([]);
   const [followupApps, setFollowupApps] = useState([]);
   const [selectedJob, setSelectedJob] = useState(null);
 
@@ -119,6 +121,20 @@ function HomeScreen() {
       } catch (followupErr) {
         console.error('Failed to load follow-ups:', followupErr);
       }
+
+      // Load applied jobs with their job details
+      try {
+        const applications = await applicationAPI.list();
+        const jobDetails = await Promise.all(
+          applications.map(app => jobAPI.get(app.job_id).catch(() => null))
+        );
+        const appliedWithDetails = applications
+          .map((app, i) => jobDetails[i] ? { ...jobDetails[i], appliedAt: app.created_at, appStatus: app.status } : null)
+          .filter(Boolean);
+        setAppliedJobs(appliedWithDetails);
+      } catch (appliedErr) {
+        console.error('Failed to load applied jobs:', appliedErr);
+      }
     } catch (err) {
       console.error('Failed to load data:', err);
       if (err.response?.status === 401) {
@@ -163,40 +179,85 @@ function HomeScreen() {
     );
   }
 
-  const displayJobs = showSaved ? savedJobs : matchingJobs;
+  const displayJobs = showSaved ? savedJobs : showApplied ? appliedJobs : matchingJobs;
+
+  const handleToggleApplied = () => {
+    setShowApplied(!showApplied);
+    setShowSaved(false);
+  };
+
+  const handleToggleSaved = () => {
+    setShowSaved(!showSaved);
+    setShowApplied(false);
+  };
 
   return (
     <div className="screen">
+      {showApplied && (
+        <div className="header-row">
+          <h1 className="page-header">Applied Jobs</h1>
+          <div className="header-icons">
+            <button className="bookmark-btn" onClick={handleToggleApplied}>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="#3B82F6" stroke="#3B82F6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 11l3 3L22 4"/>
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+              </svg>
+            </button>
+            <button className="bookmark-btn" onClick={handleToggleSaved}>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" strokeWidth="2">
+                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      )}
+
       {showSaved && (
         <div className="header-row">
           <h1 className="page-header">Saved Jobs</h1>
-          <button className="bookmark-btn" onClick={() => setShowSaved(false)}>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="#3B82F6" stroke="#3B82F6" strokeWidth="2">
-              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
-            </svg>
-          </button>
+          <div className="header-icons">
+            <button className="bookmark-btn" onClick={handleToggleApplied}>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 11l3 3L22 4"/>
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+              </svg>
+            </button>
+            <button className="bookmark-btn" onClick={handleToggleSaved}>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="#3B82F6" stroke="#3B82F6" strokeWidth="2">
+                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+              </svg>
+            </button>
+          </div>
         </div>
       )}
 
-      {!showSaved && (
+      {!showSaved && !showApplied && (
         <div className="header-row">
           <h1 className="page-header">For You</h1>
-          <button className="bookmark-btn" onClick={() => setShowSaved(true)}>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" strokeWidth="2">
-              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
-            </svg>
-          </button>
+          <div className="header-icons">
+            <button className="bookmark-btn" onClick={handleToggleApplied}>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 11l3 3L22 4"/>
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+              </svg>
+            </button>
+            <button className="bookmark-btn" onClick={handleToggleSaved}>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" strokeWidth="2">
+                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+              </svg>
+            </button>
+          </div>
         </div>
       )}
 
-      {!showSaved && (
+      {!showSaved && !showApplied && (
         <div className="update-banner">
           We found {matchingJobs.length} jobs matching your profile
         </div>
       )}
 
       {/* Outcome follow-up prompts */}
-      {!showSaved && followupApps.length > 0 && (
+      {!showSaved && !showApplied && followupApps.length > 0 && (
         <div className="followup-section">
           {followupApps.map((app) => (
             <OutcomePrompt
@@ -217,6 +278,15 @@ function HomeScreen() {
           <div className="empty-title">No saved jobs yet</div>
           <div className="empty-text">Tap the bookmark icon on jobs to save them for later</div>
           <button className="btn btn-primary" onClick={() => setShowSaved(false)}>
+            Browse Jobs
+          </button>
+        </div>
+      ) : showApplied && appliedJobs.length === 0 ? (
+        <div className="empty-state">
+          <div className="empty-icon"></div>
+          <div className="empty-title">No applied jobs yet</div>
+          <div className="empty-text">Apply to jobs and track your applications here</div>
+          <button className="btn btn-primary" onClick={() => setShowApplied(false)}>
             Browse Jobs
           </button>
         </div>

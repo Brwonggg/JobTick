@@ -5,6 +5,7 @@ import HomeScreen from './screens/HomeScreen';
 import SearchScreen from './screens/SearchScreen';
 import ProfileScreen from './screens/ProfileScreen';
 import AnalyticsScreen from './screens/AnalyticsScreen';
+import ApplyScreen from './screens/ApplyScreen';
 import LandingPage from './screens/LandingPage';
 import TopNav from './components/TopNav';
 import './styles/App.css';
@@ -22,6 +23,7 @@ function App() {
           <Route path="/search" element={<SearchScreen />} />
           <Route path="/profile" element={<ProfileScreen />} />
           <Route path="/analytics" element={<AnalyticsScreen />} />
+          <Route path="/apply/:jobId" element={<ApplyScreen />} />
         </Routes>
       </div>
     </Router>
