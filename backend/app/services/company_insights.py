@@ -7,13 +7,14 @@ from app.services.openai_service import openai_service
 from app.core.config import settings
 
 
-async def _fetch_apollo_contacts(company_name: str) -> list:
+async def _fetch_apollo_contacts(company_name: str) -> dict:
     """
     Fetch real employee contacts from Apollo.io People Search API.
-    Returns a list of key_people dicts, or empty list if unavailable.
+    Returns {"key_people": [...], "departments": [...], "company_website": str|None}
+    or empty dict if unavailable.
     """
     if not settings.APOLLO_API_KEY:
-        return []
+        return {}
 
     try:
         async with httpx.AsyncClient() as client:
@@ -26,7 +27,10 @@ async def _fetch_apollo_contacts(company_name: str) -> list:
             response.raise_for_status()
             data = response.json()
 
-        people = []
+        key_people = []
+        dept_map = {}
+        company_website = None
+
         for person in data.get("people", []):
             name = f"{person.get('first_name', '')} {person.get('last_name', '')}".strip()
             title = person.get("title", "")
@@ -34,18 +38,47 @@ async def _fetch_apollo_contacts(company_name: str) -> list:
             email = person.get("email", "")
             if not name or not title:
                 continue
-            people.append({
+
+            # Extract company website from org data (no extra API call)
+            if not company_website:
+                org = person.get("organization", {})
+                if org and org.get("website_url"):
+                    company_website = org["website_url"]
+
+            key_people.append({
                 "role": title,
                 "name": name,
                 "likely_title": f"{title} at {company_name}",
                 "linkedin_url": linkedin or None,
                 "email": email or None,
                 "linkedin_search": f"{company_name} {title}",
-                "cold_email_tip": f"Reach out to {name} directly — mention the role you're applying for and one specific reason you're excited about {company_name}."
+                "cold_email_tip": f"Reach out to {name} directly — mention the role you're applying for and one specific reason you're excited about {company_name}.",
+                "is_real": True,
             })
-        return people
+
+            # Group into departments
+            depts = person.get("departments", []) or ["Other"]
+            for dept_name in depts:
+                dept_map.setdefault(dept_name, []).append({
+                    "name": name,
+                    "role": title,
+                    "linkedin_url": linkedin or None,
+                    "linkedin_search": f"{company_name} {title}",
+                    "is_real": True,
+                })
+
+        departments = [
+            {"name": dept_name, "people": people}
+            for dept_name, people in dept_map.items()
+        ]
+
+        return {
+            "key_people": key_people,
+            "departments": departments,
+            "company_website": company_website,
+        }
     except Exception:
-        return []
+        return {}
 
 
 async def generate_company_insights(job, university=None) -> dict:
@@ -129,7 +162,7 @@ Job Listing:
     ]
 
     # Fetch real contacts from Apollo.io in parallel with AI generation
-    apollo_contacts = await _fetch_apollo_contacts(job.company or "")
+    apollo_data = await _fetch_apollo_contacts(job.company or "")
 
     try:
         response = await openai_service.chat_completion(
@@ -143,9 +176,14 @@ Job Listing:
         # Fallback: generate mock intelligence from available job data
         insights = _generate_fallback_insights(job, university=university)
 
-    # Override key_people with real Apollo contacts if available
-    if apollo_contacts:
-        insights["key_people"] = apollo_contacts
+    # Override with real Apollo data if available
+    if apollo_data:
+        if apollo_data.get("key_people"):
+            insights["key_people"] = apollo_data["key_people"]
+        if apollo_data.get("departments"):
+            insights["departments"] = apollo_data["departments"]
+        if apollo_data.get("company_website"):
+            insights.setdefault("company_links", {})["website"] = apollo_data["company_website"]
 
     return insights
 
@@ -225,49 +263,49 @@ def _generate_fallback_insights(job, university=None) -> dict:
             {
                 "name": "Engineering",
                 "people": [
-                    {"name": "Alex Chen", "role": "Software Engineer", "linkedin_search": f"{company} Software Engineer"},
-                    {"name": "Sarah Kim", "role": "Tech Lead", "linkedin_search": f"{company} Tech Lead"},
-                    {"name": "James Wu", "role": "DevOps Engineer", "linkedin_search": f"{company} DevOps Engineer"}
+                    {"name": "Software Engineer", "role": "Software Engineer", "linkedin_search": f"{company} Software Engineer"},
+                    {"name": "Tech Lead", "role": "Tech Lead", "linkedin_search": f"{company} Tech Lead"},
+                    {"name": "DevOps Engineer", "role": "DevOps Engineer", "linkedin_search": f"{company} DevOps Engineer"}
                 ]
             },
             {
                 "name": "Data Analytics",
                 "people": [
-                    {"name": "Rachel Tan", "role": "Data Analyst", "linkedin_search": f"{company} Data Analyst"},
-                    {"name": "Michael Wong", "role": "Data Scientist", "linkedin_search": f"{company} Data Scientist"},
-                    {"name": "Kevin Ng", "role": "Data Engineer", "linkedin_search": f"{company} Data Engineer"}
+                    {"name": "Data Analyst", "role": "Data Analyst", "linkedin_search": f"{company} Data Analyst"},
+                    {"name": "Data Scientist", "role": "Data Scientist", "linkedin_search": f"{company} Data Scientist"},
+                    {"name": "Data Engineer", "role": "Data Engineer", "linkedin_search": f"{company} Data Engineer"}
                 ]
             },
             {
                 "name": "Business Intelligence",
                 "people": [
-                    {"name": "Amanda Lee", "role": "BI Analyst", "linkedin_search": f"{company} BI Analyst"},
-                    {"name": "Daniel Lim", "role": "BI Developer", "linkedin_search": f"{company} BI Developer"},
-                    {"name": "Sophie Chen", "role": "BI Manager", "linkedin_search": f"{company} BI Manager"}
+                    {"name": "BI Analyst", "role": "BI Analyst", "linkedin_search": f"{company} BI Analyst"},
+                    {"name": "BI Developer", "role": "BI Developer", "linkedin_search": f"{company} BI Developer"},
+                    {"name": "BI Manager", "role": "BI Manager", "linkedin_search": f"{company} BI Manager"}
                 ]
             },
             {
                 "name": "Product",
                 "people": [
-                    {"name": "Emily Tan", "role": "Product Manager", "linkedin_search": f"{company} Product Manager"},
-                    {"name": "Ryan Lee", "role": "UX Designer", "linkedin_search": f"{company} UX Designer"},
-                    {"name": "Priya Sharma", "role": "Business Analyst", "linkedin_search": f"{company} Business Analyst"}
+                    {"name": "Product Manager", "role": "Product Manager", "linkedin_search": f"{company} Product Manager"},
+                    {"name": "UX Designer", "role": "UX Designer", "linkedin_search": f"{company} UX Designer"},
+                    {"name": "Business Analyst", "role": "Business Analyst", "linkedin_search": f"{company} Business Analyst"}
                 ]
             },
             {
                 "name": "People & Culture",
                 "people": [
-                    {"name": "Lisa Wong", "role": "HR Manager", "linkedin_search": f"{company} HR Manager"},
-                    {"name": "David Lim", "role": "Talent Acquisition", "linkedin_search": f"{company} Talent Acquisition"},
-                    {"name": "Nina Patel", "role": "People Partner", "linkedin_search": f"{company} People Partner"}
+                    {"name": "HR Manager", "role": "HR Manager", "linkedin_search": f"{company} HR Manager"},
+                    {"name": "Talent Acquisition", "role": "Talent Acquisition", "linkedin_search": f"{company} Talent Acquisition"},
+                    {"name": "People Partner", "role": "People Partner", "linkedin_search": f"{company} People Partner"}
                 ]
             },
             {
                 "name": "Marketing",
                 "people": [
-                    {"name": "Mark Ong", "role": "Marketing Manager", "linkedin_search": f"{company} Marketing Manager"},
-                    {"name": "Jessica Ng", "role": "Content Strategist", "linkedin_search": f"{company} Content Strategist"},
-                    {"name": "Tom Liu", "role": "Growth Lead", "linkedin_search": f"{company} Growth Lead"}
+                    {"name": "Marketing Manager", "role": "Marketing Manager", "linkedin_search": f"{company} Marketing Manager"},
+                    {"name": "Content Strategist", "role": "Content Strategist", "linkedin_search": f"{company} Content Strategist"},
+                    {"name": "Growth Lead", "role": "Growth Lead", "linkedin_search": f"{company} Growth Lead"}
                 ]
             }
         ],

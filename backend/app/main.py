@@ -117,39 +117,54 @@ sync_interval_hours = 1  # How often the sync runs
 
 async def _backfill_ai_briefs():
     """Startup task: generate AI briefs and descriptions for all jobs missing them."""
-    db = SessionLocal()
+    from app.services.job_aggregator import generate_ai_brief, generate_ai_description
+    from sqlalchemy import or_
+    import asyncio
     try:
-        from app.services.job_aggregator import generate_ai_brief, generate_ai_description
-        from sqlalchemy import or_
-        jobs = db.query(Job).filter(
+        # Get IDs of jobs needing backfill (quick query, release DB immediately)
+        db = SessionLocal()
+        job_ids = [j.id for j in db.query(Job.id).filter(
             Job.is_active == True,
             or_(Job.brief == None, Job.ai_description == None)
-        ).all()
-        if not jobs:
+        ).all()]
+        db.close()
+        if not job_ids:
             return
         brief_count = 0
         desc_count = 0
-        for job in jobs:
+        for job_id in job_ids:
             try:
-                if not job.brief:
-                    brief = await generate_ai_brief(job.description)
-                    if brief:
-                        job.brief = brief
-                        brief_count += 1
-                if not job.ai_description:
-                    ai_desc = await generate_ai_description(job.description)
-                    if ai_desc:
-                        job.ai_description = ai_desc
-                        desc_count += 1
+                db = SessionLocal()
+                job = db.query(Job).get(job_id)
+                if not job:
+                    db.close()
+                    continue
+                desc = job.description
+                needs_brief = not job.brief
+                needs_desc = not job.ai_description
+                db.close()
+                # Make AI calls outside of any DB session
+                new_brief = await generate_ai_brief(desc) if needs_brief else None
+                new_desc = await generate_ai_description(desc) if needs_desc else None
+                # Quick DB write per job
+                if new_brief or new_desc:
+                    db = SessionLocal()
+                    job = db.query(Job).get(job_id)
+                    if job:
+                        if new_brief:
+                            job.brief = new_brief
+                            brief_count += 1
+                        if new_desc:
+                            job.ai_description = new_desc
+                            desc_count += 1
+                        db.commit()
+                    db.close()
+                await asyncio.sleep(0.1)  # Yield to event loop
             except Exception:
                 pass
-        if brief_count > 0 or desc_count > 0:
-            db.commit()
         print(f"[Startup] Backfilled {brief_count} briefs, {desc_count} descriptions")
     except Exception as e:
         print(f"[Startup] Backfill error: {e}")
-    finally:
-        db.close()
 
 
 async def _auto_sync_jobs():
@@ -188,11 +203,14 @@ if _scheduler_available:
         _scheduler.shutdown(wait=False)
 
 
-# Always run backfill on startup, regardless of scheduler availability
+# Run backfill after a short delay so the server starts accepting requests first
 @app.on_event("startup")
 async def backfill_on_startup():
     import asyncio
-    asyncio.create_task(_backfill_ai_briefs())
+    async def _delayed_backfill():
+        await asyncio.sleep(5)
+        await _backfill_ai_briefs()
+    asyncio.create_task(_delayed_backfill())
 
 
 @app.get("/")

@@ -2768,6 +2768,15 @@
 .people-avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; color: white; flex-shrink: 0; }
 .people-role { font-size: 14px; font-weight: 600; color: var(--text-primary); }
 .people-title { font-size: 13px; color: var(--text-secondary); }
+.verified-badge {
+  font-size: 10px;
+  background: #e8f5e9;
+  color: #2e7d32;
+  padding: 1px 6px;
+  border-radius: 8px;
+  margin-left: 6px;
+  font-weight: 500;
+}
 .people-detail { margin-bottom: 8px; }
 .people-detail:last-child { margin-bottom: 0; }
 .people-detail-label { font-size: 11px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 2px; }
@@ -3650,6 +3659,39 @@
   color: var(--text-secondary);
   margin: 0;
   white-space: pre-line;
+}
+
+.job-detail-description.formatted {
+  white-space: normal;
+}
+
+.job-detail-description .desc-section-header {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  margin: 20px 0 8px 0;
+}
+
+.job-detail-description .desc-section-header:first-child {
+  margin-top: 0;
+}
+
+.job-detail-description .desc-paragraph {
+  margin: 0 0 12px 0;
+  color: var(--text-secondary);
+  line-height: 1.7;
+}
+
+.job-detail-description .desc-list {
+  margin: 0 0 16px 0;
+  padding-left: 20px;
+  list-style: disc;
+}
+
+.job-detail-description .desc-list li {
+  margin-bottom: 6px;
+  color: var(--text-secondary);
+  line-height: 1.6;
 }
 
 .skills-list {

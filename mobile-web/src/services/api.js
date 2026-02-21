@@ -203,6 +203,14 @@ export const jobAPI = {
     return response.data;
   },
 
+  // Force-regenerate AI descriptions for all jobs
+  regenerateDescriptions: async (force = false) => {
+    const response = await api.post('/jobs/regenerate-descriptions', null, {
+      params: { force }
+    });
+    return response.data;
+  },
+
   // Fetch company logo via DuckDuckGo backend search
   getCompanyLogo: async (company) => {
     const response = await api.get('/jobs/company-logo', { params: { company } });

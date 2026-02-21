@@ -2,6 +2,57 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { jobAPI, applicationAPI } from '../services/api';
 
+/**
+ * Parse a structured description (with **Headers** and - bullet points) into React elements.
+ */
+function renderFormattedDescription(text) {
+  if (!text) return null;
+  const lines = text.split('\n');
+  const elements = [];
+  let bulletBuffer = [];
+  let key = 0;
+
+  const flushBullets = () => {
+    if (bulletBuffer.length > 0) {
+      elements.push(
+        <ul key={key++} className="desc-list">
+          {bulletBuffer.map((item, i) => <li key={i}>{item}</li>)}
+        </ul>
+      );
+      bulletBuffer = [];
+    }
+  };
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed) {
+      flushBullets();
+      continue;
+    }
+
+    // Detect **Header** lines (with or without trailing **)
+    const headerMatch = trimmed.match(/^\*\*(.+?)\*\*\s*$/);
+    if (headerMatch) {
+      flushBullets();
+      elements.push(<h4 key={key++} className="desc-section-header">{headerMatch[1]}</h4>);
+      continue;
+    }
+
+    // Detect bullet points (- item or * item)
+    const bulletMatch = trimmed.match(/^[-*]\s+(.+)/);
+    if (bulletMatch) {
+      bulletBuffer.push(bulletMatch[1]);
+      continue;
+    }
+
+    // Regular paragraph text
+    flushBullets();
+    elements.push(<p key={key++} className="desc-paragraph">{trimmed}</p>);
+  }
+  flushBullets();
+  return elements;
+}
+
 function JobDetailModal({ job, isOpen, onClose, isBookmarked, onBookmarkToggle }) {
   const [loading, setLoading] = useState(false);
   const [matchData, setMatchData] = useState(null);
@@ -179,14 +230,13 @@ function JobDetailModal({ job, isOpen, onClose, isBookmarked, onBookmarkToggle }
 
         {/* Description */}
         <div className="job-detail-section">
-          <h4>Description</h4>
-          <div className="job-detail-description" style={{ whiteSpace: 'pre-line' }}>
-            {job.ai_description || job.description}
+          <div className="job-detail-description formatted">
+            {renderFormattedDescription(job.ai_description || job.description)}
           </div>
         </div>
 
-        {/* Requirements */}
-        {job.requirements && (
+        {/* Requirements - only show separately if no AI description (since AI description includes requirements) */}
+        {!job.ai_description && job.requirements && (
           <div className="job-detail-section">
             <h4>Requirements</h4>
             <p className="job-detail-description">{job.requirements}</p>

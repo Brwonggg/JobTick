@@ -230,8 +230,6 @@ async def search_jobs(
 
     # Enrich jobs with computed fields
     enriched_jobs = []
-    jobs_needing_brief = []
-    jobs_needing_description = []
     for job in jobs:
         # Clean title for existing DB records that may still have branding/parentheticals
         cleaned_title, title_skills = clean_title(job.title, company=job.company)
@@ -244,12 +242,7 @@ async def search_jobs(
         if "intern" in (job.title or "").lower():
             job_type = JobType.INTERNSHIP
 
-        # Lazy-generate AI brief/description for jobs missing them
         brief = job.brief
-        if not brief:
-            jobs_needing_brief.append(job)
-        if not job.ai_description:
-            jobs_needing_description.append(job)
 
         job_dict = {
             "id": job.id,
@@ -282,42 +275,7 @@ async def search_jobs(
         }
         enriched_jobs.append(job_dict)
 
-    # Generate AI briefs/descriptions for jobs missing them (saves to DB for next time)
-    needs_commit = False
-    if jobs_needing_brief:
-        for job in jobs_needing_brief:
-            try:
-                ai_brief = await generate_ai_brief(job.description)
-                if ai_brief:
-                    job.brief = ai_brief
-                    needs_commit = True
-                    for ej in enriched_jobs:
-                        if ej["id"] == job.id:
-                            ej["brief"] = ai_brief
-                            break
-            except Exception:
-                pass
-
-    if jobs_needing_description:
-        for job in jobs_needing_description:
-            try:
-                ai_desc = await generate_ai_description(job.description)
-                if ai_desc:
-                    job.ai_description = ai_desc
-                    needs_commit = True
-                    for ej in enriched_jobs:
-                        if ej["id"] == job.id:
-                            ej["ai_description"] = ai_desc
-                            break
-            except Exception:
-                pass
-
-    if needs_commit:
-        try:
-            db.commit()
-        except Exception:
-            db.rollback()
-
+    # AI generation is handled by background backfill task, not during search requests
     return enriched_jobs
 
 
@@ -456,22 +414,26 @@ async def sync_jobs(
 
 @router.post("/regenerate-descriptions")
 async def regenerate_descriptions(
+    force: bool = False,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    """Regenerate AI briefs and descriptions for jobs missing them."""
+    """Regenerate AI briefs and descriptions. Use force=true to re-generate all."""
     from app.services.job_aggregator import generate_ai_brief, generate_ai_description
 
-    jobs = db.query(Job).filter(
-        Job.is_active == True,
-        (Job.ai_description == None) | (Job.brief == None)
-    ).limit(50).all()
+    if force:
+        jobs = db.query(Job).filter(Job.is_active == True).limit(50).all()
+    else:
+        jobs = db.query(Job).filter(
+            Job.is_active == True,
+            (Job.ai_description == None) | (Job.brief == None)
+        ).limit(50).all()
 
     count = 0
     for job in jobs:
-        if not job.brief:
+        if force or not job.brief:
             job.brief = await generate_ai_brief(job.description)
-        if not job.ai_description:
+        if force or not job.ai_description:
             job.ai_description = await generate_ai_description(job.description)
         count += 1
 
@@ -565,14 +527,16 @@ async def get_job_insights(
             "role": "Technical Recruiter",
             "likely_title": f"Technical Recruiter at {job.company}",
             "linkedin_search": f"{job.company} Technical Recruiter",
-            "cold_email_tip": "Reference the specific job listing and mention one technical skill that aligns with the role requirements."
+            "cold_email_tip": "Reference the specific job listing and mention one technical skill that aligns with the role requirements.",
+            "is_real": False,
         })
     if "Engineering Manager" not in existing_roles:
         key_people.append({
             "role": "Engineering Manager",
             "likely_title": f"Engineering Manager at {job.company}",
             "linkedin_search": f"{job.company} Engineering Manager",
-            "cold_email_tip": "Ask about the engineering culture and what qualities they look for in the team."
+            "cold_email_tip": "Ask about the engineering culture and what qualities they look for in the team.",
+            "is_real": False,
         })
     insights["key_people"] = key_people
 
