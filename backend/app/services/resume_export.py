@@ -1,3 +1,4 @@
+import re
 from typing import Dict, Any
 from io import BytesIO
 from reportlab.lib.pagesizes import letter
@@ -108,6 +109,35 @@ def export_to_txt(resume_data: Dict[str, Any]) -> str:
             lines.append("")
 
     return "\n".join(lines)
+
+
+def _normalize_date(date_str: str) -> str:
+    """Normalize date strings to consistent format: Mon. YYYY – Mon. YYYY"""
+    if not date_str or not date_str.strip():
+        return date_str
+
+    # Month abbreviation mapping (longer names first to avoid partial matches)
+    month_map = {
+        'january': 'Jan', 'february': 'Feb', 'march': 'Mar',
+        'april': 'Apr', 'may': 'May', 'june': 'June', 'july': 'July',
+        'august': 'Aug', 'september': 'Sep', 'october': 'Oct',
+        'november': 'Nov', 'december': 'Dec',
+        'sept': 'Sep',
+        'jan': 'Jan', 'feb': 'Feb', 'mar': 'Mar', 'apr': 'Apr',
+        'aug': 'Aug', 'sep': 'Sep',
+        'oct': 'Oct', 'nov': 'Nov', 'dec': 'Dec',
+    }
+
+    result = date_str
+
+    # Replace hyphens/dashes between date parts with en dash
+    result = re.sub(r'\s*[-–—]\s*', ' – ', result)
+
+    # Normalize month names (process longer names first)
+    for full, abbr in month_map.items():
+        result = re.sub(r'\b' + full + r'\.?(?!\w)', abbr, result, flags=re.IGNORECASE)
+
+    return result.strip()
 
 
 def _make_two_col_table(left_text, right_text, left_style, right_style, col_widths, left_pad=14):
@@ -267,7 +297,7 @@ def export_to_pdf(resume_data: Dict[str, Any]) -> BytesIO:
         for i, edu in enumerate(education):
             inst = edu.get('institution', '')
             loc = edu.get('location', '')
-            dates = edu.get('dates', '')
+            dates = _normalize_date(edu.get('dates', ''))
 
             # Row 1: Institution (bold, left) | Location (right)
             story.append(_make_two_col_table(
@@ -298,7 +328,7 @@ def export_to_pdf(resume_data: Dict[str, Any]) -> BytesIO:
         story.extend(_section_header("EXPERIENCE", heading_style))
         for i, exp in enumerate(experience):
             title = exp.get('title', '')
-            dates = exp.get('dates', '')
+            dates = _normalize_date(exp.get('dates', ''))
             company = exp.get('company', '')
             loc = exp.get('location', '')
 
@@ -329,7 +359,7 @@ def export_to_pdf(resume_data: Dict[str, Any]) -> BytesIO:
         for i, proj in enumerate(projects):
             name = proj.get('name', '')
             techs = proj.get('technologies', [])
-            dates = proj.get('dates', '')
+            dates = _normalize_date(proj.get('dates', ''))
 
             # Row: Name (bold) | Tech (italic) | Dates (right)
             left = f"<b>{name}</b>"

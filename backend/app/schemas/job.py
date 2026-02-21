@@ -63,6 +63,7 @@ class Job(JobInDB):
     match_score: Optional[float] = None  # Calculated at runtime
     matching_skills: Optional[List[str]] = []  # Skills matching user's resume
     brief: Optional[str] = None  # Short summary for card display
+    ai_description: Optional[str] = None  # AI-processed detailed description
     applicants: Optional[int] = 0  # Number of applicants
 
 

@@ -68,10 +68,6 @@ function TopNav() {
             JobTailor
           </div>
           <div className="nav-links">
-            <button className="nav-link" onClick={() => scrollTo('ai-tailoring')}>AI Tailoring</button>
-            <button className="nav-link" onClick={() => scrollTo('ats-scoring')}>ATS Scoring</button>
-            <button className="nav-link" onClick={() => scrollTo('app-tracking')}>Tracking</button>
-            <button className="nav-link" onClick={() => scrollTo('ats-scoring')}>Compare</button>
             <button
               className="nav-link"
               onClick={() => navigate('/login')}

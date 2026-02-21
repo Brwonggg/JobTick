@@ -65,6 +65,12 @@ class Settings(BaseSettings):
     ADZUNA_API_ID: str = ""
     ADZUNA_API_KEY: str = ""
 
+    # Apollo.io API (for real company contacts)
+    APOLLO_API_KEY: str = ""
+
+    # Hunter.io API (for email lookup, optional)
+    HUNTER_API_KEY: str = ""
+
     class Config:
         env_file = ".env"
         case_sensitive = True

@@ -2,10 +2,53 @@
 Service for generating AI-powered company intelligence.
 """
 import json
+import httpx
 from app.services.openai_service import openai_service
+from app.core.config import settings
 
 
-async def generate_company_insights(job) -> dict:
+async def _fetch_apollo_contacts(company_name: str) -> list:
+    """
+    Fetch real employee contacts from Apollo.io People Search API.
+    Returns a list of key_people dicts, or empty list if unavailable.
+    """
+    if not settings.APOLLO_API_KEY:
+        return []
+
+    try:
+        async with httpx.AsyncClient() as client:
+            response = await client.post(
+                "https://api.apollo.io/v1/mixed_people/search",
+                headers={"x-api-key": settings.APOLLO_API_KEY, "Content-Type": "application/json"},
+                json={"q_organization_name": company_name, "per_page": 10},
+                timeout=10.0
+            )
+            response.raise_for_status()
+            data = response.json()
+
+        people = []
+        for person in data.get("people", []):
+            name = f"{person.get('first_name', '')} {person.get('last_name', '')}".strip()
+            title = person.get("title", "")
+            linkedin = person.get("linkedin_url", "")
+            email = person.get("email", "")
+            if not name or not title:
+                continue
+            people.append({
+                "role": title,
+                "name": name,
+                "likely_title": f"{title} at {company_name}",
+                "linkedin_url": linkedin or None,
+                "email": email or None,
+                "linkedin_search": f"{company_name} {title}",
+                "cold_email_tip": f"Reach out to {name} directly — mention the role you're applying for and one specific reason you're excited about {company_name}."
+            })
+        return people
+    except Exception:
+        return []
+
+
+async def generate_company_insights(job, university=None) -> dict:
     """
     Generate structured company intelligence from a job listing.
 
@@ -21,6 +64,8 @@ Description: {job.description or 'Not provided'}
 Requirements: {job.requirements or 'Not provided'}
 Skills: {', '.join(job.skills) if job.skills else 'Not specified'}
 """
+    if university:
+        job_info += f"\nApplicant's University: {university}"
 
     messages = [
         {
@@ -54,7 +99,7 @@ Infer realistic details based on the company name, role, and industry.
     {{
       "role": "e.g. Hiring Manager",
       "likely_title": "e.g. Engineering Manager",
-      "how_to_reach": "Specific LinkedIn search query or approach",
+      "linkedin_search": "Specific LinkedIn search query to find this person (e.g. 'CompanyName Engineering Manager')",
       "cold_email_tip": "1-2 sentence email approach"
     }}
   ],
@@ -63,16 +108,28 @@ Infer realistic details based on the company name, role, and industry.
     "how_to_approach": "Best way to ask for a referral",
     "message_template": "A short template message to send"
   }},
+  "company_links": {{
+    "engineering_blog": "URL of the company's known engineering/tech blog, or null if unknown"
+  }},
+  "alumni_search": {{
+    "university": "The applicant's university if provided, or null",
+    "linkedin_query": "LinkedIn search query to find alumni from that university at this company, or null"
+  }},
   "networking_tips": "3-4 specific, actionable networking tips for getting into this company"
 }}
 
-Include 3-5 departments and 2-3 key people to reach out to.
+Include 3-5 departments and 5-6 key people to reach out to.
+Always include these roles in key_people: Hiring Manager, Technical Recruiter, Engineering Manager, Team Lead, and Senior Team Member.
 The reporting_chain should have 3-4 levels from the applied role up to C-level.
+If an applicant's university is provided, include an alumni_search with a LinkedIn query to find alumni from that university at the company.
 
 Job Listing:
 {job_info}"""
         }
     ]
+
+    # Fetch real contacts from Apollo.io in parallel with AI generation
+    apollo_contacts = await _fetch_apollo_contacts(job.company or "")
 
     try:
         response = await openai_service.chat_completion(
@@ -81,13 +138,19 @@ Job Listing:
             temperature=0.7,
             response_format={"type": "json_object"}
         )
-        return json.loads(response)
+        insights = json.loads(response)
     except Exception:
         # Fallback: generate mock intelligence from available job data
-        return _generate_fallback_insights(job)
+        insights = _generate_fallback_insights(job, university=university)
+
+    # Override key_people with real Apollo contacts if available
+    if apollo_contacts:
+        insights["key_people"] = apollo_contacts
+
+    return insights
 
 
-def _generate_fallback_insights(job) -> dict:
+def _generate_fallback_insights(job, university=None) -> dict:
     """Generate realistic mock company intelligence when AI is unavailable."""
     title = job.title or "Employee"
     company = job.company or "Company"
@@ -96,59 +159,168 @@ def _generate_fallback_insights(job) -> dict:
         "company_structure": {
             "type": "SME" if "startup" in company.lower() else "Corporate",
             "team_size_estimate": "Medium (20-100)",
-            "reporting_chain": [
-                title,
-                f"Senior {title}",
-                f"Head of Department",
-                "Chief Executive Officer"
-            ]
+            "hierarchy": {
+                "role": "Chief Executive Officer",
+                "department": None,
+                "children": [
+                    {
+                        "role": "Chief Technology Officer",
+                        "department": "Technology",
+                        "children": [
+                            {
+                                "role": "Engineering Manager",
+                                "department": "Engineering",
+                                "children": [
+                                    {
+                                        "role": title,
+                                        "department": "Engineering",
+                                        "is_you": True,
+                                        "children": []
+                                    },
+                                    {
+                                        "role": f"Senior {title}",
+                                        "department": "Engineering",
+                                        "children": []
+                                    }
+                                ]
+                            },
+                            {
+                                "role": "Tech Lead",
+                                "department": "Engineering",
+                                "children": []
+                            }
+                        ]
+                    },
+                    {
+                        "role": "Chief Product Officer",
+                        "department": "Product",
+                        "children": [
+                            {
+                                "role": "Product Manager",
+                                "department": "Product",
+                                "children": []
+                            },
+                            {
+                                "role": "UX Designer",
+                                "department": "Product",
+                                "children": []
+                            }
+                        ]
+                    },
+                    {
+                        "role": "Head of People & Culture",
+                        "department": "HR",
+                        "children": [
+                            {
+                                "role": "Talent Acquisition Specialist",
+                                "department": "HR",
+                                "children": []
+                            }
+                        ]
+                    }
+                ]
+            }
         },
         "departments": [
             {
                 "name": "Engineering",
-                "description": f"Builds and maintains {company}'s core products and infrastructure.",
-                "key_roles": ["Software Engineer", "Tech Lead", "DevOps Engineer"]
+                "people": [
+                    {"name": "Alex Chen", "role": "Software Engineer", "linkedin_search": f"{company} Software Engineer"},
+                    {"name": "Sarah Kim", "role": "Tech Lead", "linkedin_search": f"{company} Tech Lead"},
+                    {"name": "James Wu", "role": "DevOps Engineer", "linkedin_search": f"{company} DevOps Engineer"}
+                ]
+            },
+            {
+                "name": "Data Analytics",
+                "people": [
+                    {"name": "Rachel Tan", "role": "Data Analyst", "linkedin_search": f"{company} Data Analyst"},
+                    {"name": "Michael Wong", "role": "Data Scientist", "linkedin_search": f"{company} Data Scientist"},
+                    {"name": "Kevin Ng", "role": "Data Engineer", "linkedin_search": f"{company} Data Engineer"}
+                ]
+            },
+            {
+                "name": "Business Intelligence",
+                "people": [
+                    {"name": "Amanda Lee", "role": "BI Analyst", "linkedin_search": f"{company} BI Analyst"},
+                    {"name": "Daniel Lim", "role": "BI Developer", "linkedin_search": f"{company} BI Developer"},
+                    {"name": "Sophie Chen", "role": "BI Manager", "linkedin_search": f"{company} BI Manager"}
+                ]
             },
             {
                 "name": "Product",
-                "description": "Defines product strategy, roadmap, and user experience.",
-                "key_roles": ["Product Manager", "UX Designer", "Business Analyst"]
+                "people": [
+                    {"name": "Emily Tan", "role": "Product Manager", "linkedin_search": f"{company} Product Manager"},
+                    {"name": "Ryan Lee", "role": "UX Designer", "linkedin_search": f"{company} UX Designer"},
+                    {"name": "Priya Sharma", "role": "Business Analyst", "linkedin_search": f"{company} Business Analyst"}
+                ]
             },
             {
                 "name": "People & Culture",
-                "description": "Manages recruitment, onboarding, and employee development.",
-                "key_roles": ["HR Manager", "Talent Acquisition Specialist", "People Partner"]
+                "people": [
+                    {"name": "Lisa Wong", "role": "HR Manager", "linkedin_search": f"{company} HR Manager"},
+                    {"name": "David Lim", "role": "Talent Acquisition", "linkedin_search": f"{company} Talent Acquisition"},
+                    {"name": "Nina Patel", "role": "People Partner", "linkedin_search": f"{company} People Partner"}
+                ]
             },
             {
                 "name": "Marketing",
-                "description": "Drives brand awareness, demand generation, and content strategy.",
-                "key_roles": ["Marketing Manager", "Content Strategist", "Growth Lead"]
+                "people": [
+                    {"name": "Mark Ong", "role": "Marketing Manager", "linkedin_search": f"{company} Marketing Manager"},
+                    {"name": "Jessica Ng", "role": "Content Strategist", "linkedin_search": f"{company} Content Strategist"},
+                    {"name": "Tom Liu", "role": "Growth Lead", "linkedin_search": f"{company} Growth Lead"}
+                ]
             }
         ],
         "key_people": [
             {
                 "role": "Hiring Manager",
                 "likely_title": f"Engineering Manager at {company}",
-                "how_to_reach": f"Search LinkedIn: \"{company}\" AND \"Engineering Manager\" AND \"{job.location or 'Singapore'}\"",
+                "linkedin_search": f"{company} Engineering Manager {job.location or 'Singapore'}",
                 "cold_email_tip": f"Mention your interest in the {title} role and ask about team culture and current projects."
             },
             {
                 "role": "Recruiter",
                 "likely_title": f"Talent Acquisition at {company}",
-                "how_to_reach": f"Search LinkedIn: \"{company}\" AND (\"Recruiter\" OR \"Talent Acquisition\")",
+                "linkedin_search": f"{company} Recruiter Talent Acquisition",
                 "cold_email_tip": "Keep it brief — express enthusiasm for the role and attach your tailored resume."
+            },
+            {
+                "role": "Technical Recruiter",
+                "likely_title": f"Technical Recruiter at {company}",
+                "linkedin_search": f"{company} Technical Recruiter {job.location or 'Singapore'}",
+                "cold_email_tip": "Reference the specific job listing and mention one technical skill that aligns with the role requirements."
+            },
+            {
+                "role": "Engineering Manager",
+                "likely_title": f"Engineering Manager at {company}",
+                "linkedin_search": f"{company} Engineering Manager {job.location or 'Singapore'}",
+                "cold_email_tip": f"Ask about the engineering culture and what qualities they look for in a {title}."
+            },
+            {
+                "role": "Team Lead",
+                "likely_title": f"Team Lead at {company}",
+                "linkedin_search": f"{company} Team Lead {title}",
+                "cold_email_tip": "Ask about team structure and current projects the team is working on."
             },
             {
                 "role": "Team Member",
                 "likely_title": f"Senior {title} at {company}",
-                "how_to_reach": f"Search LinkedIn: \"{company}\" AND \"{title}\"",
+                "linkedin_search": f"{company} {title}",
                 "cold_email_tip": "Ask about their day-to-day experience and what they enjoy most about working there."
             }
         ],
         "referral_strategy": {
-            "where_to_find": f"LinkedIn (search current employees at {company}), tech meetups in {job.location or 'your area'}, alumni networks, and industry Slack/Discord communities.",
+            "alumni_search": f"{company} alumni",
+            "department_search": f"{company} Engineering",
             "how_to_approach": "Connect first, engage with their posts for a week, then send a personalized message mentioning a specific project or post of theirs.",
             "message_template": f"Hi [Name], I came across your profile while researching {company}. I'm really interested in the {title} role and would love to hear about your experience on the team. Would you be open to a quick 15-min chat? Happy to work around your schedule!"
         },
+        "company_links": {
+            "engineering_blog": None
+        },
+        "alumni_search": {
+            "university": university,
+            "linkedin_query": f"{company} {university} alumni"
+        } if university else None,
         "networking_tips": f"1. Follow {company}'s LinkedIn page and engage with their posts to get noticed. 2. Attend industry meetups and events in {job.location or 'your area'} where employees might be present. 3. Check if {company} has a tech blog or engineering blog — reference specific articles in your outreach. 4. Look for {company} employees in relevant GitHub repos or open-source projects to find natural conversation starters."
     }

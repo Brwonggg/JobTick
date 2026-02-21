@@ -47,6 +47,22 @@ Task: Optimize this resume for ATS by:
 6. Do NOT end bullet points with a period
 7. Never remove existing bullet points - rephrase them to be relevant instead
 8. Do NOT add a summary or objective section
+9. Do NOT add periods after abbreviated months. Use "Aug" not "Aug.", "Sep" not "Sep.", etc.
+
+Career Development Roadmap (CRITICAL):
+Return EXACTLY 3 recommendations — one of each type:
+- recommendations[0]: type "project"
+- recommendations[1]: type "course"
+- recommendations[2]: type "certification"
+
+Each recommendation must be THE SINGLE HIGHEST-LEVERAGE action in its category — the one thing that, if completed, would most dramatically increase the candidate's chances of landing THIS specific role. Think: "If I could only do ONE project/course/cert to get this job, what would it be?"
+
+RULES:
+1. ONLY recommend skills the candidate does NOT already have. Check the resume first.
+2. Each must be specific and named (exact course name, exact cert name, exact project description with tech stack).
+3. For projects: describe EXACTLY what to build. Include the specific app/tool name, its core features (2-3 bullet points), the exact tech stack, and where to deploy/host it. The user should be able to start building TODAY with zero ambiguity. BAD: "Contribute to Meta's open-source projects on GitHub." GOOD: "Build a real-time team chat app with React, Socket.io, and Node.js — implement channels, direct messages, and file sharing — deploy on Vercel + Railway. This directly demonstrates the real-time collaboration skills this role requires."
+4. Rationale MUST explain why THIS is the single most impactful action for THIS specific job at THIS company.
+5. NEVER recommend something generic.
 
 Return JSON with:
 {{
@@ -55,7 +71,35 @@ Return JSON with:
     "matched_keywords": ["keyword1", "keyword2"],
     "suggested_additions": ["where to add keyword1", "where to add keyword2"],
     "ats_score": 85,
-    "recommendations": ["recommendation1", "recommendation2"]
+    "recommendations": [
+      {{
+        "item": "Build a Kubernetes-native microservices app with gRPC service mesh and deploy on GKE",
+        "type": "project",
+        "importance": "high",
+        "rationale": "This SRE role at Google requires Kubernetes and microservices at scale — resume shows neither. This single project covers 4 of 6 listed requirements and produces a portfolio piece directly relevant to their infrastructure.",
+        "action_step": "Follow cloud.google.com/kubernetes-engine/docs/tutorials and build a 3-service app with gRPC communication",
+        "time_investment": "3-4 weeks",
+        "priority": 1
+      }},
+      {{
+        "item": "Complete 'Distributed Systems' on MIT OpenCourseWare (6.824)",
+        "type": "course",
+        "importance": "high",
+        "rationale": "The role explicitly requires 'distributed systems at scale' — this is the gold standard course. Completing it fills the biggest knowledge gap on the resume and signals deep systems understanding.",
+        "action_step": "Enroll at ocw.mit.edu/courses/6-824-distributed-computer-systems-engineering",
+        "time_investment": "6-8 weeks",
+        "priority": 2
+      }},
+      {{
+        "item": "Earn 'Certified Kubernetes Administrator (CKA)' from CNCF",
+        "type": "certification",
+        "importance": "high",
+        "rationale": "Kubernetes is listed as a core requirement and resume has zero K8s experience. CKA is the industry-recognized cert that immediately validates production-level K8s skills to hiring managers.",
+        "action_step": "Register at training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka",
+        "time_investment": "4-6 weeks",
+        "priority": 3
+      }}
+    ]
   }}
 }}"""
 
@@ -225,6 +269,22 @@ Rewrite this resume to maximize the candidate's chances of getting an interview:
 9. **No Trailing Periods**: Do NOT end bullet points with a period. Resume bullets omit trailing periods.
 10. **Preserve All Content**: Never remove existing bullet points from any section including projects. Rephrase every bullet to sound relevant to the target role, even if the original seems unrelated.
 11. **No Summary**: Do NOT add a summary or objective section. If one exists, remove it.
+12. **Date Format**: Do NOT add periods after abbreviated months. Use "Aug" not "Aug.", "Sep" not "Sep.", etc.
+
+## Career Development Roadmap (CRITICAL)
+Return EXACTLY 3 recommendations — one of each type:
+- recommendations[0]: type "project"
+- recommendations[1]: type "course"
+- recommendations[2]: type "certification"
+
+Each recommendation must be THE SINGLE HIGHEST-LEVERAGE action in its category — the one thing that, if completed, would most dramatically increase the candidate's chances of landing THIS specific role. Think: "If I could only do ONE project/course/cert to get this job, what would it be?"
+
+RULES:
+1. ONLY recommend skills/technologies the candidate does NOT already have. Check the resume first.
+2. Each must be specific and named (exact course name, exact cert name, exact project with tech stack).
+3. For projects: describe EXACTLY what to build. Include the specific app/tool name, its core features (2-3 bullet points), the exact tech stack, and where to deploy/host it. The user should be able to start building TODAY with zero ambiguity. BAD: "Contribute to Meta's open-source projects on GitHub." GOOD: "Build a real-time team chat app with React, Socket.io, and Node.js — implement channels, direct messages, and file sharing — deploy on Vercel + Railway. This directly demonstrates the real-time collaboration skills this role requires."
+4. Rationale MUST explain why THIS is the single most impactful action for THIS specific job at THIS company.
+5. NEVER recommend something generic.
 
 ## Output Format
 The tailored_resume MUST use the exact same JSON structure as the input resume.
@@ -237,7 +297,35 @@ Return JSON with:
     "key_changes": ["change1", "change2", "change3"],
     "match_score": 92,
     "strengths": ["strength1", "strength2"],
-    "recommendations": ["recommendation1", "recommendation2"],
+    "recommendations": [
+      {{
+        "item": "Build a Kubernetes-native microservices app with gRPC service mesh and deploy on GKE",
+        "type": "project",
+        "importance": "high",
+        "rationale": "This SRE role at Google requires Kubernetes and microservices at scale — resume shows neither. This single project covers 4 of 6 listed requirements and produces a portfolio piece directly relevant to their infrastructure.",
+        "action_step": "Follow cloud.google.com/kubernetes-engine/docs/tutorials and build a 3-service app with gRPC communication",
+        "time_investment": "3-4 weeks",
+        "priority": 1
+      }},
+      {{
+        "item": "Complete 'Distributed Systems' on MIT OpenCourseWare (6.824)",
+        "type": "course",
+        "importance": "high",
+        "rationale": "The role explicitly requires 'distributed systems at scale' — this is the gold standard course. Completing it fills the biggest knowledge gap on the resume and signals deep systems understanding.",
+        "action_step": "Enroll at ocw.mit.edu/courses/6-824-distributed-computer-systems-engineering",
+        "time_investment": "6-8 weeks",
+        "priority": 2
+      }},
+      {{
+        "item": "Earn 'Certified Kubernetes Administrator (CKA)' from CNCF",
+        "type": "certification",
+        "importance": "high",
+        "rationale": "Kubernetes is listed as a core requirement and resume has zero K8s experience. CKA is the industry-recognized cert that immediately validates production-level K8s skills to hiring managers.",
+        "action_step": "Register at training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka",
+        "time_investment": "4-6 weeks",
+        "priority": 3
+      }}
+    ],
     "ats_keywords_added": ["keyword1", "keyword2"],
     "company_alignment_notes": "how the resume was aligned to the company"
   }}
@@ -301,6 +389,22 @@ Task: Provide comprehensive coaching:
 7. Do NOT end bullet points with a period
 8. Never remove existing bullet points - rephrase them to be relevant instead
 9. Do NOT add a summary or objective section
+10. Do NOT add periods after abbreviated months. Use "Aug" not "Aug.", "Sep" not "Sep.", etc.
+
+Career Development Roadmap (CRITICAL):
+Return EXACTLY 3 recommendations — one of each type:
+- recommendations[0]: type "project"
+- recommendations[1]: type "course"
+- recommendations[2]: type "certification"
+
+Each recommendation must be THE SINGLE HIGHEST-LEVERAGE action in its category — the one thing that, if completed, would most dramatically increase the candidate's chances of landing THIS specific role. Think: "If I could only do ONE project/course/cert to get this job, what would it be?"
+
+RULES:
+1. ONLY recommend skills the candidate does NOT already have. Check the resume first.
+2. Each must be specific and named (exact course name, exact cert name, exact project with tech stack).
+3. For projects: describe EXACTLY what to build. Include the specific app/tool name, its core features (2-3 bullet points), the exact tech stack, and where to deploy/host it. The user should be able to start building TODAY with zero ambiguity. BAD: "Contribute to Meta's open-source projects on GitHub." GOOD: "Build a real-time team chat app with React, Socket.io, and Node.js — implement channels, direct messages, and file sharing — deploy on Vercel + Railway. This directly demonstrates the real-time collaboration skills this role requires."
+4. Rationale MUST explain why THIS is the single most impactful action for THIS specific job at THIS company.
+5. NEVER recommend something generic.
 
 Return JSON with:
 {{
@@ -308,7 +412,36 @@ Return JSON with:
   "insights": {{
     "match_score": 95,
     "strengths": ["strength1", "strength2"],
-    "areas_for_improvement": ["area1", "area2"]
+    "areas_for_improvement": ["area1", "area2"],
+    "recommendations": [
+      {{
+        "item": "Build a Kubernetes-native microservices app with gRPC service mesh and deploy on GKE",
+        "type": "project",
+        "importance": "high",
+        "rationale": "This SRE role at Google requires Kubernetes and microservices at scale — resume shows neither. This single project covers 4 of 6 listed requirements and produces a portfolio piece directly relevant to their infrastructure.",
+        "action_step": "Follow cloud.google.com/kubernetes-engine/docs/tutorials and build a 3-service app with gRPC communication",
+        "time_investment": "3-4 weeks",
+        "priority": 1
+      }},
+      {{
+        "item": "Complete 'Distributed Systems' on MIT OpenCourseWare (6.824)",
+        "type": "course",
+        "importance": "high",
+        "rationale": "The role explicitly requires 'distributed systems at scale' — this is the gold standard course. Completing it fills the biggest knowledge gap on the resume and signals deep systems understanding.",
+        "action_step": "Enroll at ocw.mit.edu/courses/6-824-distributed-computer-systems-engineering",
+        "time_investment": "6-8 weeks",
+        "priority": 2
+      }},
+      {{
+        "item": "Earn 'Certified Kubernetes Administrator (CKA)' from CNCF",
+        "type": "certification",
+        "importance": "high",
+        "rationale": "Kubernetes is listed as a core requirement and resume has zero K8s experience. CKA is the industry-recognized cert that immediately validates production-level K8s skills to hiring managers.",
+        "action_step": "Register at training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka",
+        "time_investment": "4-6 weeks",
+        "priority": 3
+      }}
+    ]
   }},
   "coaching": {{
     "changes_explained": [
@@ -397,6 +530,26 @@ async def tailor_resume(
 
     # Hard-enforce: never modify education
     tailored_data["education"] = resume_data.get("education", [])
+
+    # Hard-enforce: normalize recommendations to structured objects
+    insights = result.get("insights", {})
+    recs = insights.get("recommendations", [])
+    normalized = []
+    for rec in recs:
+        if isinstance(rec, str):
+            normalized.append({
+                "item": rec,
+                "type": "skill",
+                "importance": "medium",
+                "rationale": rec,
+                "action_step": "",
+                "time_investment": "",
+                "priority": len(normalized) + 1
+            })
+        elif isinstance(rec, dict):
+            normalized.append(rec)
+    if normalized:
+        insights["recommendations"] = normalized
 
     # Score the tailored result
     score = await score_resume_fn(tailored_data, job_description)

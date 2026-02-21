@@ -573,7 +573,7 @@ function ProfileScreen() {
       )}
 
       {/* Create Tab */}
-      {activeTab === 'create' && (
+      <div style={{ display: activeTab === 'create' ? 'block' : 'none' }}>
         <ResumeCreator
           onComplete={(resume) => {
             // Switch to resumes tab to show the new resume
@@ -582,7 +582,7 @@ function ProfileScreen() {
             resumeAPI.list().then(setResumes).catch(() => {});
           }}
         />
-      )}
+      </div>
 
       {/* Tailor Tab */}
       {activeTab === 'tailor' && (
@@ -754,13 +754,86 @@ function ProfileScreen() {
                 );
               })()}
 
+              {/* Recommendations - Career Development Roadmap */}
+              {tailorResult.insights?.recommendations && tailorResult.insights.recommendations.length > 0 && (() => {
+                const recs = tailorResult.insights.recommendations.filter(r => typeof r !== 'string');
+                const stringRecs = tailorResult.insights.recommendations.filter(r => typeof r === 'string');
+                // Parse duration to minutes for sorting (e.g., "4-6 weeks" -> 300)
+                const parseDuration = (t) => {
+                  if (!t) return 9999;
+                  const match = t.match(/(\d+)/);
+                  if (!match) return 9999;
+                  const num = parseInt(match[1]);
+                  if (t.includes('week')) return num * 7 * 24 * 60;
+                  if (t.includes('month')) return num * 30 * 24 * 60;
+                  if (t.includes('day')) return num * 24 * 60;
+                  return num;
+                };
+                // Group by type
+                const typeOrder = ['certification', 'course', 'project', 'open-source', 'skill'];
+                const typeLabels = { certification: 'Certifications', course: 'Courses', project: 'Projects', 'open-source': 'Open Source', skill: 'Skills' };
+                const groups = {};
+                recs.forEach(rec => {
+                  const type = rec.type || 'skill';
+                  if (!groups[type]) groups[type] = [];
+                  groups[type].push(rec);
+                });
+                // Sort each group: by priority (leverage) first, then by duration
+                Object.values(groups).forEach(g => g.sort((a, b) => (a.priority || 99) - (b.priority || 99) || parseDuration(a.time_investment) - parseDuration(b.time_investment)));
+                // Order groups by the best priority in each group
+                const sortedTypes = Object.keys(groups).sort((a, b) => {
+                  const bestA = Math.min(...groups[a].map(r => r.priority || 99));
+                  const bestB = Math.min(...groups[b].map(r => r.priority || 99));
+                  return bestA - bestB;
+                });
+                return (
+                  <div className="card">
+                    <div className="card-title">Recommendations</div>
+                    <p style={{ fontSize: '13px', color: '#64748B', margin: '0 0 12px 0' }}>
+                      Career development roadmap to strengthen your candidacy:
+                    </p>
+                    {sortedTypes.map(type => (
+                      <div key={type} style={{ marginBottom: '16px' }}>
+                        <div className="recommendation-group-title">{typeLabels[type] || type}</div>
+                        {groups[type].map((rec, i) => (
+                          <div key={i} className="recommendation-item">
+                            <div className="recommendation-header">
+                              <strong>{rec.item}</strong>
+                              {rec.time_investment && <span className="recommendation-time">{rec.time_investment}</span>}
+                            </div>
+                            {rec.rationale && <div className="recommendation-rationale">{rec.rationale}</div>}
+                            {rec.action_step && (
+                              <div className="recommendation-action">
+                                <span style={{ fontWeight: 600 }}>Next step: </span>
+                                {rec.action_step.startsWith('http') ? (
+                                  <a href={rec.action_step} target="_blank" rel="noopener noreferrer">{rec.action_step}</a>
+                                ) : (
+                                  <span>{rec.action_step}</span>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    ))}
+                    {stringRecs.map((rec, i) => (
+                      <div key={`str-${i}`} className="recommendation-item">
+                        <div className="recommendation-rationale">{rec}</div>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
+
               {/* ATS keywords added */}
               {tailorResult.insights?.ats_keywords_added && tailorResult.insights.ats_keywords_added.length > 0 && (
                 <div className="card">
                   <div className="card-title">ATS Keywords Added</div>
                   <div className="tailor-keywords">
                     {tailorResult.insights.ats_keywords_added.map((kw, i) => (
-                      <span key={i} className="tailor-keyword-tag">{kw}</span>
+                      <span key={i} className="tailor-keyword-tag">
+                        {kw.split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join(' ')}
+                      </span>
                     ))}
                   </div>
                 </div>

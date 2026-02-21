@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { jobAPI } from '../services/api';
+import { jobAPI, applicationAPI } from '../services/api';
 import JobDetailModal from '../components/JobDetailModal';
 
 function SearchScreen() {
@@ -8,13 +8,13 @@ function SearchScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState({
-    jobType: '',
-    salary: '',
-    experience: '',
+    jobType: [],
+    salary: [],
+    experience: [],
     location: '',
     remote: false,
-    duration: '',
-    applicants: '',
+    duration: [],
+    applicants: [],
   });
 
   // Jobs and bookmarks state
@@ -22,50 +22,75 @@ function SearchScreen() {
   const [loading, setLoading] = useState(true);
   const [bookmarkedIds, setBookmarkedIds] = useState(new Set());
   const [selectedJob, setSelectedJob] = useState(null);
+  const [appliedJobIds, setAppliedJobIds] = useState(new Set());
+  const [nextSync, setNextSync] = useState(() => {
+    const saved = localStorage.getItem('nextSync');
+    return saved ? new Date(saved) : null;
+  });
+  const [refreshCountdown, setRefreshCountdown] = useState('');
 
-  // Sample jobs as fallback
-  const sampleJobs = [
-    { id: 'sample-1', title: 'Software Engineer', company: 'TechCorp', location: 'Singapore', type: 'Full-time', salary: '$4,000-6,000/mo', experience: '0-2 years', duration: null, match: 95, applicants: 287,
-      brief: 'Build scalable web applications using modern technologies.',
-      description: 'We are looking for a passionate Software Engineer to join our growing engineering team. You will be responsible for designing, developing, and maintaining web applications that serve millions of users. You\'ll work closely with product managers, designers, and other engineers to deliver high-quality features. Our tech stack includes React, Node.js, PostgreSQL, and AWS. We value clean code, thorough testing, and continuous learning.',
-      requirements: 'Bachelor\'s degree in Computer Science or equivalent experience. Proficiency in JavaScript/TypeScript and at least one backend language. Experience with React or similar frontend frameworks. Familiarity with SQL databases and RESTful APIs. Strong problem-solving skills and attention to detail.',
-      skills: ['JavaScript', 'React', 'Node.js', 'PostgreSQL', 'AWS'], matchingSkills: ['JavaScript', 'React', 'Node.js'] },
-    { id: 'sample-2', title: 'Marketing Intern', company: 'StartupHub', location: 'Singapore', type: 'Internship', salary: '$1,000-1,500/mo', experience: 'No experience', duration: 3, match: 88, applicants: 134,
-      brief: 'Learn digital marketing in a fast-paced startup environment.',
-      description: 'Join our dynamic marketing team for a 3-month internship where you\'ll gain hands-on experience in digital marketing. You\'ll assist with social media campaigns, content creation, email marketing, and analytics reporting. This is an excellent opportunity to learn from experienced marketers and build your portfolio. We offer mentorship, flexible hours, and the potential for a full-time role upon completion.',
-      requirements: 'Currently pursuing or recently completed a degree in Marketing, Communications, or related field. Strong written and verbal communication skills. Basic understanding of social media platforms. Eagerness to learn and take initiative. Portfolio of any personal projects is a plus.',
-      skills: ['Social Media', 'Content Writing', 'Analytics'], matchingSkills: ['Social Media', 'Analytics'] },
-    { id: 'sample-3', title: 'Data Analyst', company: 'FinanceCo', location: 'Singapore', type: 'Full-time', salary: '$3,500-5,000/mo', experience: '1-3 years', duration: null, match: 92, applicants: 198,
-      brief: 'Analyze data to drive business decisions.',
-      description: 'As a Data Analyst at FinanceCo, you will transform raw data into actionable insights that drive strategic business decisions. You\'ll work with cross-functional teams to understand their data needs, build dashboards and reports, and identify trends and opportunities. Our data infrastructure includes SQL databases, Python for analysis, and Tableau for visualization. You\'ll have the opportunity to work on high-impact projects in the fintech space.',
-      requirements: 'Bachelor\'s degree in Statistics, Mathematics, Economics, or related field. 1-3 years of experience in data analysis. Proficiency in SQL and Excel. Experience with Python or R for data analysis. Knowledge of visualization tools like Tableau or Power BI. Strong analytical and communication skills.',
-      skills: ['SQL', 'Python', 'Excel', 'Tableau', 'Statistics'], matchingSkills: ['SQL', 'Python', 'Excel'] },
-    { id: 'sample-4', title: 'UX Designer', company: 'DesignStudio', location: 'Remote', type: 'Full-time', salary: '$4,500-6,500/mo', experience: '2-4 years', duration: null, match: 78, applicants: 156,
-      brief: 'Create beautiful, user-centered designs.',
-      description: 'We\'re seeking a talented UX Designer to create intuitive and visually stunning digital experiences. You\'ll lead the design process from user research and wireframing to high-fidelity prototypes and design systems. You\'ll collaborate closely with product managers and developers to ensure designs are implemented correctly. This is a fully remote position with flexible hours and a collaborative, design-first culture.',
-      requirements: 'Portfolio demonstrating strong UX/UI design skills. 2-4 years of experience in product design. Proficiency in Figma or similar design tools. Experience conducting user research and usability testing. Understanding of design systems and accessibility standards. Excellent communication and presentation skills.',
-      skills: ['Figma', 'User Research', 'Prototyping', 'UI Design'], matchingSkills: ['User Research', 'Figma'] },
-    { id: 'sample-5', title: 'Business Analyst', company: 'ConsultingPro', location: 'Singapore', type: 'Full-time', salary: '$4,000-5,500/mo', experience: '1-3 years', duration: null, match: 85, applicants: 156,
-      brief: 'Bridge business needs with technical solutions.',
-      description: 'ConsultingPro is seeking a Business Analyst to join our growing team. You\'ll work with clients to understand their business processes, identify improvement opportunities, and translate requirements into technical specifications. You\'ll collaborate with developers, project managers, and stakeholders to deliver successful projects. This role offers exposure to diverse industries and the opportunity to make a real impact on business operations.',
-      requirements: 'Bachelor\'s degree in Business, IT, or related field. 1-3 years of experience in business analysis or consulting. Strong analytical and problem-solving skills. Proficiency in Excel and data visualization. Experience with Agile methodologies preferred. Excellent written and verbal communication.',
-      skills: ['Business Analysis', 'SQL', 'Excel', 'Agile', 'Requirements Gathering'], matchingSkills: ['SQL', 'Excel', 'Agile'] },
-    { id: 'sample-6', title: 'Junior Developer', company: 'WebAgency', location: 'Singapore', type: 'Full-time', salary: '$3,000-4,500/mo', experience: '0-1 years', duration: null, match: 90, applicants: 245,
-      brief: 'Great opportunity for fresh graduates.',
-      description: 'WebAgency is looking for a Junior Developer to join our creative team. You\'ll work on exciting client projects, building responsive websites and web applications. We provide extensive mentorship and training to help you grow your skills. You\'ll be exposed to various industries and technologies while working alongside experienced developers. This is an ideal first job for recent graduates looking to kickstart their tech career.',
-      requirements: 'Degree or diploma in Computer Science, IT, or related field. Basic knowledge of HTML, CSS, and JavaScript. Familiarity with version control (Git). Eagerness to learn and grow. Good problem-solving abilities. Personal projects or portfolio demonstrating coding skills.',
-      skills: ['HTML', 'CSS', 'JavaScript', 'React', 'Git'], matchingSkills: ['JavaScript', 'React', 'Git'] },
-    { id: 'sample-7', title: 'Content Writer', company: 'MediaCo', location: 'Remote', type: 'Contract', salary: '$2,500-4,000/mo', experience: '1-2 years', duration: 6, match: 72, applicants: 89,
-      brief: 'Create engaging content for various platforms.',
-      description: 'MediaCo is seeking a talented Content Writer for a 6-month contract with potential extension. You\'ll create compelling content across multiple platforms including blogs, social media, email newsletters, and marketing collateral. We work with clients across various industries, so you\'ll have the opportunity to write about diverse topics. This is a fully remote position with flexible deadlines and creative freedom.',
-      requirements: 'Bachelor\'s degree in English, Journalism, Communications, or related field. 1-2 years of professional writing experience. Excellent grammar and attention to detail. Understanding of SEO best practices. Ability to adapt writing style for different audiences. Portfolio of published work required.',
-      skills: ['Writing', 'SEO', 'Research', 'Editing'], matchingSkills: ['Writing', 'Research'] },
-    { id: 'sample-8', title: 'Product Manager', company: 'InnovateTech', location: 'Singapore', type: 'Full-time', salary: '$5,000-7,000/mo', experience: '2-4 years', duration: null, match: 82, applicants: 178,
-      brief: 'Lead product development from ideation to launch.',
-      description: 'InnovateTech is seeking a Product Manager to lead our product initiatives. You\'ll define product strategy, gather user requirements, prioritize features, and work with engineering and design teams to deliver exceptional products. We offer ownership of key product areas, fast-paced environment, and direct impact on company direction. Join us in building products that users love.',
-      requirements: 'Bachelor\'s degree in Business, Engineering, or related field. 2-4 years of product management experience. Experience with Agile methodologies. Strong analytical and communication skills. Understanding of user research and data-driven decision making.',
-      skills: ['Agile', 'Jira', 'User Research', 'Roadmapping', 'Analytics'], matchingSkills: ['Agile', 'Analytics'] },
-  ];
+  // Live countdown that ticks every 30s based on server-side next sync time
+  useEffect(() => {
+    if (!nextSync) return;
+    const update = () => {
+      const diff = nextSync - new Date();
+      if (diff <= 0) {
+        setRefreshCountdown('refreshing...');
+        localStorage.removeItem('nextSync');
+        loadJobsAndBookmarks();
+      } else {
+        const mins = Math.ceil(diff / 60000);
+        setRefreshCountdown(mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`);
+      }
+    };
+    update();
+    const id = setInterval(update, 30000);
+    return () => clearInterval(id);
+  }, [nextSync]);
+
+  // Helper: clean company name into a domain-like string for logo APIs
+  const cleanCompanyDomain = (company) => {
+    if (!company) return '';
+    let name = company.toLowerCase();
+    // Strip common business suffixes (handle comma before suffix)
+    const suffixes = ['pte ltd', 'pte. ltd.', 'pvt ltd', 'pvt. ltd.', 'inc.', 'inc', 'llc', 'ltd.', 'ltd', 'corp.', 'corp', 'co.', 'group', 'holdings', 'international', 'technologies', 'technology', 'solutions', 'services', 'consulting'];
+    for (const suffix of suffixes) {
+      name = name.replace(new RegExp(`[,\\s]+${suffix.replace(/\./g, '\\.')}\\s*$`, 'i'), '');
+    }
+    // Strip "& Region" patterns (e.g., "& Australia")
+    name = name.replace(/\s*&\s*\w+/g, '');
+    // Strip standalone region/country qualifiers at the end
+    const regions = ['singapore', 'australia', 'asia', 'asia pacific', 'japan', 'china', 'india', 'europe', 'global', 'worldwide'];
+    for (const region of regions) {
+      name = name.replace(new RegExp(`[,\\s]+${region}\\s*$`, 'i'), '');
+    }
+    // Keep only alphanumeric
+    return name.trim().replace(/[^a-z0-9]/g, '');
+  };
+
+  // First word of company name as fallback domain (e.g., "Infosys" from "Infosys Singapore & Australia")
+  const getFirstWordDomain = (company) => {
+    if (!company) return '';
+    return company.split(/[\s,&.-]/)[0].toLowerCase().replace(/[^a-z0-9]/g, '');
+  };
+
+  const getLogoUrl = (company) => {
+    const domain = cleanCompanyDomain(company);
+    return domain ? `https://logo.clearbit.com/${domain}.com` : '';
+  };
+
+  // Helper: proper title case with acronym preservation
+  const toTitleCase = (str) => {
+    if (!str) return '';
+    const smallWords = new Set(['a', 'an', 'and', 'as', 'at', 'but', 'by', 'for', 'in', 'of', 'on', 'or', 'the', 'to']);
+    return str.split(' ').map((word, i) => {
+      if (word === word.toUpperCase() && word.length > 1) return word; // preserve acronyms
+      if (i === 0 || !smallWords.has(word.toLowerCase())) {
+        return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+      }
+      return word.toLowerCase();
+    }).join(' ');
+  };
 
   useEffect(() => {
     loadJobsAndBookmarks();
@@ -76,22 +101,41 @@ function SearchScreen() {
     try {
       // Load jobs from API
       const jobsData = await jobAPI.search({ limit: 50 });
-      setJobs(jobsData.length > 0 ? jobsData : sampleJobs);
+      setJobs(jobsData);
 
-      // Load bookmarked jobs from API and localStorage
+      // Load applied job IDs
+      try {
+        const apps = await applicationAPI.list();
+        setAppliedJobIds(new Set(apps.filter(a => a.status !== 'saved').map(a => a.job_id)));
+      } catch (appErr) {
+        console.error('Failed to load applications:', appErr);
+      }
+
+      // Load bookmarked jobs from API
       try {
         const bookmarked = await jobAPI.getBookmarked();
-        const storedSampleJobs = JSON.parse(localStorage.getItem('savedSampleJobs') || '[]');
-        const allBookmarkedIds = [...bookmarked.map(j => j.id), ...storedSampleJobs.map(j => j.id)];
-        setBookmarkedIds(new Set(allBookmarkedIds));
+        setBookmarkedIds(new Set(bookmarked.map(j => j.id)));
       } catch (err) {
-        // Not logged in or error - still load sample bookmarks from localStorage
-        const storedSampleJobs = JSON.parse(localStorage.getItem('savedSampleJobs') || '[]');
-        setBookmarkedIds(new Set(storedSampleJobs.map(j => j.id)));
+        console.error('Failed to load bookmarks:', err);
+      }
+
+      // Load sync status — only update if server time is earlier (don't restart timer)
+      try {
+        const syncData = await jobAPI.syncStatus();
+        if (syncData.next_sync) {
+          const serverTime = new Date(syncData.next_sync);
+          const current = localStorage.getItem('nextSync');
+          if (!current || serverTime < new Date(current)) {
+            setNextSync(serverTime);
+            localStorage.setItem('nextSync', serverTime.toISOString());
+          }
+        }
+      } catch (err) {
+        console.error('Failed to load sync status:', err);
       }
     } catch (err) {
       console.error('Failed to load jobs:', err);
-      setJobs(sampleJobs);
+      setJobs([]);
     } finally {
       setLoading(false);
     }
@@ -99,46 +143,18 @@ function SearchScreen() {
 
   const toggleBookmark = async (job) => {
     const isBookmarked = bookmarkedIds.has(job.id);
-    const isSampleJob = typeof job.id === 'number' || (typeof job.id === 'string' && job.id.startsWith('sample-'));
 
     try {
       if (isBookmarked) {
-        // Try API first for real jobs
-        if (!isSampleJob) {
-          try {
-            await jobAPI.unbookmark(job.id);
-          } catch (apiErr) {
-            // Fall through to local handling
-          }
-        }
-        // Update local state
+        await jobAPI.unbookmark(job.id);
         setBookmarkedIds(prev => {
           const next = new Set(prev);
           next.delete(job.id);
           return next;
         });
-        // Update localStorage for sample jobs
-        if (isSampleJob) {
-          const stored = JSON.parse(localStorage.getItem('savedSampleJobs') || '[]');
-          localStorage.setItem('savedSampleJobs', JSON.stringify(stored.filter(j => j.id !== job.id)));
-        }
       } else {
-        // Try API first for real jobs
-        if (!isSampleJob) {
-          try {
-            await jobAPI.bookmark(job.id);
-          } catch (apiErr) {
-            // Fall through to local handling
-          }
-        }
-        // Update local state
+        await jobAPI.bookmark(job.id);
         setBookmarkedIds(prev => new Set([...prev, job.id]));
-        // Save to localStorage for sample jobs
-        if (isSampleJob) {
-          const stored = JSON.parse(localStorage.getItem('savedSampleJobs') || '[]');
-          stored.push(job);
-          localStorage.setItem('savedSampleJobs', JSON.stringify(stored));
-        }
       }
     } catch (err) {
       console.error('Failed to toggle bookmark:', err);
@@ -148,52 +164,96 @@ function SearchScreen() {
     }
   };
 
+  // Toggle filter button handler
+  const toggleFilter = (category, value) => {
+    setFilters(prev => {
+      const currentArray = prev[category];
+      const isSelected = currentArray.includes(value);
+
+      const newFilters = {
+        ...prev,
+        [category]: isSelected
+          ? currentArray.filter(v => v !== value)
+          : [...currentArray, value]
+      };
+
+      // Clear duration if jobType changes and duration is no longer valid
+      if (category === 'jobType') {
+        const newJobTypes = newFilters.jobType;
+        const showDuration = newJobTypes.some(t => ['Part-time', 'Internship', 'Contract'].includes(t));
+        if (!showDuration) {
+          newFilters.duration = [];
+        }
+      }
+
+      return newFilters;
+    });
+  };
+
   // Apply filters
   const filteredJobs = jobs.filter(job => {
     const title = job.title || '';
     const company = job.company || '';
     const loc = job.location || '';
-    const type = job.type || job.job_type || '';
+    const type = job.job_type || '';
 
     const matchesSearch = !searchQuery ||
       title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       company.toLowerCase().includes(searchQuery.toLowerCase());
 
-    const matchesType = !filters.jobType || type === filters.jobType || type.toLowerCase().replace('-', '') === filters.jobType.toLowerCase().replace('-', '');
+    // Job Type - check if any selected type matches
+    const matchesType = filters.jobType.length === 0 ||
+      filters.jobType.some(filterType =>
+        type === filterType || type.toLowerCase().replace('-', '') === filterType.toLowerCase().replace('-', '')
+      );
+
     const matchesLocation = !filters.location || loc.toLowerCase().includes(filters.location.toLowerCase());
     const matchesRemote = !filters.remote || loc.toLowerCase() === 'remote';
 
-    // Duration filter only applies to Part-time, Internship, Contract
-    const matchesDuration = !filters.duration || !job.duration ||
-      (filters.duration === '3' && job.duration <= 3) ||
-      (filters.duration === '6' && job.duration <= 6) ||
-      (filters.duration === '12' && job.duration <= 12);
+    // Duration - check if any selected duration matches
+    const matchesDuration = filters.duration.length === 0 || !job.duration ||
+      filters.duration.some(dur =>
+        (dur === '3' && job.duration <= 3) ||
+        (dur === '6' && job.duration <= 6) ||
+        (dur === '12' && job.duration <= 12)
+      );
 
-    // Applicants filter (competition level)
-    const matchesApplicants = !filters.applicants || !job.applicants ||
-      (filters.applicants === 'low' && job.applicants <= 50) ||
-      (filters.applicants === 'medium' && job.applicants > 50 && job.applicants <= 150) ||
-      (filters.applicants === 'high' && job.applicants > 150);
+    // Applicants - check if any selected competition level matches
+    const matchesApplicants = filters.applicants.length === 0 || !job.applicants ||
+      filters.applicants.some(comp =>
+        (comp === 'low' && job.applicants <= 50) ||
+        (comp === 'medium' && job.applicants > 50 && job.applicants <= 150) ||
+        (comp === 'high' && job.applicants > 150)
+      );
 
-    return matchesSearch && matchesType && matchesLocation && matchesRemote && matchesDuration && matchesApplicants;
-  });
+    const hasCompany = job.company && job.company !== 'Unknown Company';
+
+    return matchesSearch && matchesType && matchesLocation && matchesRemote && matchesDuration && matchesApplicants && hasCompany;
+  }).sort((a, b) => (b.match_score || 0) - (a.match_score || 0));
 
   const clearFilters = () => {
     setFilters({
-      jobType: '',
-      salary: '',
-      experience: '',
+      jobType: [],
+      salary: [],
+      experience: [],
       location: '',
       remote: false,
-      duration: '',
-      applicants: '',
+      duration: [],
+      applicants: [],
     });
   };
 
   // Check if duration filter should be shown
-  const showDurationFilter = ['Part-time', 'Internship', 'Contract'].includes(filters.jobType);
+  const showDurationFilter = filters.jobType.some(t => ['Part-time', 'Internship', 'Contract'].includes(t));
 
-  const activeFilterCount = Object.values(filters).filter(v => v && v !== false).length;
+  const activeFilterCount =
+    filters.jobType.length +
+    filters.salary.length +
+    filters.experience.length +
+    filters.applicants.length +
+    filters.duration.length +
+    (filters.location ? 1 : 0) +
+    (filters.remote ? 1 : 0);
 
   if (loading) {
     return (
@@ -243,78 +303,98 @@ function SearchScreen() {
 
           <div className="filter-group">
             <label className="filter-label">Job Type</label>
-            <select
-              className="filter-select"
-              value={filters.jobType}
-              onChange={(e) => setFilters({ ...filters, jobType: e.target.value, duration: '' })}
-            >
-              <option value="">All Types</option>
-              <option value="Full-time">Full-time</option>
-              <option value="Part-time">Part-time</option>
-              <option value="Internship">Internship</option>
-              <option value="Contract">Contract</option>
-            </select>
+            <div className="filter-buttons">
+              {['Full-time', 'Part-time', 'Internship', 'Contract'].map(type => (
+                <button
+                  key={type}
+                  className={`filter-btn ${filters.jobType.includes(type) ? 'active' : ''}`}
+                  onClick={() => toggleFilter('jobType', type)}
+                >
+                  {type}
+                </button>
+              ))}
+            </div>
           </div>
 
           {showDurationFilter && (
             <div className="filter-group">
               <label className="filter-label">Duration</label>
-              <select
-                className="filter-select"
-                value={filters.duration}
-                onChange={(e) => setFilters({ ...filters, duration: e.target.value })}
-              >
-                <option value="">Any Duration</option>
-                <option value="3">Up to 3 months</option>
-                <option value="6">Up to 6 months</option>
-                <option value="12">Up to 12 months</option>
-              </select>
+              <div className="filter-buttons">
+                {[
+                  { label: 'Up to 3 mo', value: '3' },
+                  { label: 'Up to 6 mo', value: '6' },
+                  { label: 'Up to 12 mo', value: '12' }
+                ].map(({ label, value }) => (
+                  <button
+                    key={value}
+                    className={`filter-btn ${filters.duration.includes(value) ? 'active' : ''}`}
+                    onClick={() => toggleFilter('duration', value)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 
           <div className="filter-group">
             <label className="filter-label">Salary Range</label>
-            <select
-              className="filter-select"
-              value={filters.salary}
-              onChange={(e) => setFilters({ ...filters, salary: e.target.value })}
-            >
-              <option value="">Any Salary</option>
-              <option value="0-2000">$0 - $2,000/mo</option>
-              <option value="2000-4000">$2,000 - $4,000/mo</option>
-              <option value="4000-6000">$4,000 - $6,000/mo</option>
-              <option value="6000+">$6,000+/mo</option>
-            </select>
+            <div className="filter-buttons">
+              {[
+                { label: '$0-$2k/mo', value: '0-2000' },
+                { label: '$2k-$4k/mo', value: '2000-4000' },
+                { label: '$4k-$6k/mo', value: '4000-6000' },
+                { label: '$6k+/mo', value: '6000+' }
+              ].map(({ label, value }) => (
+                <button
+                  key={value}
+                  className={`filter-btn ${filters.salary.includes(value) ? 'active' : ''}`}
+                  onClick={() => toggleFilter('salary', value)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="filter-group">
             <label className="filter-label">Experience Level</label>
-            <select
-              className="filter-select"
-              value={filters.experience}
-              onChange={(e) => setFilters({ ...filters, experience: e.target.value })}
-            >
-              <option value="">Any Experience</option>
-              <option value="none">No experience required</option>
-              <option value="0-1">0-1 years</option>
-              <option value="1-3">1-3 years</option>
-              <option value="3-5">3-5 years</option>
-              <option value="5+">5+ years</option>
-            </select>
+            <div className="filter-buttons">
+              {[
+                { label: 'No exp', value: 'none' },
+                { label: '0-1 yrs', value: '0-1' },
+                { label: '1-3 yrs', value: '1-3' },
+                { label: '3-5 yrs', value: '3-5' },
+                { label: '5+ yrs', value: '5+' }
+              ].map(({ label, value }) => (
+                <button
+                  key={value}
+                  className={`filter-btn ${filters.experience.includes(value) ? 'active' : ''}`}
+                  onClick={() => toggleFilter('experience', value)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="filter-group">
             <label className="filter-label">Competition</label>
-            <select
-              className="filter-select"
-              value={filters.applicants}
-              onChange={(e) => setFilters({ ...filters, applicants: e.target.value })}
-            >
-              <option value="">Any Competition</option>
-              <option value="low">Low (&lt;50 applicants)</option>
-              <option value="medium">Medium (50-150 applicants)</option>
-              <option value="high">High (&gt;150 applicants)</option>
-            </select>
+            <div className="filter-buttons">
+              {[
+                { label: 'Low (<50)', value: 'low' },
+                { label: 'Medium (50-150)', value: 'medium' },
+                { label: 'High (>150)', value: 'high' }
+              ].map(({ label, value }) => (
+                <button
+                  key={value}
+                  className={`filter-btn ${filters.applicants.includes(value) ? 'active' : ''}`}
+                  onClick={() => toggleFilter('applicants', value)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="filter-group">
@@ -341,27 +421,60 @@ function SearchScreen() {
       )}
 
       {/* Results Count */}
-      <div className="results-count">
-        {filteredJobs.length} {filteredJobs.length === 1 ? 'job' : 'jobs'} found
+      <div className="results-count" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span>{filteredJobs.length} {filteredJobs.length === 1 ? 'job' : 'jobs'} found</span>
+        {refreshCountdown && (
+          <span style={{ fontSize: '0.75rem', color: '#94A3B8' }}>
+            Next refresh: {refreshCountdown}
+          </span>
+        )}
       </div>
 
       {/* Job List */}
       <div className="job-list">
         {filteredJobs.map((job) => (
           <div key={job.id} className="job-card job-card-clickable" onClick={() => setSelectedJob(job)}>
+            {appliedJobIds.has(job.id) && <div className="applied-ribbon">Applied</div>}
             <div className="job-header">
               <div className="job-header-left">
-                <div className="job-title">{job.title}</div>
-                <div className="job-company">{job.company} • {job.location}</div>
+                <div className="job-title">{toTitleCase(job.title)}</div>
+                <div className="job-company">{toTitleCase(job.company)} • {job.location}</div>
               </div>
               <div className="job-logo">
                 <img
-                  src={`https://logo.clearbit.com/${job.company?.toLowerCase().replace(/\s+/g, '')}.com`}
+                  src={getLogoUrl(job.company)}
                   alt=""
                   className="job-logo-img"
                   onError={(e) => {
-                    e.target.style.display = 'none';
-                    e.target.nextSibling.style.display = 'flex';
+                    const firstWord = getFirstWordDomain(job.company);
+                    const fullDomain = cleanCompanyDomain(job.company);
+                    const fallbacks = [
+                      firstWord && firstWord !== fullDomain ? `https://logo.clearbit.com/${firstWord}.com` : null,
+                      firstWord ? `https://www.google.com/s2/favicons?domain=${firstWord}.com&sz=128` : null,
+                    ].filter(Boolean);
+                    const tried = e.target.dataset.tried ? parseInt(e.target.dataset.tried) : 0;
+                    if (tried < fallbacks.length) {
+                      e.target.dataset.tried = tried + 1;
+                      e.target.src = fallbacks[tried];
+                    } else if (!e.target.dataset.ddgTried) {
+                      e.target.dataset.ddgTried = '1';
+                      const target = e.target;
+                      const sibling = e.target.nextSibling;
+                      jobAPI.getCompanyLogo(job.company).then(result => {
+                        if (result.logo_url) {
+                          target.src = result.logo_url;
+                        } else {
+                          target.style.display = 'none';
+                          if (sibling) sibling.style.display = 'flex';
+                        }
+                      }).catch(() => {
+                        target.style.display = 'none';
+                        if (sibling) sibling.style.display = 'flex';
+                      });
+                    } else {
+                      e.target.style.display = 'none';
+                      e.target.nextSibling.style.display = 'flex';
+                    }
                   }}
                 />
                 <div className="job-logo-fallback" style={{ display: 'none' }}>
@@ -390,11 +503,11 @@ function SearchScreen() {
             </div>
             <div className="job-meta">
               <span className="job-type">
-                {(job.type || job.job_type || '').split(/[-_]/).map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join('-')}
+                {(job.job_type || '').split(/[-_]/).map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join('-')}
               </span>
-              <span className="job-salary">{job.salary || job.salary_range}</span>
+              <span className="job-salary">{job.salary_range}</span>
               {(() => {
-                const matchScore = job.match ?? job.match_score ?? 0;
+                const matchScore = job.match_score ?? 0;
                 return (
                   <span className="match-badge" style={{
                     background: matchScore >= 70 ? 'rgba(16, 185, 129, 0.1)' : matchScore >= 40 ? 'rgba(245, 158, 11, 0.1)' : 'rgba(239, 68, 68, 0.1)',
@@ -406,15 +519,14 @@ function SearchScreen() {
               })()}
             </div>
             {job.experience && <div className="job-experience">{job.experience}</div>}
-            <p className="job-description">{(job.brief || job.description)?.slice(0, 100)}{(job.brief || job.description)?.length > 100 ? '...' : ''}</p>
+            <p className="job-description">{job.brief || job.description?.slice(0, 150)}</p>
             {job.applicants > 0 && (
               <div className="job-applicants-row">
                 <span className="applicants-badge">{job.applicants} applicants</span>
               </div>
             )}
             {job.skills && job.skills.length > 0 && (() => {
-              // Handle both camelCase (sample jobs) and snake_case (API jobs)
-              const matchingSkillsList = job.matchingSkills || job.matching_skills || [];
+              const matchingSkillsList = job.matching_skills || [];
               const sortedSkills = [...job.skills].sort((a, b) => {
                 const aMatch = matchingSkillsList.includes(a) ? 0 : 1;
                 const bMatch = matchingSkillsList.includes(b) ? 0 : 1;

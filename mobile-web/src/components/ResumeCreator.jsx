@@ -3,57 +3,108 @@ import { resumeAPI } from '../services/api';
 
 const STEPS = [
   {
+    key: 'personal',
+    label: 'Personal Details',
+    fields: [
+      { key: 'fullName', label: 'Full Name', type: 'text', required: true, placeholder: 'e.g. John Smith' },
+      { key: 'email', label: 'Email', type: 'text', required: true, placeholder: 'e.g. john.smith@email.com' },
+      { key: 'phone', label: 'Phone Number', type: 'text', required: true, placeholder: 'e.g. +1 (555) 123-4567' },
+      { key: 'linkedin', label: 'LinkedIn Profile (optional)', type: 'text', required: false, placeholder: 'e.g. linkedin.com/in/johnsmith' },
+      { key: 'github', label: 'GitHub Profile (optional)', type: 'text', required: false, placeholder: 'e.g. github.com/johnsmith' },
+    ],
+  },
+  {
     key: 'education',
     label: 'Education',
-    instructions: null, // Hide guidance section for education
-    example: null,
-    placeholder: `School name, location
-Degree, field of study
-Dates attended (e.g., Aug 2018 - May 2021)
-Notable achievements or GPA`,
+    fields: [
+      { key: 'school', label: 'School Name', type: 'text', required: true, placeholder: 'e.g. Stanford University' },
+      { key: 'location', label: 'Location', type: 'text', required: true, placeholder: 'e.g. Palo Alto, CA' },
+      { key: 'degree', label: 'Degree', type: 'text', required: true, placeholder: 'e.g. Bachelor of Science in Computer Science' },
+      { key: 'minor', label: 'Minor (optional)', type: 'text', required: false, placeholder: 'e.g. Mathematics' },
+      { key: 'dates', label: 'Dates', type: 'text', required: true, placeholder: 'e.g. Aug 2019 - May 2023' },
+      { key: 'gpa', label: 'GPA (optional)', type: 'text', required: false, placeholder: 'e.g. 3.85/4.0' },
+      { key: 'achievements', label: 'Achievements, Coursework, Leadership', type: 'textarea', required: false, placeholder: 'List academic honors, relevant coursework, clubs, projects...', rows: 4 },
+    ],
   },
   {
     key: 'experience',
     label: 'Experience',
-    instructions: [
-      'Job title, company, location, dates',
-      'What you did, tools you used, impact you made',
-      'Any metrics or achievements',
+    fields: [
+      { key: 'title', label: 'Job Title', type: 'text', required: true, placeholder: 'e.g. Software Engineering Intern' },
+      { key: 'company', label: 'Company Name', type: 'text', required: true, placeholder: 'e.g. Meta' },
+      { key: 'location', label: 'Location', type: 'text', required: true, placeholder: 'e.g. Menlo Park, CA' },
+      { key: 'dates', label: 'Dates', type: 'text', required: true, placeholder: 'e.g. June 2022 - Aug 2022' },
+      { key: 'description', label: 'Description & Achievements', type: 'textarea', required: true, placeholder: 'Use bullet points (•). Include:\n• Technologies and tools you used\n• Impact you made (with metrics)\n• Key achievements and responsibilities', rows: 6, helperText: 'Start each line with • for bullet points. Quantify your impact with numbers!' },
     ],
-    example: 'Research Assistant at Texas A&M, College Station TX\nJune 2020 - Present\nBuilt a REST API using FastAPI and PostgreSQL for learning management data. Developed a full-stack app with Flask, React and Docker to analyze GitHub data.',
-    placeholder: 'Enter your work experience here...',
   },
   {
     key: 'projects',
     label: 'Projects',
-    instructions: [
-      'Project name and technologies used',
-      'What it does and your role',
-      'Any metrics (downloads, users, stars)',
+    fields: [
+      { key: 'name', label: 'Project Name', type: 'text', required: true, placeholder: 'e.g. JobTracker' },
+      { key: 'technologies', label: 'Technologies Used', type: 'text', required: true, placeholder: 'e.g. React, Node.js, MongoDB, Docker' },
+      { key: 'links', label: 'Links (optional)', type: 'text', required: false, placeholder: 'GitHub, demo, or live URL' },
+      { key: 'description', label: 'Description', type: 'textarea', required: true, placeholder: 'Describe what the project does, your specific role, and any impressive metrics (users, stars, performance)', rows: 5 },
     ],
-    example: 'Gitlytics - Python, Flask, React, PostgreSQL, Docker\nFull-stack web app that visualizes GitHub collaboration data. Implemented OAuth, used Celery and Redis for async tasks.',
-    placeholder: 'Enter your projects here...',
   },
   {
     key: 'skills',
     label: 'Technical Skills',
-    instructions: [
-      'Programming languages',
-      'Frameworks and libraries',
-      'Developer tools and certifications',
+    fields: [
+      { key: 'languages', label: 'Programming Languages', type: 'text', required: true, placeholder: 'e.g. Python, JavaScript, Java, SQL' },
+      { key: 'frameworks', label: 'Frameworks & Libraries', type: 'text', required: true, placeholder: 'e.g. React, Node.js, Django, Flask' },
+      { key: 'tools', label: 'Tools & Platforms', type: 'text', required: true, placeholder: 'e.g. Git, Docker, AWS, Linux' },
+      { key: 'databases', label: 'Databases', type: 'text', required: false, placeholder: 'e.g. PostgreSQL, MongoDB, Redis' },
+      { key: 'certifications', label: 'Certifications (optional)', type: 'text', required: false, placeholder: 'e.g. AWS Certified Developer (2023)' },
     ],
-    example: 'Languages: Java, Python, JavaScript, SQL\nFrameworks: React, Node.js, Flask, FastAPI\nTools: Git, Docker, AWS, VS Code',
-    placeholder: 'Enter your skills here...',
   },
 ];
 
 function ResumeCreator({ onComplete }) {
   const [step, setStep] = useState(0);
   const [formData, setFormData] = useState({
-    education: '',
-    experience: '',
-    projects: '',
-    skills: '',
+    personal: {
+      fullName: '',
+      email: '',
+      phone: '',
+      linkedin: '',
+      github: '',
+    },
+    education: [
+      {
+        school: '',
+        location: '',
+        degree: '',
+        minor: '',
+        dates: '',
+        gpa: '',
+        achievements: '',
+      },
+    ],
+    experience: [
+      {
+        title: '',
+        company: '',
+        location: '',
+        dates: '',
+        description: '',
+      },
+    ],
+    projects: [
+      {
+        name: '',
+        technologies: '',
+        links: '',
+        description: '',
+      },
+    ],
+    skills: {
+      languages: '',
+      frameworks: '',
+      tools: '',
+      databases: '',
+      certifications: '',
+    },
   });
   const [title, setTitle] = useState('My Resume');
   const [loading, setLoading] = useState(false);
@@ -63,6 +114,16 @@ function ResumeCreator({ onComplete }) {
   const [editValue, setEditValue] = useState('');
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [loadingTip, setLoadingTip] = useState(0);
+  const [loadingTipAnim, setLoadingTipAnim] = useState('');
+
+  const LOADING_TIPS = [
+    'Analyzing your experience and skills...',
+    'Structuring information professionally...',
+    'Optimizing for ATS compatibility...',
+    'Formatting sections and bullet points...',
+    'Finalizing your resume...',
+  ];
 
   const currentStep = STEPS[step];
   const isPreview = step === STEPS.length;
@@ -84,17 +145,132 @@ function ResumeCreator({ onComplete }) {
     }
   };
 
+  const addExperience = () => {
+    setFormData({
+      ...formData,
+      experience: [
+        ...formData.experience,
+        {
+          title: '',
+          company: '',
+          location: '',
+          dates: '',
+          description: '',
+        },
+      ],
+    });
+  };
+
+  const removeExperience = (index) => {
+    if (formData.experience.length === 1) return; // Keep at least one
+    setFormData({
+      ...formData,
+      experience: formData.experience.filter((_, i) => i !== index),
+    });
+  };
+
+  const addEducation = () => {
+    setFormData({
+      ...formData,
+      education: [
+        ...formData.education,
+        {
+          school: '',
+          location: '',
+          degree: '',
+          minor: '',
+          dates: '',
+          gpa: '',
+          achievements: '',
+        },
+      ],
+    });
+  };
+
+  const removeEducation = (index) => {
+    if (formData.education.length === 1) return; // Keep at least one
+    setFormData({
+      ...formData,
+      education: formData.education.filter((_, i) => i !== index),
+    });
+  };
+
+  const addProject = () => {
+    setFormData({
+      ...formData,
+      projects: [
+        ...formData.projects,
+        {
+          name: '',
+          technologies: '',
+          links: '',
+          description: '',
+        },
+      ],
+    });
+  };
+
+  const removeProject = (index) => {
+    if (formData.projects.length === 1) return; // Keep at least one
+    setFormData({
+      ...formData,
+      projects: formData.projects.filter((_, i) => i !== index),
+    });
+  };
+
   const handleGenerate = async () => {
     setLoading(true);
     setError('');
     try {
+      // Format personal details with labels for AI parsing
+      const personalText = `Name: ${formData.personal.fullName}
+Email: ${formData.personal.email}
+Phone: ${formData.personal.phone}${formData.personal.linkedin ? `\nLinkedIn: ${formData.personal.linkedin}` : ''}${formData.personal.github ? `\nGitHub: ${formData.personal.github}` : ''}`;
+
+      // Format multiple education entries
+      const educationText = formData.education.map(edu =>
+        `${edu.school}, ${edu.location}
+${edu.degree}${edu.minor ? `, Minor in ${edu.minor}` : ''}
+${edu.dates}${edu.gpa ? ` | ${edu.gpa} GPA` : ''}
+
+${edu.achievements}`
+      ).join('\n\n---\n\n');
+
+      // Format multiple experiences
+      const experienceText = formData.experience.map(exp =>
+        `${exp.title} | ${exp.company} | ${exp.location}
+${exp.dates}
+
+${exp.description}`
+      ).join('\n\n---\n\n');
+
+      // Format multiple projects
+      const projectsText = formData.projects.map(proj =>
+        `${proj.name}
+${proj.technologies}${proj.links ? `\n${proj.links}` : ''}
+
+${proj.description}`
+      ).join('\n\n---\n\n');
+
+      const skillsText = `Languages: ${formData.skills.languages}
+Frameworks: ${formData.skills.frameworks}
+Tools: ${formData.skills.tools}${formData.skills.databases ? `\nDatabases: ${formData.skills.databases}` : ''}${formData.skills.certifications ? `\nCertifications: ${formData.skills.certifications}` : ''}`;
+
       const result = await resumeAPI.createFromForm(
-        formData.education,
-        formData.experience,
-        formData.projects,
-        formData.skills,
-        title
+        educationText,
+        experienceText,
+        projectsText,
+        skillsText,
+        title,
+        personalText
       );
+
+      // Debug: Log the personal_info returned by AI
+      console.log('=== RESUME GENERATION DEBUG ===');
+      console.log('Personal info sent:', personalText);
+      console.log('Personal info received:', result.parsed_data?.personal_info);
+      console.log('Full response:', result.parsed_data);
+
       setPreview(result);
       setStep(STEPS.length); // go to preview
     } catch (err) {
@@ -124,23 +300,31 @@ function ResumeCreator({ onComplete }) {
     setEditValue(text);
   };
 
+  const startEdit = (section, index, field, currentValue) => {
+    setEditing({ section, index, field });
+    setEditValue(Array.isArray(currentValue) ? currentValue.join(', ') : (currentValue || ''));
+  };
+
   const handleEditSave = () => {
     if (!editing || !preview) return;
     const updated = { ...preview };
     const data = { ...updated.parsed_data };
 
     if (editing.section === 'personal_info') {
-      data.personal_info = { ...data.personal_info, [editing.index]: editValue };
+      data.personal_info = { ...data.personal_info, [editing.field]: editValue };
     } else if (editing.section === 'skills') {
       const skills = { ...data.skills };
-      skills[editing.index] = editValue.split(',').map(s => s.trim()).filter(Boolean);
+      skills[editing.field] = editValue.split(',').map(s => s.trim()).filter(Boolean);
       data.skills = skills;
     } else {
       const items = [...(data[editing.section] || [])];
       if (editing.index !== undefined && items[editing.index]) {
-        // editing a specific field
-        if (typeof editing.field === 'string') {
-          items[editing.index] = { ...items[editing.index], [editing.field]: editValue };
+        if (editing.field === 'achievements') {
+          items[editing.index][editing.field] = editValue.split('\n').map(s => s.trim()).filter(Boolean);
+        } else if (editing.field === 'technologies') {
+          items[editing.index][editing.field] = editValue.split(',').map(s => s.trim()).filter(Boolean);
+        } else {
+          items[editing.index][editing.field] = editValue;
         }
       }
       data[editing.section] = items;
@@ -155,6 +339,47 @@ function ResumeCreator({ onComplete }) {
   const handleEditCancel = () => {
     setEditing(null);
     setEditValue('');
+  };
+
+  const handleKeyDown = (e, isMultiline = false) => {
+    if (e.key === 'Escape') {
+      handleEditCancel();
+    } else if (e.key === 'Enter' && !isMultiline) {
+      e.preventDefault();
+      handleEditSave();
+    }
+  };
+
+  // Helper to render editable field (input or display)
+  const renderEditableField = (section, index, field, value, isMultiline = false, className = 'editable', displayElement = 'span') => {
+    const isEditing = editing?.section === section && editing?.index === index && editing?.field === field;
+
+    if (isEditing) {
+      const InputComponent = isMultiline ? 'textarea' : 'input';
+      return (
+        <InputComponent
+          type={isMultiline ? undefined : 'text'}
+          value={editValue}
+          onChange={(e) => setEditValue(e.target.value)}
+          onBlur={handleEditSave}
+          onKeyDown={(e) => handleKeyDown(e, isMultiline)}
+          autoFocus
+          className={`${className} inline-edit-${isMultiline ? 'textarea' : 'input'}`}
+          rows={isMultiline ? 4 : undefined}
+        />
+      );
+    }
+
+    const DisplayElement = displayElement;
+    return (
+      <DisplayElement
+        className={className}
+        onClick={() => startEdit(section, index, field, value)}
+        title="Click to edit"
+      >
+        {value}
+      </DisplayElement>
+    );
   };
 
   const handleSave = async () => {
@@ -191,10 +416,214 @@ function ResumeCreator({ onComplete }) {
     }
   };
 
+  const renderField = (field, stepKey) => {
+    const value = formData[stepKey][field.key] || '';
+    const handleChange = (e) => {
+      setFormData({
+        ...formData,
+        [stepKey]: {
+          ...formData[stepKey],
+          [field.key]: e.target.value,
+        },
+      });
+    };
+
+    return (
+      <div key={field.key} className="form-field">
+        <label className="field-label">
+          {field.label}
+          {field.required && <span className="required-indicator">*</span>}
+        </label>
+        {field.type === 'textarea' ? (
+          <textarea
+            className="form-textarea"
+            value={value}
+            onChange={handleChange}
+            placeholder={field.placeholder}
+            rows={field.rows || 4}
+          />
+        ) : (
+          <input
+            type="text"
+            className="form-input"
+            value={value}
+            onChange={handleChange}
+            placeholder={field.placeholder}
+          />
+        )}
+        {field.helperText && (
+          <div className="field-helper-text">{field.helperText}</div>
+        )}
+      </div>
+    );
+  };
+
+  const renderFieldForEducation = (field, educationIndex) => {
+    const value = formData.education[educationIndex][field.key] || '';
+    const handleChange = (e) => {
+      const updatedEducation = [...formData.education];
+      updatedEducation[educationIndex][field.key] = e.target.value;
+      setFormData({
+        ...formData,
+        education: updatedEducation,
+      });
+    };
+
+    return (
+      <div key={field.key} className="form-field">
+        <label className="field-label">
+          {field.label}
+          {field.required && <span className="required-indicator">*</span>}
+        </label>
+        {field.type === 'textarea' ? (
+          <textarea
+            className="form-textarea"
+            value={value}
+            onChange={handleChange}
+            placeholder={field.placeholder}
+            rows={field.rows || 4}
+          />
+        ) : (
+          <input
+            type="text"
+            className="form-input"
+            value={value}
+            onChange={handleChange}
+            placeholder={field.placeholder}
+          />
+        )}
+        {field.helperText && (
+          <div className="field-helper-text">{field.helperText}</div>
+        )}
+      </div>
+    );
+  };
+
+  const renderFieldForExperience = (field, experienceIndex) => {
+    const value = formData.experience[experienceIndex][field.key] || '';
+    const handleChange = (e) => {
+      const updatedExperiences = [...formData.experience];
+      updatedExperiences[experienceIndex][field.key] = e.target.value;
+      setFormData({
+        ...formData,
+        experience: updatedExperiences,
+      });
+    };
+
+    return (
+      <div key={field.key} className="form-field">
+        <label className="field-label">
+          {field.label}
+          {field.required && <span className="required-indicator">*</span>}
+        </label>
+        {field.type === 'textarea' ? (
+          <textarea
+            className="form-textarea"
+            value={value}
+            onChange={handleChange}
+            placeholder={field.placeholder}
+            rows={field.rows || 4}
+          />
+        ) : (
+          <input
+            type="text"
+            className="form-input"
+            value={value}
+            onChange={handleChange}
+            placeholder={field.placeholder}
+          />
+        )}
+        {field.helperText && (
+          <div className="field-helper-text">{field.helperText}</div>
+        )}
+      </div>
+    );
+  };
+
+  const renderFieldForProject = (field, projectIndex) => {
+    const value = formData.projects[projectIndex][field.key] || '';
+    const handleChange = (e) => {
+      const updatedProjects = [...formData.projects];
+      updatedProjects[projectIndex][field.key] = e.target.value;
+      setFormData({
+        ...formData,
+        projects: updatedProjects,
+      });
+    };
+
+    return (
+      <div key={field.key} className="form-field">
+        <label className="field-label">
+          {field.label}
+          {field.required && <span className="required-indicator">*</span>}
+        </label>
+        {field.type === 'textarea' ? (
+          <textarea
+            className="form-textarea"
+            value={value}
+            onChange={handleChange}
+            placeholder={field.placeholder}
+            rows={field.rows || 4}
+          />
+        ) : (
+          <input
+            type="text"
+            className="form-input"
+            value={value}
+            onChange={handleChange}
+            placeholder={field.placeholder}
+          />
+        )}
+        {field.helperText && (
+          <div className="field-helper-text">{field.helperText}</div>
+        )}
+      </div>
+    );
+  };
+
   const canProceed = () => {
-    if (step === 0) return formData.education.trim().length > 0;
-    // Other steps are optional
-    return true;
+    if (!currentStep || !currentStep.fields) return false;
+
+    if (currentStep.key === 'education') {
+      // Check all education entries have required fields filled
+      return formData.education.every(edu => {
+        const requiredFields = currentStep.fields.filter(f => f.required);
+        return requiredFields.every(field => {
+          const value = edu[field.key];
+          return value && value.trim().length > 0;
+        });
+      });
+    }
+
+    if (currentStep.key === 'experience') {
+      // Check all experiences have required fields filled
+      return formData.experience.every(exp => {
+        const requiredFields = currentStep.fields.filter(f => f.required);
+        return requiredFields.every(field => {
+          const value = exp[field.key];
+          return value && value.trim().length > 0;
+        });
+      });
+    }
+
+    if (currentStep.key === 'projects') {
+      // Check all projects have required fields filled
+      return formData.projects.every(proj => {
+        const requiredFields = currentStep.fields.filter(f => f.required);
+        return requiredFields.every(field => {
+          const value = proj[field.key];
+          return value && value.trim().length > 0;
+        });
+      });
+    }
+
+    const stepData = formData[currentStep.key];
+    const requiredFields = currentStep.fields.filter(f => f.required);
+
+    return requiredFields.every(field => {
+      const value = stepData[field.key];
+      return value && value.trim().length > 0;
+    });
   };
 
   // Handle Ctrl+Enter to proceed to next step
@@ -209,14 +638,44 @@ function ResumeCreator({ onComplete }) {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [step, formData, isPreview, loading]);
 
+  // Loading tip rotation animation
+  useEffect(() => {
+    if (!loading) return;
+
+    setLoadingTip(0);
+    setLoadingTipAnim('entering');
+    setTimeout(() => setLoadingTipAnim(''), 500);
+
+    const tipInterval = setInterval(() => {
+      setLoadingTipAnim('exiting');
+
+      setTimeout(() => {
+        setLoadingTip(prev => (prev + 1) % LOADING_TIPS.length);
+        setLoadingTipAnim('entering');
+        setTimeout(() => setLoadingTipAnim(''), 500);
+      }, 500);
+    }, 3000);
+
+    return () => clearInterval(tipInterval);
+  }, [loading]);
+
   // Loading state
   if (loading) {
     return (
       <div className="resume-creator">
         <div className="creator-loading">
           <div className="spinner"></div>
-          <p>Generating your resume...</p>
-          <p className="creator-loading-sub">AI is structuring your information into a professional format</p>
+          <p className="creator-loading-title">Generating your resume...</p>
+          <div className="tailor-tip-container">
+            <p className={`tailor-tip-text ${loadingTipAnim}`}>
+              {LOADING_TIPS[loadingTip]}
+            </p>
+          </div>
+          <div className="tailor-loading-progress">
+            {LOADING_TIPS.map((_, i) => (
+              <div key={i} className={`tailor-progress-dot ${i <= loadingTip ? 'active' : ''}`} />
+            ))}
+          </div>
         </div>
       </div>
     );
@@ -240,11 +699,125 @@ function ResumeCreator({ onComplete }) {
           <div className="preview-section">
             <div className="preview-section-title">Contact Information</div>
             <div className="preview-personal">
-              {data.personal_info.name && <div className="preview-name">{data.personal_info.name}</div>}
+              {data.personal_info.name && (
+                editing?.section === 'personal_info' && editing?.field === 'name' ? (
+                  <input
+                    type="text"
+                    value={editValue}
+                    onChange={(e) => setEditValue(e.target.value)}
+                    onBlur={handleEditSave}
+                    onKeyDown={(e) => handleKeyDown(e, false)}
+                    autoFocus
+                    className="preview-name inline-edit-input"
+                  />
+                ) : (
+                  <div
+                    className="preview-name editable"
+                    onClick={() => startEdit('personal_info', null, 'name', data.personal_info.name)}
+                    title="Click to edit"
+                  >
+                    {data.personal_info.name}
+                  </div>
+                )
+              )}
               <div className="preview-contact-row">
-                {[data.personal_info.email, data.personal_info.phone, data.personal_info.location, data.personal_info.linkedin, data.personal_info.github]
-                  .filter(Boolean)
-                  .join(' | ')}
+                {data.personal_info.email && (
+                  editing?.section === 'personal_info' && editing?.field === 'email' ? (
+                    <input
+                      type="text"
+                      value={editValue}
+                      onChange={(e) => setEditValue(e.target.value)}
+                      onBlur={handleEditSave}
+                      onKeyDown={(e) => handleKeyDown(e, false)}
+                      autoFocus
+                      size={Math.max(editValue.length + 2, 15)}
+                      className="inline-edit-input"
+                    />
+                  ) : (
+                    <span
+                      className="editable"
+                      onClick={() => startEdit('personal_info', null, 'email', data.personal_info.email)}
+                      title="Click to edit email"
+                    >
+                      {data.personal_info.email}
+                    </span>
+                  )
+                )}
+                {data.personal_info.phone && (
+                  <>
+                    {data.personal_info.email && ' | '}
+                    {editing?.section === 'personal_info' && editing?.field === 'phone' ? (
+                      <input
+                        type="text"
+                        value={editValue}
+                        onChange={(e) => setEditValue(e.target.value)}
+                        onBlur={handleEditSave}
+                        onKeyDown={(e) => handleKeyDown(e, false)}
+                        autoFocus
+                        size={Math.max(editValue.length + 2, 12)}
+                        className="inline-edit-input"
+                      />
+                    ) : (
+                      <span
+                        className="editable"
+                        onClick={() => startEdit('personal_info', null, 'phone', data.personal_info.phone)}
+                        title="Click to edit phone"
+                      >
+                        {data.personal_info.phone}
+                      </span>
+                    )}
+                  </>
+                )}
+                {data.personal_info.linkedin && (
+                  <>
+                    {(data.personal_info.email || data.personal_info.phone) && ' | '}
+                    {editing?.section === 'personal_info' && editing?.field === 'linkedin' ? (
+                      <input
+                        type="text"
+                        value={editValue}
+                        onChange={(e) => setEditValue(e.target.value)}
+                        onBlur={handleEditSave}
+                        onKeyDown={(e) => handleKeyDown(e, false)}
+                        autoFocus
+                        size={Math.max(editValue.length + 2, 20)}
+                        className="inline-edit-input"
+                      />
+                    ) : (
+                      <span
+                        className="editable"
+                        onClick={() => startEdit('personal_info', null, 'linkedin', data.personal_info.linkedin)}
+                        title="Click to edit LinkedIn"
+                      >
+                        {data.personal_info.linkedin}
+                      </span>
+                    )}
+                  </>
+                )}
+                {data.personal_info.github && (
+                  <>
+                    {(data.personal_info.email || data.personal_info.phone || data.personal_info.linkedin) && ' | '}
+                    {editing?.section === 'personal_info' && editing?.field === 'github' ? (
+                      <input
+                        type="text"
+                        value={editValue}
+                        onChange={(e) => setEditValue(e.target.value)}
+                        onBlur={handleEditSave}
+                        onKeyDown={(e) => handleKeyDown(e, false)}
+                        autoFocus
+                        size={Math.max(editValue.length + 2, 20)}
+                        className="inline-edit-input"
+                      />
+                    ) : (
+                      <span
+                        className="editable"
+                        onClick={() => startEdit('personal_info', null, 'github', data.personal_info.github)}
+                        title="Click to edit GitHub"
+                      >
+                        {data.personal_info.github}
+                      </span>
+                    )}
+                  </>
+                )}
               </div>
             </div>
           </div>
@@ -258,20 +831,125 @@ function ResumeCreator({ onComplete }) {
               <div key={i} className="preview-item">
                 <div className="preview-item-header">
                   <div>
-                    <strong>{edu.institution}</strong>
-                    {edu.location && <span className="preview-location"> — {edu.location}</span>}
+                    {editing?.section === 'education' && editing?.index === i && editing?.field === 'institution' ? (
+                      <input
+                        type="text"
+                        value={editValue}
+                        onChange={(e) => setEditValue(e.target.value)}
+                        onBlur={handleEditSave}
+                        onKeyDown={(e) => handleKeyDown(e, false)}
+                        autoFocus
+                        size={Math.max(editValue.length + 2, 20)}
+                        className="inline-edit-input"
+                        style={{ fontWeight: 'bold' }}
+                      />
+                    ) : (
+                      <strong
+                        className="editable"
+                        onClick={() => startEdit('education', i, 'institution', edu.institution)}
+                        title="Click to edit institution"
+                      >
+                        {edu.institution}
+                      </strong>
+                    )}
+                    {edu.location && (
+                      <span className="preview-location">
+                        {' — '}
+                        {editing?.section === 'education' && editing?.index === i && editing?.field === 'location' ? (
+                          <input
+                            type="text"
+                            value={editValue}
+                            onChange={(e) => setEditValue(e.target.value)}
+                            onBlur={handleEditSave}
+                            onKeyDown={(e) => handleKeyDown(e, false)}
+                            autoFocus
+                            size={Math.max(editValue.length + 2, 15)}
+                            className="inline-edit-input"
+                          />
+                        ) : (
+                          <span
+                            className="editable"
+                            onClick={() => startEdit('education', i, 'location', edu.location)}
+                            title="Click to edit location"
+                          >
+                            {edu.location}
+                          </span>
+                        )}
+                      </span>
+                    )}
                   </div>
-                  {edu.dates && <div className="preview-dates">{edu.dates}</div>}
+                  {edu.dates && (
+                    editing?.section === 'education' && editing?.index === i && editing?.field === 'dates' ? (
+                      <input
+                        type="text"
+                        value={editValue}
+                        onChange={(e) => setEditValue(e.target.value)}
+                        onBlur={handleEditSave}
+                        onKeyDown={(e) => handleKeyDown(e, false)}
+                        autoFocus
+                        size={Math.max(editValue.length + 2, 18)}
+                        className="preview-dates inline-edit-input"
+                      />
+                    ) : (
+                      <div
+                        className="preview-dates editable"
+                        onClick={() => startEdit('education', i, 'dates', edu.dates)}
+                        title="Click to edit dates"
+                      >
+                        {edu.dates}
+                      </div>
+                    )
+                  )}
                 </div>
                 {(edu.degree || edu.field) && (
-                  <div className="preview-item-sub">
-                    <em>{[edu.degree, edu.field].filter(Boolean).join(' in ')}</em>
-                  </div>
+                  editing?.section === 'education' && editing?.index === i && editing?.field === 'degree' ? (
+                    <input
+                      type="text"
+                      value={editValue}
+                      onChange={(e) => setEditValue(e.target.value)}
+                      onBlur={handleEditSave}
+                      onKeyDown={(e) => handleKeyDown(e, false)}
+                      autoFocus
+                      size={Math.max(editValue.length + 2, 30)}
+                      className="preview-item-sub inline-edit-input"
+                      style={{ fontStyle: 'italic' }}
+                    />
+                  ) : (
+                    <div
+                      className="preview-item-sub editable"
+                      onClick={() => startEdit('education', i, 'degree', [edu.degree, edu.field].filter(Boolean).join(' in '))}
+                      title="Click to edit degree"
+                    >
+                      <em>{[edu.degree, edu.field].filter(Boolean).join(' in ')}</em>
+                    </div>
+                  )
                 )}
                 {edu.achievements && edu.achievements.length > 0 && (
-                  <ul className="preview-bullets">
-                    {edu.achievements.map((a, j) => <li key={j}>{a}</li>)}
-                  </ul>
+                  editing?.section === 'education' && editing?.index === i && editing?.field === 'achievements' ? (
+                    <textarea
+                      value={editValue}
+                      onChange={(e) => setEditValue(e.target.value)}
+                      onBlur={handleEditSave}
+                      onKeyDown={(e) => handleKeyDown(e, true)}
+                      autoFocus
+                      rows={Math.min(editValue.split('\n').length + 1, 8)}
+                      className="inline-edit-textarea"
+                      style={{ width: '100%', marginTop: '4px' }}
+                    />
+                  ) : (
+                    <ul className="preview-bullets">
+                      {edu.achievements.map((a, j) => (
+                        <li
+                          key={j}
+                          className="editable"
+                          onClick={() => startEdit('education', i, 'achievements', edu.achievements)}
+                          title="Click to edit achievements"
+                        >
+                          {a}
+                        </li>
+                      ))}
+                    </ul>
+                  )
                 )}
               </div>
             ))}
@@ -286,16 +964,127 @@ function ResumeCreator({ onComplete }) {
               <div key={i} className="preview-item">
                 <div className="preview-item-header">
                   <div>
-                    <strong>{exp.title}</strong>
-                    {exp.company && <span> — {exp.company}</span>}
-                    {exp.location && <span className="preview-location">, {exp.location}</span>}
+                    {editing?.section === 'experience' && editing?.index === i && editing?.field === 'title' ? (
+                      <input
+                        type="text"
+                        value={editValue}
+                        onChange={(e) => setEditValue(e.target.value)}
+                        onBlur={handleEditSave}
+                        onKeyDown={(e) => handleKeyDown(e, false)}
+                        autoFocus
+                        size={Math.max(editValue.length + 2, 20)}
+                        className="inline-edit-input"
+                        style={{ fontWeight: 'bold' }}
+                      />
+                    ) : (
+                      <strong
+                        className="editable"
+                        onClick={() => startEdit('experience', i, 'title', exp.title)}
+                        title="Click to edit title"
+                      >
+                        {exp.title}
+                      </strong>
+                    )}
+                    {exp.company && (
+                      <span>
+                        {' — '}
+                        {editing?.section === 'experience' && editing?.index === i && editing?.field === 'company' ? (
+                          <input
+                            type="text"
+                            value={editValue}
+                            onChange={(e) => setEditValue(e.target.value)}
+                            onBlur={handleEditSave}
+                            onKeyDown={(e) => handleKeyDown(e, false)}
+                            autoFocus
+                            size={Math.max(editValue.length + 2, 15)}
+                            className="inline-edit-input"
+                          />
+                        ) : (
+                          <span
+                            className="editable"
+                            onClick={() => startEdit('experience', i, 'company', exp.company)}
+                            title="Click to edit company"
+                          >
+                            {exp.company}
+                          </span>
+                        )}
+                      </span>
+                    )}
+                    {exp.location && (
+                      <span className="preview-location">
+                        {', '}
+                        {editing?.section === 'experience' && editing?.index === i && editing?.field === 'location' ? (
+                          <input
+                            type="text"
+                            value={editValue}
+                            onChange={(e) => setEditValue(e.target.value)}
+                            onBlur={handleEditSave}
+                            onKeyDown={(e) => handleKeyDown(e, false)}
+                            autoFocus
+                            size={Math.max(editValue.length + 2, 15)}
+                            className="inline-edit-input"
+                          />
+                        ) : (
+                          <span
+                            className="editable"
+                            onClick={() => startEdit('experience', i, 'location', exp.location)}
+                            title="Click to edit location"
+                          >
+                            {exp.location}
+                          </span>
+                        )}
+                      </span>
+                    )}
                   </div>
-                  {exp.dates && <div className="preview-dates">{exp.dates}</div>}
+                  {exp.dates && (
+                    editing?.section === 'experience' && editing?.index === i && editing?.field === 'dates' ? (
+                      <input
+                        type="text"
+                        value={editValue}
+                        onChange={(e) => setEditValue(e.target.value)}
+                        onBlur={handleEditSave}
+                        onKeyDown={(e) => handleKeyDown(e, false)}
+                        autoFocus
+                        size={Math.max(editValue.length + 2, 18)}
+                        className="preview-dates inline-edit-input"
+                      />
+                    ) : (
+                      <div
+                        className="preview-dates editable"
+                        onClick={() => startEdit('experience', i, 'dates', exp.dates)}
+                        title="Click to edit dates"
+                      >
+                        {exp.dates}
+                      </div>
+                    )
+                  )}
                 </div>
                 {exp.achievements && exp.achievements.length > 0 && (
-                  <ul className="preview-bullets">
-                    {exp.achievements.map((a, j) => <li key={j}>{a}</li>)}
-                  </ul>
+                  editing?.section === 'experience' && editing?.index === i && editing?.field === 'achievements' ? (
+                    <textarea
+                      value={editValue}
+                      onChange={(e) => setEditValue(e.target.value)}
+                      onBlur={handleEditSave}
+                      onKeyDown={(e) => handleKeyDown(e, true)}
+                      autoFocus
+                      rows={Math.min(editValue.split('\n').length + 1, 8)}
+                      className="inline-edit-textarea"
+                      style={{ width: '100%', marginTop: '4px' }}
+                    />
+                  ) : (
+                    <ul className="preview-bullets">
+                      {exp.achievements.map((a, j) => (
+                        <li
+                          key={j}
+                          className="editable"
+                          onClick={() => startEdit('experience', i, 'achievements', exp.achievements)}
+                          title="Click to edit achievements"
+                        >
+                          {a}
+                        </li>
+                      ))}
+                    </ul>
+                  )
                 )}
               </div>
             ))}
@@ -310,17 +1099,102 @@ function ResumeCreator({ onComplete }) {
               <div key={i} className="preview-item">
                 <div className="preview-item-header">
                   <div>
-                    <strong>{proj.name}</strong>
+                    {editing?.section === 'projects' && editing?.index === i && editing?.field === 'name' ? (
+                      <input
+                        type="text"
+                        value={editValue}
+                        onChange={(e) => setEditValue(e.target.value)}
+                        onBlur={handleEditSave}
+                        onKeyDown={(e) => handleKeyDown(e, false)}
+                        autoFocus
+                        size={Math.max(editValue.length + 2, 20)}
+                        className="inline-edit-input"
+                        style={{ fontWeight: 'bold' }}
+                      />
+                    ) : (
+                      <strong
+                        className="editable"
+                        onClick={() => startEdit('projects', i, 'name', proj.name)}
+                        title="Click to edit project name"
+                      >
+                        {proj.name}
+                      </strong>
+                    )}
                     {proj.technologies && proj.technologies.length > 0 && (
-                      <span className="preview-tech"> | {proj.technologies.join(', ')}</span>
+                      <span className="preview-tech">
+                        {' | '}
+                        {editing?.section === 'projects' && editing?.index === i && editing?.field === 'technologies' ? (
+                          <input
+                            type="text"
+                            value={editValue}
+                            onChange={(e) => setEditValue(e.target.value)}
+                            onBlur={handleEditSave}
+                            onKeyDown={(e) => handleKeyDown(e, false)}
+                            autoFocus
+                            size={Math.max(editValue.length + 2, 25)}
+                            className="inline-edit-input"
+                          />
+                        ) : (
+                          <span
+                            className="editable"
+                            onClick={() => startEdit('projects', i, 'technologies', proj.technologies)}
+                            title="Click to edit technologies"
+                          >
+                            {proj.technologies.join(', ')}
+                          </span>
+                        )}
+                      </span>
                     )}
                   </div>
-                  {proj.dates && <div className="preview-dates">{proj.dates}</div>}
+                  {proj.dates && (
+                    editing?.section === 'projects' && editing?.index === i && editing?.field === 'dates' ? (
+                      <input
+                        type="text"
+                        value={editValue}
+                        onChange={(e) => setEditValue(e.target.value)}
+                        onBlur={handleEditSave}
+                        onKeyDown={(e) => handleKeyDown(e, false)}
+                        autoFocus
+                        size={Math.max(editValue.length + 2, 18)}
+                        className="preview-dates inline-edit-input"
+                      />
+                    ) : (
+                      <div
+                        className="preview-dates editable"
+                        onClick={() => startEdit('projects', i, 'dates', proj.dates)}
+                        title="Click to edit dates"
+                      >
+                        {proj.dates}
+                      </div>
+                    )
+                  )}
                 </div>
                 {proj.achievements && proj.achievements.length > 0 && (
-                  <ul className="preview-bullets">
-                    {proj.achievements.map((a, j) => <li key={j}>{a}</li>)}
-                  </ul>
+                  editing?.section === 'projects' && editing?.index === i && editing?.field === 'achievements' ? (
+                    <textarea
+                      value={editValue}
+                      onChange={(e) => setEditValue(e.target.value)}
+                      onBlur={handleEditSave}
+                      onKeyDown={(e) => handleKeyDown(e, true)}
+                      autoFocus
+                      rows={Math.min(editValue.split('\n').length + 1, 8)}
+                      className="inline-edit-textarea"
+                      style={{ width: '100%', marginTop: '4px' }}
+                    />
+                  ) : (
+                    <ul className="preview-bullets">
+                      {proj.achievements.map((a, j) => (
+                        <li
+                          key={j}
+                          className="editable"
+                          onClick={() => startEdit('projects', i, 'achievements', proj.achievements)}
+                          title="Click to edit achievements"
+                        >
+                          {a}
+                        </li>
+                      ))}
+                    </ul>
+                  )
                 )}
               </div>
             ))}
@@ -339,7 +1213,27 @@ function ResumeCreator({ onComplete }) {
                 const label = category.charAt(0).toUpperCase() + category.slice(1).replace('_', ' ');
                 return (
                   <div key={category} className="preview-skill-row">
-                    <strong>{label}:</strong> {displayItems}
+                    <strong>{label}:</strong>{' '}
+                    {editing?.section === 'skills' && editing?.field === category ? (
+                      <input
+                        type="text"
+                        value={editValue}
+                        onChange={(e) => setEditValue(e.target.value)}
+                        onBlur={handleEditSave}
+                        onKeyDown={(e) => handleKeyDown(e, false)}
+                        autoFocus
+                        size={Math.max(editValue.length + 2, 30)}
+                        className="inline-edit-input"
+                      />
+                    ) : (
+                      <span
+                        className="editable"
+                        onClick={() => startEdit('skills', null, category, items)}
+                        title={`Click to edit ${label}`}
+                      >
+                        {displayItems}
+                      </span>
+                    )}
                   </div>
                 );
               })}
@@ -423,14 +1317,74 @@ function ResumeCreator({ onComplete }) {
 
       {error && <div className="alert alert-error">{error}</div>}
 
-      <div className="creator-input-area">
-        <textarea
-          className="form-textarea creator-textarea"
-          value={formData[currentStep.key]}
-          onChange={(e) => setFormData({ ...formData, [currentStep.key]: e.target.value })}
-          placeholder={currentStep.placeholder}
-        />
-      </div>
+      {currentStep.key === 'education' ? (
+        <div className="creator-form-fields">
+          {formData.education.map((edu, index) => (
+            <div key={index} className="experience-entry">
+              {index > 0 && <h3 className="experience-number">Education #{index + 1}</h3>}
+              {currentStep.fields.map(field => renderFieldForEducation(field, index))}
+              {index > 0 && (
+                <button
+                  className="btn btn-outline btn-sm remove-experience-btn"
+                  onClick={() => removeEducation(index)}
+                  type="button"
+                >
+                  Remove This Education
+                </button>
+              )}
+            </div>
+          ))}
+          <button className="btn btn-outline add-experience-btn" onClick={addEducation} type="button">
+            + Add Another Education
+          </button>
+        </div>
+      ) : currentStep.key === 'experience' ? (
+        <div className="creator-form-fields">
+          {formData.experience.map((exp, index) => (
+            <div key={index} className="experience-entry">
+              {index > 0 && <h3 className="experience-number">Experience #{index + 1}</h3>}
+              {currentStep.fields.map(field => renderFieldForExperience(field, index))}
+              {index > 0 && (
+                <button
+                  className="btn btn-outline btn-sm remove-experience-btn"
+                  onClick={() => removeExperience(index)}
+                  type="button"
+                >
+                  Remove This Experience
+                </button>
+              )}
+            </div>
+          ))}
+          <button className="btn btn-outline add-experience-btn" onClick={addExperience} type="button">
+            + Add Another Experience
+          </button>
+        </div>
+      ) : currentStep.key === 'projects' ? (
+        <div className="creator-form-fields">
+          {formData.projects.map((proj, index) => (
+            <div key={index} className="experience-entry">
+              {index > 0 && <h3 className="experience-number">Project #{index + 1}</h3>}
+              {currentStep.fields.map(field => renderFieldForProject(field, index))}
+              {index > 0 && (
+                <button
+                  className="btn btn-outline btn-sm remove-experience-btn"
+                  onClick={() => removeProject(index)}
+                  type="button"
+                >
+                  Remove This Project
+                </button>
+              )}
+            </div>
+          ))}
+          <button className="btn btn-outline add-experience-btn" onClick={addProject} type="button">
+            + Add Another Project
+          </button>
+        </div>
+      ) : (
+        <div className="creator-form-fields">
+          {currentStep.fields && currentStep.fields.map(field => renderField(field, currentStep.key))}
+        </div>
+      )}
 
       <div className="creator-actions">
         {step > 0 && (

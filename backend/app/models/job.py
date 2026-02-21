@@ -63,6 +63,7 @@ class Job(Base):
     apply_url = Column(String)
     source_url = Column(String)
     brief = Column(String)  # Short summary for card display
+    ai_description = Column(Text)  # AI-processed detailed description for modal view
     applicants = Column(Integer, default=0)  # Number of applicants for competition visibility
 
     # Relationships

@@ -11,6 +11,7 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
 from app.core.config import settings
 from app.models.job import Job, JobType, JobSource
+from app.services.openai_service import get_openai_service
 
 # Common tech skills to extract from job descriptions
 TECH_SKILLS = {
@@ -27,6 +28,44 @@ SOFT_SKILLS = {
     'communication', 'leadership', 'teamwork', 'problem-solving', 'analytical', 'critical thinking',
     'time management', 'project management', 'presentation', 'negotiation', 'collaboration'
 }
+
+
+def clean_title(title: str, company: str = "") -> tuple:
+    """Strip branding, parentheticals, and dash suffixes from title.
+    e.g. 'Software Engineer (C#)' -> ('Software Engineer', ['C#'])
+         'Chloe Low's Content Marketing Intern' -> ('Content Marketing Intern', [])
+         'Hypehomes SG Content Marketing Intern' -> ('Content Marketing Intern', [])
+    """
+    if not title:
+        return title, []
+    extracted = []
+    clean = title.strip()
+    # Strip parenthetical suffixes
+    match = re.search(r'\s*\(([^)]+)\)\s*$', clean)
+    if match:
+        content = match.group(1).strip()
+        clean = clean[:match.start()].strip()
+        extracted.extend([s.strip() for s in re.split(r'[/,&]', content) if s.strip()])
+    # Strip dash suffixes (e.g. "- API", "- Frontend")
+    dash_match = re.search(r'\s+-\s+(.+)$', clean)
+    if dash_match:
+        dash_content = dash_match.group(1).strip()
+        clean = clean[:dash_match.start()].strip()
+        extracted.extend([s.strip() for s in re.split(r'[/,&]', dash_content) if s.strip()])
+    # Strip possessive prefixes (e.g. "Chloe Low's", "Market Leader's")
+    clean = re.sub(r"^[\w\s]+['`\u2019]s\s+", "", clean, flags=re.IGNORECASE).strip()
+    # Strip company name from start of title (case-insensitive)
+    if company:
+        company_clean = company.strip()
+        if clean.lower().startswith(company_clean.lower()):
+            clean = clean[len(company_clean):].strip()
+        # Also try first word of company name
+        first_word = company_clean.split()[0] if company_clean.split() else ""
+        if first_word and len(first_word) > 2 and clean.lower().startswith(first_word.lower()):
+            clean = clean[len(first_word):].strip()
+    # Strip standalone 2-letter location codes (SG, US, UK, etc.) from start
+    clean = re.sub(r'^[A-Z]{2}\s+', '', clean).strip()
+    return clean, extracted
 
 
 def extract_skills_from_text(text: str) -> List[str]:
@@ -74,6 +113,50 @@ def parse_salary_range(salary_min: Optional[float], salary_max: Optional[float])
     elif salary_max:
         return f"Up to ${int(salary_max):,}/year"
     return None
+
+
+async def generate_ai_brief(description: str) -> Optional[str]:
+    """Generate a clean, professional job brief using GPT-4o-mini."""
+    if not description or len(description) < 50:
+        return None
+    try:
+        openai = get_openai_service()
+        response = await openai.chat_completion(
+            messages=[
+                {"role": "system", "content": "You are a professional job listing editor. Write one clear sentence summarizing a job. No rhetorical questions, exclamation marks, emojis, or marketing language."},
+                {"role": "user", "content": f"Write a single sentence (max 25 words) summarizing this job. State the core responsibility and what the role involves. Do not mention the company name, location, or benefits.\n\n{description[:1500]}"}
+            ],
+            model="gpt-4o-mini",
+            temperature=0.3,
+            max_tokens=80,
+        )
+        brief = response.strip().strip('"').strip("'")
+        return brief if brief else None
+    except Exception as e:
+        print(f"AI brief generation failed: {e}")
+        return None
+
+
+async def generate_ai_description(description: str) -> Optional[str]:
+    """Generate a professional, structured job description using GPT-4o-mini."""
+    if not description or len(description) < 50:
+        return None
+    try:
+        openai = get_openai_service()
+        response = await openai.chat_completion(
+            messages=[
+                {"role": "system", "content": "You are a professional job listing editor. Rewrite job postings into clean, structured overviews. Rules: no rhetorical questions, no exclamation marks, no emojis, no marketing language, no company branding slogans. Use neutral, factual, informative tone throughout. Deliver information directly."},
+                {"role": "user", "content": f"Rewrite this job posting into a professional structured overview. Use exactly these sections:\n\nRole Overview\n2-3 sentences explaining what this role does and its purpose.\n\nKey Responsibilities\n- 5-8 bullet points of what the person will do day-to-day\n\nRequirements\n- Bullet points of required qualifications, skills, and experience\n\nNice to Have\n- Only include if mentioned in the original posting, otherwise omit this section entirely\n\nStrip out all company marketing, recruitment pitches, rhetorical questions, and filler. Extract only job-relevant facts. Write in third person (e.g. 'The role involves...' not 'You will...').\n\n{description[:3000]}"}
+            ],
+            model="gpt-4o-mini",
+            temperature=0.3,
+            max_tokens=700,
+        )
+        result = response.strip()
+        return result if result else None
+    except Exception as e:
+        print(f"AI description generation failed: {e}")
+        return None
 
 
 class JobAggregatorService:
@@ -152,11 +235,23 @@ class JobAggregatorService:
         # Default expiration to 30 days from posting
         expires_at = posted_at + timedelta(days=30)
 
+        raw_title = raw.get("title", "").strip()
+        company_name = raw.get("company", {}).get("display_name", "Unknown Company").strip()
+        cleaned_title, title_skills = clean_title(raw_title, company=company_name)
+        description_skills = extract_skills_from_text(description)
+        # Merge skills from title parentheses + description, avoiding duplicates
+        all_skills = list(dict.fromkeys(title_skills + description_skills))
+
+        # Determine job type: override to internship if title contains "intern"
+        job_type = normalize_job_type(raw.get("contract_type", ""))
+        if "intern" in raw_title.lower():
+            job_type = JobType.INTERNSHIP
+
         return {
             "external_id": str(raw.get("id", "")),
             "source": JobSource.ADZUNA,
-            "title": raw.get("title", "").strip(),
-            "company": raw.get("company", {}).get("display_name", "Unknown Company").strip(),
+            "title": cleaned_title,
+            "company": company_name,
             "location": raw.get("location", {}).get("display_name", ""),
             "description": description,
             "requirements": None,  # Adzuna doesn't separate requirements
@@ -164,13 +259,13 @@ class JobAggregatorService:
                 raw.get("salary_min"),
                 raw.get("salary_max")
             ),
-            "job_type": normalize_job_type(raw.get("contract_type", "")),
+            "job_type": job_type,
             "posted_at": posted_at,
             "expires_at": expires_at,
             "is_active": True,
             "company_website": None,  # Not provided by Adzuna
             "recruiter_email": None,  # Not provided by Adzuna
-            "skills": extract_skills_from_text(description),
+            "skills": all_skills,
             "apply_url": raw.get("redirect_url", ""),
             "source_url": raw.get("redirect_url", ""),
         }
@@ -179,6 +274,10 @@ class JobAggregatorService:
         """Validate job data to filter out spam/invalid postings."""
         # Must have required fields
         if not job.get("title") or not job.get("company") or not job.get("description"):
+            return False
+
+        # Filter out jobs with no real company name
+        if job.get("company") == "Unknown Company":
             return False
 
         # Description must be reasonably long
@@ -202,6 +301,18 @@ class JobAggregatorService:
         updated = 0
 
         for job_data in jobs:
+            # Generate AI brief if not already set
+            if not job_data.get("brief"):
+                brief = await generate_ai_brief(job_data.get("description", ""))
+                if brief:
+                    job_data["brief"] = brief
+
+            # Generate AI description if not already set
+            if not job_data.get("ai_description"):
+                ai_desc = await generate_ai_description(job_data.get("description", ""))
+                if ai_desc:
+                    job_data["ai_description"] = ai_desc
+
             external_id = job_data.get("external_id")
             source = job_data.get("source")
 

@@ -2,14 +2,19 @@
 JobTailor FastAPI Application
 Main application entry point.
 """
-from datetime import datetime, timedelta
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
 from app.api.v1 import api_router
 from app.db.base import engine, Base, SessionLocal
-from app.models.job import Job, JobType, JobSource
+from app.models.job import Job, JobSource
+
+try:
+    from apscheduler.schedulers.asyncio import AsyncIOScheduler
+    _scheduler_available = True
+except ImportError:
+    _scheduler_available = False
 
 # Import all models so Base.metadata registers them
 import app.models.user  # noqa
@@ -21,157 +26,70 @@ import app.models.feedback  # noqa
 Base.metadata.create_all(bind=engine)
 
 
-def seed_sample_jobs():
-    """Create sample jobs if no jobs exist in the database."""
+def purge_bad_jobs():
+    """Remove seed/mock jobs and Unknown Company jobs on every startup."""
     db = SessionLocal()
     try:
-        existing = db.query(Job).count()
-        if existing > 0:
-            return
-
-        now = datetime.utcnow()
-        sample_jobs = [
-            Job(
-                external_id="seed-1",
-                source=JobSource.DIRECT,
-                title="Software Engineer",
-                company="TechCorp",
-                location="Singapore",
-                description="Join our engineering team to build scalable web applications using modern technologies. You will work on both frontend and backend systems, collaborate with product managers, and contribute to architectural decisions.",
-                brief="Build scalable web applications with modern tech stack",
-                job_type=JobType.FULL_TIME,
-                salary_range="$4,000-6,000/mo",
-                skills=["Python", "React", "PostgreSQL", "AWS", "Docker"],
-                applicants=45,
-                posted_at=now,
-                expires_at=now + timedelta(days=30),
-                is_active=True,
-            ),
-            Job(
-                external_id="seed-2",
-                source=JobSource.DIRECT,
-                title="Marketing Intern",
-                company="StartupHub",
-                location="Singapore",
-                description="Learn digital marketing in a fast-paced startup environment. You will assist with social media campaigns, content creation, and marketing analytics. Great opportunity for students looking to gain real-world experience.",
-                brief="Learn digital marketing in a fast-paced startup",
-                job_type=JobType.INTERNSHIP,
-                salary_range="$1,000-1,500/mo",
-                skills=["Social Media", "Content Writing", "Analytics", "Canva"],
-                applicants=78,
-                posted_at=now,
-                expires_at=now + timedelta(days=30),
-                is_active=True,
-            ),
-            Job(
-                external_id="seed-3",
-                source=JobSource.DIRECT,
-                title="Data Analyst",
-                company="FinanceCo",
-                location="Singapore",
-                description="Analyze data to drive business decisions. You will work with large datasets, create visualizations, and present insights to stakeholders. Experience with SQL and Python preferred.",
-                brief="Analyze data to drive strategic business decisions",
-                job_type=JobType.FULL_TIME,
-                salary_range="$3,500-5,000/mo",
-                skills=["SQL", "Python", "Tableau", "Excel", "Statistics"],
-                applicants=32,
-                posted_at=now,
-                expires_at=now + timedelta(days=30),
-                is_active=True,
-            ),
-            Job(
-                external_id="seed-4",
-                source=JobSource.DIRECT,
-                title="UX Designer",
-                company="DesignStudio",
-                location="Remote",
-                description="Create beautiful, user-centered designs for web and mobile applications. Collaborate with product teams to understand user needs and translate them into intuitive interfaces.",
-                brief="Design intuitive user experiences for web and mobile",
-                job_type=JobType.FULL_TIME,
-                salary_range="$4,500-6,500/mo",
-                skills=["Figma", "User Research", "Prototyping", "UI Design", "Wireframing"],
-                applicants=56,
-                posted_at=now,
-                expires_at=now + timedelta(days=30),
-                is_active=True,
-            ),
-            Job(
-                external_id="seed-5",
-                source=JobSource.DIRECT,
-                title="Finance Intern",
-                company="CapitalGroup",
-                location="Singapore",
-                description="Join our finance team for a comprehensive internship experience. You'll assist with financial analysis, reporting, budgeting, and gain exposure to corporate finance operations.",
-                brief="Comprehensive finance internship with hands-on experience",
-                job_type=JobType.INTERNSHIP,
-                salary_range="$1,200-1,800/mo",
-                skills=["Excel", "Financial Analysis", "Accounting", "Data Analysis", "PowerPoint"],
-                applicants=89,
-                posted_at=now,
-                expires_at=now + timedelta(days=30),
-                is_active=True,
-            ),
-            Job(
-                external_id="seed-6",
-                source=JobSource.DIRECT,
-                title="Junior Developer",
-                company="WebAgency",
-                location="Singapore",
-                description="Great opportunity for fresh graduates to learn web development. You will work on client projects using modern frameworks with mentorship from senior developers.",
-                brief="Entry-level web development with senior mentorship",
-                job_type=JobType.FULL_TIME,
-                salary_range="$3,000-4,500/mo",
-                skills=["JavaScript", "HTML", "CSS", "React", "Node.js"],
-                applicants=67,
-                posted_at=now,
-                expires_at=now + timedelta(days=30),
-                is_active=True,
-            ),
-            Job(
-                external_id="seed-7",
-                source=JobSource.DIRECT,
-                title="Content Writer",
-                company="MediaCo",
-                location="Remote",
-                description="Create engaging content for various platforms including blogs, social media, and marketing materials. Must have excellent writing skills and ability to adapt tone for different audiences.",
-                brief="Create engaging content for blogs and social media",
-                job_type=JobType.CONTRACT,
-                salary_range="$2,500-4,000/mo",
-                skills=["Content Writing", "SEO", "Research", "Editing", "Social Media"],
-                applicants=124,
-                posted_at=now,
-                expires_at=now + timedelta(days=30),
-                is_active=True,
-            ),
-            Job(
-                external_id="seed-8",
-                source=JobSource.DIRECT,
-                title="Sales Executive",
-                company="SalesForce",
-                location="Singapore",
-                description="Drive revenue growth through B2B sales. You will identify leads, conduct presentations, and close deals. Competitive commission structure.",
-                brief="Drive B2B sales with competitive commission structure",
-                job_type=JobType.FULL_TIME,
-                salary_range="$3,500-5,500/mo",
-                skills=["Sales", "Negotiation", "CRM", "Presentation", "Communication"],
-                applicants=41,
-                posted_at=now,
-                expires_at=now + timedelta(days=30),
-                is_active=True,
-            ),
-        ]
-        db.add_all(sample_jobs)
-        db.commit()
-        print(f"Seeded {len(sample_jobs)} sample jobs to database")
+        from sqlalchemy import or_
+        deleted = db.query(Job).filter(
+            or_(
+                Job.external_id.like("seed-%"),
+                Job.company == "Unknown Company",
+                Job.source == JobSource.DIRECT,
+            )
+        ).delete(synchronize_session=False)
+        if deleted > 0:
+            db.commit()
+            print(f"Purged {deleted} seed/invalid jobs from database")
     except Exception as e:
-        print(f"Error seeding sample jobs: {e}")
+        print(f"Error purging jobs: {e}")
         db.rollback()
     finally:
         db.close()
 
 
-# Seed sample jobs after tables are created
-seed_sample_jobs()
+# Always clean up seed/mock and Unknown Company jobs on startup
+purge_bad_jobs()
+
+
+def fix_intern_job_types():
+    """Ensure any job with 'intern' in the title is classified as internship."""
+    db = SessionLocal()
+    try:
+        from app.models.job import JobType
+        fixed = db.query(Job).filter(
+            Job.title.ilike("%intern%"),
+            Job.job_type != JobType.INTERNSHIP,
+        ).update(
+            {Job.job_type: JobType.INTERNSHIP},
+            synchronize_session=False,
+        )
+        if fixed > 0:
+            db.commit()
+            print(f"Fixed {fixed} intern jobs to internship type")
+    except Exception as e:
+        print(f"Error fixing intern job types: {e}")
+        db.rollback()
+    finally:
+        db.close()
+
+
+fix_intern_job_types()
+
+
+def ensure_ai_description_column():
+    """Add ai_description column if it doesn't exist (SQLite migration)."""
+    from sqlalchemy import inspect, text
+    inspector = inspect(engine)
+    columns = [col['name'] for col in inspector.get_columns('jobs')]
+    if 'ai_description' not in columns:
+        with engine.connect() as conn:
+            conn.execute(text("ALTER TABLE jobs ADD COLUMN ai_description TEXT"))
+            conn.commit()
+        print("Added ai_description column to jobs table")
+
+
+ensure_ai_description_column()
 
 # Create FastAPI app
 app = FastAPI(
@@ -191,6 +109,90 @@ app.add_middleware(
 
 # Include API router
 app.include_router(api_router, prefix="/api/v1")
+
+
+last_sync_time = None  # Tracks when the last sync completed
+sync_interval_hours = 1  # How often the sync runs
+
+
+async def _backfill_ai_briefs():
+    """Startup task: generate AI briefs and descriptions for all jobs missing them."""
+    db = SessionLocal()
+    try:
+        from app.services.job_aggregator import generate_ai_brief, generate_ai_description
+        from sqlalchemy import or_
+        jobs = db.query(Job).filter(
+            Job.is_active == True,
+            or_(Job.brief == None, Job.ai_description == None)
+        ).all()
+        if not jobs:
+            return
+        brief_count = 0
+        desc_count = 0
+        for job in jobs:
+            try:
+                if not job.brief:
+                    brief = await generate_ai_brief(job.description)
+                    if brief:
+                        job.brief = brief
+                        brief_count += 1
+                if not job.ai_description:
+                    ai_desc = await generate_ai_description(job.description)
+                    if ai_desc:
+                        job.ai_description = ai_desc
+                        desc_count += 1
+            except Exception:
+                pass
+        if brief_count > 0 or desc_count > 0:
+            db.commit()
+        print(f"[Startup] Backfilled {brief_count} briefs, {desc_count} descriptions")
+    except Exception as e:
+        print(f"[Startup] Backfill error: {e}")
+    finally:
+        db.close()
+
+
+async def _auto_sync_jobs():
+    """Background task: sync jobs from Adzuna every hour."""
+    global last_sync_time
+    if not settings.ADZUNA_API_ID or not settings.ADZUNA_API_KEY:
+        return
+    db = SessionLocal()
+    try:
+        from app.services.job_aggregator import JobAggregatorService
+        from datetime import datetime
+        aggregator = JobAggregatorService(db)
+        result = await aggregator.fetch_and_sync(location="Singapore", country="sg")
+        last_sync_time = datetime.utcnow()
+        print(f"[Scheduler] Job sync: fetched={result['fetched']}, added={result['added']}, updated={result['updated']}")
+    except Exception as e:
+        print(f"[Scheduler] Job sync error: {e}")
+    finally:
+        db.close()
+
+
+scheduler = None  # Exposed for sync-status endpoint
+
+if _scheduler_available:
+    _scheduler = AsyncIOScheduler()
+    scheduler = _scheduler
+
+    @app.on_event("startup")
+    async def start_scheduler():
+        _scheduler.add_job(_auto_sync_jobs, "interval", hours=1, id="job_sync")
+        _scheduler.start()
+        print("[Scheduler] Job auto-sync started (every 1 hour)")
+
+    @app.on_event("shutdown")
+    async def stop_scheduler():
+        _scheduler.shutdown(wait=False)
+
+
+# Always run backfill on startup, regardless of scheduler availability
+@app.on_event("startup")
+async def backfill_on_startup():
+    import asyncio
+    asyncio.create_task(_backfill_ai_briefs())
 
 
 @app.get("/")

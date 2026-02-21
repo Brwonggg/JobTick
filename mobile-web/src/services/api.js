@@ -178,6 +178,11 @@ export const jobAPI = {
     return response.data;
   },
 
+  syncStatus: async () => {
+    const response = await api.get('/jobs/sync-status');
+    return response.data;
+  },
+
   // Sync jobs from external APIs
   sync: async (query = 'software engineer', location = 'Singapore', country = 'sg') => {
     const response = await api.post('/jobs/sync', null, {
@@ -195,6 +200,12 @@ export const jobAPI = {
   // Get AI-generated company and role insights
   getInsights: async (jobId) => {
     const response = await api.get(`/jobs/${jobId}/insights`);
+    return response.data;
+  },
+
+  // Fetch company logo via DuckDuckGo backend search
+  getCompanyLogo: async (company) => {
+    const response = await api.get('/jobs/company-logo', { params: { company } });
     return response.data;
   },
 };
@@ -216,6 +227,11 @@ export const applicationAPI = {
     return response.data;
   },
 
+  delete: async (id) => {
+    const response = await api.delete(`/applications/${id}`);
+    return response.data;
+  },
+
   needsFollowup: async () => {
     const response = await api.get('/applications/needs-followup');
     return response.data;
@@ -223,7 +239,7 @@ export const applicationAPI = {
 
   getByJobId: async (jobId) => {
     const applications = await applicationAPI.list();
-    return applications.find(app => app.job_id === jobId) || null;
+    return applications.find(app => app.job_id === jobId && app.status !== 'saved') || null;
   },
 };
 

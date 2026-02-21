@@ -25,6 +25,7 @@ reportlab==4.0.7
 # Background tasks & Job scheduling
 celery==5.3.6
 redis==5.0.1
+apscheduler==3.10.4
 
 # HTTP & API
 httpx==0.26.0

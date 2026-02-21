@@ -49,18 +49,18 @@ function JobDetailModal({ job, isOpen, onClose, isBookmarked, onBookmarkToggle }
   const handleApply = async () => {
     setIsApplying(true);
     try {
-      // Track application if user is logged in and hasn't applied yet
       if (!applicationStatus) {
         await applicationAPI.create({
           job_id: job.id,
-          status: 'APPLIED'
         });
       }
     } catch (error) {
       console.error('Failed to track application:', error);
-    } finally {
+      alert('Failed to track application. Please try again.');
       setIsApplying(false);
+      return;
     }
+    setIsApplying(false);
 
     // Navigate to apply screen with full job details
     onClose();
@@ -155,11 +155,21 @@ function JobDetailModal({ job, isOpen, onClose, isBookmarked, onBookmarkToggle }
         {job.skills && job.skills.length > 0 && (() => {
           // Get matching skills from either matchData (API response), or job object (sample jobs or search results)
           const matchingSkillsList = matchData?.matching_skills || job.matchingSkills || job.matching_skills || [];
+
+          // Sort skills: matched (green) first, then unmatched
+          const sortedSkills = [...job.skills].sort((a, b) => {
+            const aMatches = matchingSkillsList.includes(a);
+            const bMatches = matchingSkillsList.includes(b);
+            if (aMatches && !bMatches) return -1;
+            if (!aMatches && bMatches) return 1;
+            return 0;
+          });
+
           return (
             <div className="job-detail-section">
               <h4>Skills Required</h4>
               <div className="skills-list">
-                {job.skills.map((skill, i) => (
+                {sortedSkills.map((skill, i) => (
                   <span key={i} className={`skill-badge ${matchingSkillsList.includes(skill) ? 'skill-match' : ''}`}>{skill}</span>
                 ))}
               </div>
@@ -170,7 +180,9 @@ function JobDetailModal({ job, isOpen, onClose, isBookmarked, onBookmarkToggle }
         {/* Description */}
         <div className="job-detail-section">
           <h4>Description</h4>
-          <p className="job-detail-description">{job.description}</p>
+          <div className="job-detail-description" style={{ whiteSpace: 'pre-line' }}>
+            {job.ai_description || job.description}
+          </div>
         </div>
 
         {/* Requirements */}
@@ -203,7 +215,7 @@ function JobDetailModal({ job, isOpen, onClose, isBookmarked, onBookmarkToggle }
             onClick={handleApply}
             disabled={isApplying}
           >
-            {isApplying ? 'Tracking...' : applicationStatus ? 'Apply Again' : 'Apply Now'}
+            {isApplying ? 'Tracking...' : 'Apply Now'}
           </button>
           <button
             className={`btn ${isBookmarked ? 'btn-bookmarked' : 'btn-outline'}`}

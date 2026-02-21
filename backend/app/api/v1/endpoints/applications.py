@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.db.base import get_db
 from app.models.user import User
-from app.models.application import Application
+from app.models.application import Application, ApplicationStatus
 from app.models.outcome import OutcomeTracking
 from app.schemas.application import (
     Application as ApplicationSchema,
@@ -25,9 +25,10 @@ async def list_applications(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    """List all applications for current user."""
+    """List applied applications for current user (excludes bookmarks)."""
     applications = db.query(Application).filter(
-        Application.user_id == current_user.id
+        Application.user_id == current_user.id,
+        Application.status != ApplicationStatus.SAVED
     ).all()
     return applications
 
@@ -44,11 +45,36 @@ async def create_application(
         job_id=application_data.job_id,
         tailored_resume_id=application_data.tailored_resume_id,
         notes=application_data.notes,
+        status=ApplicationStatus.NOT_STARTED,
     )
     db.add(application)
     db.commit()
     db.refresh(application)
     return application
+
+
+@router.get("/needs-followup", response_model=List[ApplicationSchema])
+async def get_applications_needing_followup(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Get applications that are 14+ days old with no outcome recorded."""
+    cutoff = datetime.utcnow() - timedelta(days=14)
+
+    # Get application IDs that already have outcomes
+    outcome_app_ids = db.query(OutcomeTracking.application_id).filter(
+        OutcomeTracking.user_id == current_user.id
+    ).subquery()
+
+    applications = db.query(Application).filter(
+        Application.user_id == current_user.id,
+        Application.status != ApplicationStatus.SAVED,
+        Application.applied_at <= cutoff,
+        Application.applied_at.isnot(None),
+        ~Application.id.in_(outcome_app_ids)
+    ).limit(3).all()
+
+    return applications
 
 
 @router.get("/{application_id}", response_model=ApplicationSchema)
@@ -103,24 +129,24 @@ async def update_application(
     return application
 
 
-@router.get("/needs-followup", response_model=List[ApplicationSchema])
-async def get_applications_needing_followup(
+@router.delete("/{application_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_application(
+    application_id: str,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    """Get applications that are 14+ days old with no outcome recorded."""
-    cutoff = datetime.utcnow() - timedelta(days=14)
+    """Delete an application."""
+    application = db.query(Application).filter(
+        Application.id == application_id,
+        Application.user_id == current_user.id
+    ).first()
 
-    # Get application IDs that already have outcomes
-    outcome_app_ids = db.query(OutcomeTracking.application_id).filter(
-        OutcomeTracking.user_id == current_user.id
-    ).subquery()
+    if not application:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Application not found"
+        )
 
-    applications = db.query(Application).filter(
-        Application.user_id == current_user.id,
-        Application.applied_at <= cutoff,
-        Application.applied_at.isnot(None),
-        ~Application.id.in_(outcome_app_ids)
-    ).limit(3).all()
-
-    return applications
+    db.delete(application)
+    db.commit()
+    return None

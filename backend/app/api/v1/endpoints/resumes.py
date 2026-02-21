@@ -171,6 +171,7 @@ class ResumeCreateFromForm(BaseModel):
     projects: str = ""
     skills: str = ""
     title: str = "My Resume"
+    personal_info: str = ""
 
 
 @router.post("/create-from-form", response_model=ResumeSchema, status_code=status.HTTP_201_CREATED)
@@ -195,6 +196,7 @@ async def create_resume_from_form_endpoint(
         experience_text=request.experience,
         projects_text=request.projects,
         skills_text=request.skills,
+        personal_info_text=request.personal_info,
     )
 
     resume = Resume(

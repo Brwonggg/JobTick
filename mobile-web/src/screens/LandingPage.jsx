@@ -3,33 +3,103 @@ import { useNavigate } from 'react-router-dom';
 function LandingPage() {
   const navigate = useNavigate();
 
+  const scrollTo = (id) => {
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: 'smooth' });
+  };
+
   return (
     <div className="landing-page">
       {/* Hero */}
       <div className="landing-hero-wrapper">
+        <div className="hero-orb hero-orb-1"></div>
+        <div className="hero-orb hero-orb-2"></div>
+        <div className="hero-orb hero-orb-3"></div>
         <section className="landing-hero">
+          <div className="hero-badge">AI-Powered Resume Platform</div>
           <h1>
-            Land More <span className="accent">Interviews</span>
+            Your resume,<br />
+            <span className="hero-gradient">tailored to every job</span>
           </h1>
-          <p>
-            Tailor resumes to specific jobs using AI
+          <p className="hero-subtitle">
+            Stop sending the same resume everywhere. JobTailor uses AI to optimize
+            your resume for each application — helping you pass ATS filters and
+            land more interviews.
           </p>
           <div className="landing-cta">
             <button
-              className="btn btn-primary"
-              style={{ padding: '14px 32px', fontSize: '15px' }}
+              className="btn btn-primary btn-hero"
               onClick={() => navigate('/register')}
             >
               Get Started Free
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M5 12h14M12 5l7 7-7 7"/>
+              </svg>
+            </button>
+            <button
+              className="btn btn-outline-hero"
+              onClick={() => scrollTo('how-it-works')}
+            >
+              See How It Works
             </button>
           </div>
         </section>
       </div>
 
-      {/* Feature Section 1: AI Tailoring — text left, visual right */}
+      {/* How It Works */}
+      <section id="how-it-works" className="landing-section landing-how-it-works">
+        <div className="section-header">
+          <h2>Three steps to your<br /><span className="hero-gradient">perfect resume</span></h2>
+        </div>
+        <div className="how-steps">
+          <div className="how-step">
+            <div className="how-step-number">01</div>
+            <div className="how-step-icon">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/>
+              </svg>
+            </div>
+            <h3>Upload Your Resume</h3>
+            <p>Upload your existing resume as PDF or DOCX, or create one from scratch using our form builder.</p>
+          </div>
+          <div className="how-step-divider">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" opacity="0.3">
+              <path d="M5 12h14M12 5l7 7-7 7"/>
+            </svg>
+          </div>
+          <div className="how-step">
+            <div className="how-step-number">02</div>
+            <div className="how-step-icon">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+              </svg>
+            </div>
+            <h3>Paste Job Description</h3>
+            <p>Copy and paste the job listing you're applying to. Our AI analyzes every requirement and keyword.</p>
+          </div>
+          <div className="how-step-divider">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" opacity="0.3">
+              <path d="M5 12h14M12 5l7 7-7 7"/>
+            </svg>
+          </div>
+          <div className="how-step">
+            <div className="how-step-number">03</div>
+            <div className="how-step-icon">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+            </div>
+            <h3>Get Tailored Resume</h3>
+            <p>Receive a perfectly optimized resume in seconds — reviewed, scored, and ready to submit.</p>
+          </div>
+        </div>
+      </section>
+
+      {/* Feature Section 1: AI Tailoring */}
       <section id="ai-tailoring" className="landing-section">
         <div className="landing-section-grid">
           <div className="landing-section-text">
+            <div className="section-label">Resume Tailoring</div>
             <h2>AI-powered resume tailoring</h2>
             <div className="section-subtitle">optimized for every job</div>
             <p>
@@ -44,27 +114,33 @@ function LandingPage() {
             </div>
             <button className="section-link" onClick={() => navigate('/profile')}>Try Resume Tailoring &rarr;</button>
           </div>
-          <div className="landing-visual">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '16px', background: '#fff', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
-                <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: '#DBEAFE', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px', flexShrink: 0 }}>&#9889;</div>
+          <div className="landing-visual glass-card">
+            <div className="visual-inner">
+              <div className="feature-card-item feature-card-active">
+                <div className="feature-card-icon" style={{ background: '#1E40AF', color: '#fff' }}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                </div>
                 <div>
-                  <div style={{ fontSize: '14px', fontWeight: 600, color: '#0F172A' }}>Keyword Optimization</div>
-                  <div style={{ fontSize: '12px', color: '#64748B' }}>Quick ATS-friendly keyword matching</div>
+                  <div className="feature-card-title">Keyword Optimization</div>
+                  <div className="feature-card-desc">Quick ATS-friendly keyword matching</div>
                 </div>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '16px', background: '#EFF6FF', borderRadius: '10px', border: '1.5px solid #1E40AF' }}>
-                <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: '#1E40AF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px', color: '#fff', flexShrink: 0 }}>&#9998;</div>
+              <div className="feature-card-item">
+                <div className="feature-card-icon" style={{ background: '#DBEAFE' }}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E40AF" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                </div>
                 <div>
-                  <div style={{ fontSize: '14px', fontWeight: 600, color: '#0F172A' }}>Full Rewrite</div>
-                  <div style={{ fontSize: '12px', color: '#64748B' }}>Complete restructure for maximum impact</div>
+                  <div className="feature-card-title">Full Rewrite</div>
+                  <div className="feature-card-desc">Complete restructure for maximum impact</div>
                 </div>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '16px', background: '#fff', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
-                <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: '#DBEAFE', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px', flexShrink: 0 }}>&#127891;</div>
+              <div className="feature-card-item">
+                <div className="feature-card-icon" style={{ background: '#DBEAFE' }}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E40AF" strokeWidth="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                </div>
                 <div>
-                  <div style={{ fontSize: '14px', fontWeight: 600, color: '#0F172A' }}>Coaching Mode</div>
-                  <div style={{ fontSize: '12px', color: '#64748B' }}>Tailoring with career tips and advice</div>
+                  <div className="feature-card-title">Coaching Mode</div>
+                  <div className="feature-card-desc">Tailoring with career tips and advice</div>
                 </div>
               </div>
             </div>
@@ -72,26 +148,27 @@ function LandingPage() {
         </div>
       </section>
 
-      {/* Stats Bar 1 */}
+      {/* Stats Bar */}
       <div className="landing-stats">
         <div className="landing-stat">
           <div className="landing-stat-number">3</div>
-          <div className="landing-stat-label">Tailoring levels to choose from</div>
+          <div className="landing-stat-label">Tailoring levels</div>
         </div>
         <div className="landing-stat">
           <div className="landing-stat-number">95%</div>
-          <div className="landing-stat-label">ATS compatibility score target</div>
+          <div className="landing-stat-label">ATS compatibility target</div>
         </div>
         <div className="landing-stat">
-          <div className="landing-stat-number">30s</div>
+          <div className="landing-stat-number">&lt;30s</div>
           <div className="landing-stat-label">Average tailoring time</div>
         </div>
       </div>
 
-      {/* Feature Section 2: ATS Scoring — reversed (visual left, text right) */}
+      {/* Feature Section 2: ATS Scoring */}
       <section id="ats-scoring" className="landing-section">
         <div className="landing-section-grid reverse">
           <div className="landing-section-text">
+            <div className="section-label">ATS Scoring</div>
             <h2>Instant ATS scoring</h2>
             <div className="section-subtitle">know exactly where to improve</div>
             <p>
@@ -106,21 +183,21 @@ function LandingPage() {
             </div>
             <button className="section-link" onClick={() => navigate('/profile')}>Try ATS Scoring &rarr;</button>
           </div>
-          <div className="landing-visual">
-            <div style={{ textAlign: 'center', padding: '20px 0' }}>
-              <div style={{ width: '100px', height: '100px', borderRadius: '50%', background: 'conic-gradient(#1E40AF 0% 92%, #E2E8F0 92% 100%)', margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <div style={{ width: '76px', height: '76px', borderRadius: '50%', background: '#F8FAFC', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '24px', fontWeight: 700, color: '#0F172A' }}>92</div>
+          <div className="landing-visual glass-card">
+            <div className="visual-inner" style={{ textAlign: 'center', padding: '32px 0' }}>
+              <div className="ats-ring">
+                <div className="ats-ring-inner">92</div>
               </div>
-              <div style={{ fontSize: '13px', color: '#64748B', marginTop: '12px' }}>Combined ATS Score</div>
-              <div style={{ display: 'flex', justifyContent: 'center', gap: '24px', marginTop: '20px' }}>
-                <div style={{ textAlign: 'center' }}>
-                  <div style={{ fontSize: '20px', fontWeight: 700, color: '#059669' }}>95</div>
-                  <div style={{ fontSize: '11px', color: '#64748B' }}>ATS Match</div>
+              <div style={{ fontSize: '13px', color: '#64748B', marginTop: '16px' }}>Combined ATS Score</div>
+              <div className="ats-breakdown">
+                <div className="ats-breakdown-item">
+                  <div className="ats-breakdown-value" style={{ color: '#059669' }}>95</div>
+                  <div className="ats-breakdown-label">ATS Match</div>
                 </div>
-                <div style={{ width: '1px', background: '#E2E8F0' }}></div>
-                <div style={{ textAlign: 'center' }}>
-                  <div style={{ fontSize: '20px', fontWeight: 700, color: '#2563EB' }}>89</div>
-                  <div style={{ fontSize: '11px', color: '#64748B' }}>Readability</div>
+                <div className="ats-breakdown-divider"></div>
+                <div className="ats-breakdown-item">
+                  <div className="ats-breakdown-value" style={{ color: '#2563EB' }}>89</div>
+                  <div className="ats-breakdown-label">Readability</div>
                 </div>
               </div>
             </div>
@@ -128,10 +205,11 @@ function LandingPage() {
         </div>
       </section>
 
-      {/* Feature Section 3: Application Tracking — text left, visual right */}
+      {/* Feature Section 3: Application Tracking */}
       <section id="app-tracking" className="landing-section">
         <div className="landing-section-grid">
           <div className="landing-section-text">
+            <div className="section-label">Application Tracking</div>
             <h2>Track every application</h2>
             <div className="section-subtitle">from submission to outcome</div>
             <p>
@@ -146,36 +224,48 @@ function LandingPage() {
             </div>
             <button className="section-link" onClick={() => navigate('/analytics')}>View Analytics &rarr;</button>
           </div>
-          <div className="landing-visual">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div style={{ display: 'flex', gap: '12px' }}>
-                <div style={{ flex: 1, padding: '16px', background: '#fff', borderRadius: '10px', textAlign: 'center', border: '1px solid #E2E8F0' }}>
-                  <div style={{ fontSize: '24px', fontWeight: 700, color: '#1E40AF' }}>24</div>
-                  <div style={{ fontSize: '11px', color: '#64748B' }}>Applied</div>
+          <div className="landing-visual glass-card">
+            <div className="visual-inner">
+              <div className="funnel-stats">
+                <div className="funnel-stat">
+                  <div className="funnel-stat-value" style={{ color: '#1E40AF' }}>24</div>
+                  <div className="funnel-stat-label">Applied</div>
                 </div>
-                <div style={{ flex: 1, padding: '16px', background: '#fff', borderRadius: '10px', textAlign: 'center', border: '1px solid #E2E8F0' }}>
-                  <div style={{ fontSize: '24px', fontWeight: 700, color: '#D97706' }}>8</div>
-                  <div style={{ fontSize: '11px', color: '#64748B' }}>Interviews</div>
+                <div className="funnel-stat">
+                  <div className="funnel-stat-value" style={{ color: '#D97706' }}>8</div>
+                  <div className="funnel-stat-label">Interviews</div>
                 </div>
-                <div style={{ flex: 1, padding: '16px', background: '#fff', borderRadius: '10px', textAlign: 'center', border: '1px solid #E2E8F0' }}>
-                  <div style={{ fontSize: '24px', fontWeight: 700, color: '#059669' }}>3</div>
-                  <div style={{ fontSize: '11px', color: '#64748B' }}>Offers</div>
+                <div className="funnel-stat">
+                  <div className="funnel-stat-value" style={{ color: '#059669' }}>3</div>
+                  <div className="funnel-stat-label">Offers</div>
                 </div>
               </div>
-              <div style={{ height: '6px', background: '#E2E8F0', borderRadius: '3px', overflow: 'hidden' }}>
-                <div style={{ height: '100%', width: '33%', background: '#1E40AF', borderRadius: '3px' }}></div>
+              <div className="funnel-bar">
+                <div className="funnel-bar-fill" style={{ width: '33%' }}></div>
               </div>
-              <div style={{ fontSize: '13px', color: '#64748B', textAlign: 'center' }}>
-                Interview rate is 33% — above average
+              <div className="funnel-label">
+                33% interview rate — above average
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      <footer className="landing-footer">
-        JobTailor — AI-powered resume tailoring
-      </footer>
+      {/* Final CTA */}
+      <section className="landing-final-cta">
+        <h2>Ready to land your<br /><span className="hero-gradient">next interview?</span></h2>
+        <p>Join thousands of job seekers who use JobTailor to get more callbacks.</p>
+        <button
+          className="btn btn-primary btn-hero"
+          onClick={() => navigate('/register')}
+        >
+          Get Started Free
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M5 12h14M12 5l7 7-7 7"/>
+          </svg>
+        </button>
+      </section>
+
     </div>
   );
 }

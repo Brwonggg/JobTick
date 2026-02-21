@@ -14,12 +14,13 @@ from app.db.types import GUID
 class ApplicationStatus(str, enum.Enum):
     """Application status enum."""
     SAVED = "saved"
+    NOT_STARTED = "not_started"
     APPLIED = "applied"
-    UNDER_REVIEW = "under_review"
     INTERVIEW_SCHEDULED = "interview_scheduled"
-    OFFERED = "offered"
+    INTERVIEWED = "interviewed"
+    ACCEPTED = "accepted"
     REJECTED = "rejected"
-    WITHDRAWN = "withdrawn"
+    NO_REPLY = "no_reply"
 
 
 class Application(Base):
@@ -32,7 +33,7 @@ class Application(Base):
     tailored_resume_id = Column(GUID(), ForeignKey("resumes.id"))
     status = Column(
         Enum(ApplicationStatus),
-        default=ApplicationStatus.SAVED,
+        default=ApplicationStatus.NOT_STARTED,
         nullable=False,
         index=True
     )
