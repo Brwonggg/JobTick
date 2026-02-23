@@ -1,271 +1,281 @@
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import '../styles/LandingPage.css';
+
+// SVG Icons
+const BriefcaseIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="2" y="7" width="20" height="14" rx="2" ry="2"/>
+    <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
+  </svg>
+);
+
+const ArrowRightIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <line x1="5" y1="12" x2="19" y2="12"/>
+    <polyline points="12 5 19 12 12 19"/>
+  </svg>
+);
+
+const LayoutDashboardIcon = () => (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="3" y="3" width="7" height="9"/>
+    <rect x="14" y="3" width="7" height="5"/>
+    <rect x="14" y="12" width="7" height="9"/>
+    <rect x="3" y="16" width="7" height="5"/>
+  </svg>
+);
+
+const LayersIcon = () => (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    <polygon points="12 2 2 7 12 12 22 7 12 2"/>
+    <polyline points="2 17 12 22 22 17"/>
+    <polyline points="2 12 12 17 22 12"/>
+  </svg>
+);
+
+const FocusIcon = () => (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="12" cy="12" r="3"/>
+    <path d="M3 12h1M20 12h1M12 3v1M12 20v1"/>
+    <path d="M5.6 5.6l.7.7M17.7 17.7l.7.7M17.7 6.3l-.7.7M6.3 17.7l-.7.7"/>
+  </svg>
+);
+
+const featureCards = [
+  {
+    title: 'Smart Tracker',
+    description: 'Visualize every application with status lanes and clear actions.',
+    Icon: LayoutDashboardIcon,
+  },
+  {
+    title: 'Tailor Effortlessly',
+    description: 'Customize templates for each company – fast. No friction.',
+    Icon: LayersIcon,
+  },
+  {
+    title: 'Stay Focused',
+    description: 'Smooth transitions, no clutter. Your serene productivity zone.',
+    Icon: FocusIcon,
+  },
+];
+
+const ease = [0.16, 1, 0.3, 1];
 
 function LandingPage() {
   const navigate = useNavigate();
+  const [scrolled, setScrolled] = useState(false);
+  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
+  const featureRefs = useRef([]);
 
-  const scrollTo = (id) => {
-    const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
-  };
+  // Scroll detection for sticky header
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 50);
+    window.addEventListener('scroll', onScroll);
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // Mouse parallax for background blobs
+  useEffect(() => {
+    const onMouseMove = (e) => {
+      setMousePos({
+        x: (e.clientX / window.innerWidth - 0.5) * 20,
+        y: (e.clientY / window.innerHeight - 0.5) * 20,
+      });
+    };
+    window.addEventListener('mousemove', onMouseMove);
+    return () => window.removeEventListener('mousemove', onMouseMove);
+  }, []);
+
+  // IntersectionObserver for feature cards fade-in
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+          }
+        });
+      },
+      { threshold: 0.1, rootMargin: '-50px' }
+    );
+    featureRefs.current.forEach((el) => {
+      if (el) observer.observe(el);
+    });
+    return () => observer.disconnect();
+  }, []);
 
   return (
-    <div className="landing-page">
-      {/* Hero */}
-      <div className="landing-hero-wrapper">
-        <div className="hero-orb hero-orb-1"></div>
-        <div className="hero-orb hero-orb-2"></div>
-        <div className="hero-orb hero-orb-3"></div>
-        <section className="landing-hero">
-          <div className="hero-badge">AI-Powered Resume Platform</div>
-          <h1>
-            Your resume,<br />
-            <span className="hero-gradient">tailored to every job</span>
-          </h1>
-          <p className="hero-subtitle">
-            Stop sending the same resume everywhere. JobTailor uses AI to optimize
-            your resume for each application — helping you pass ATS filters and
-            land more interviews.
-          </p>
-          <div className="landing-cta">
-            <button
-              className="btn btn-primary btn-hero"
-              onClick={() => navigate('/register')}
-            >
-              Get Started Free
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M5 12h14M12 5l7 7-7 7"/>
-              </svg>
+    <div className="lp-root">
+      {/* Background Parallax Blobs */}
+      <motion.div
+        className="lp-blob lp-blob-1"
+        animate={{ x: mousePos.x * 2, y: mousePos.y * 2 }}
+        transition={{ type: 'spring', stiffness: 50, damping: 20 }}
+      />
+      <motion.div
+        className="lp-blob lp-blob-2"
+        animate={{ x: -mousePos.x * 3, y: -mousePos.y * 3 }}
+        transition={{ type: 'spring', stiffness: 50, damping: 20 }}
+      />
+
+      {/* Header */}
+      <header className={`lp-header lp-header-animate${scrolled ? ' scrolled' : ''}`}>
+        <div className="lp-header-inner">
+          <div className="lp-logo" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+            <div className="lp-logo-icon">
+              <BriefcaseIcon />
+            </div>
+            <span className="lp-logo-name">JobTailor</span>
+          </div>
+
+          <nav className="lp-nav">
+            <a href="#about">About</a>
+            <a href="#features">Features</a>
+            <a href="#pricing">Pricing</a>
+          </nav>
+
+          <div className="lp-header-actions">
+            <button className="lp-btn-ghost" onClick={() => navigate('/login')}>
+              Log In
             </button>
-            <button
-              className="btn btn-outline-hero"
-              onClick={() => scrollTo('how-it-works')}
-            >
-              See How It Works
+            <button className="lp-btn-dark" onClick={() => navigate('/register')}>
+              Sign Up
             </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="lp-main">
+        {/* Hero */}
+        <section className="lp-hero" id="about">
+          <motion.div
+            className="lp-glass-card lp-hero-card"
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, ease }}
+          >
+            <div className="lp-hero-glow" />
+
+            <motion.h1
+              className="lp-hero-title"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.2, duration: 0.8, ease }}
+            >
+              Land your next role <br />
+              <span className="lp-hero-title-gradient">beautifully.</span>
+            </motion.h1>
+
+            <motion.p
+              className="lp-hero-sub"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.4, duration: 0.8 }}
+            >
+              Track your job hunt, tailor your applications, and stay calm doing it.
+              A workspace designed for peace in progress.
+            </motion.p>
+
+            <motion.div
+              className="lp-hero-actions"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.6, duration: 0.8 }}
+            >
+              <button className="lp-btn-start" onClick={() => navigate('/register')}>
+                Start Free <ArrowRightIcon />
+              </button>
+              <span className="lp-hero-note">Complete your setup to unlock your theme.</span>
+            </motion.div>
+          </motion.div>
+        </section>
+
+        {/* Dashboard Preview */}
+        <section className="lp-preview-section">
+          <motion.div
+            className="lp-glass-card lp-preview-panel"
+            initial={{ opacity: 0, rotateX: 10, y: 100 }}
+            whileInView={{ opacity: 1, rotateX: 0, y: 0 }}
+            viewport={{ once: true, margin: '-100px' }}
+            transition={{ duration: 1, ease }}
+          >
+            <div className="lp-preview-inner">
+              {/* Sidebar */}
+              <div className="lp-preview-sidebar">
+                <div className="lp-preview-sidebar-title" />
+                {[...Array(5)].map((_, i) => (
+                  <div key={i} className="lp-preview-sidebar-item" />
+                ))}
+              </div>
+              {/* Main Content */}
+              <div className="lp-preview-main">
+                <div className="lp-preview-toolbar">
+                  <div className="lp-preview-toolbar-title" />
+                  <div className="lp-preview-toolbar-btn" />
+                </div>
+                <div className="lp-preview-kanban">
+                  {[...Array(3)].map((_, i) => (
+                    <div key={i} className="lp-preview-col">
+                      <div className="lp-preview-col-label" />
+                      <div className="lp-preview-card">
+                        <div className="lp-preview-card-line" style={{ width: '64px' }} />
+                      </div>
+                      {i === 0 && (
+                        <div className="lp-preview-card">
+                          <div className="lp-preview-card-line" style={{ width: '80px' }} />
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div className="lp-preview-gradient" />
+          </motion.div>
+        </section>
+
+        {/* Feature Cards */}
+        <section className="lp-features" id="features">
+          <div className="lp-features-header">
+            <h2 className="lp-features-title">Crafted for flow</h2>
+            <p className="lp-features-sub">Everything you need, nothing you don't. A quiet workspace.</p>
+          </div>
+          <div className="lp-features-grid">
+            {featureCards.map((feat, i) => (
+              <div
+                key={i}
+                ref={(el) => (featureRefs.current[i] = el)}
+                className="lp-glass-card lp-feature-card lp-fade-in"
+                style={{ transitionDelay: `${i * 0.1}s` }}
+              >
+                <div className="lp-feature-icon">
+                  <feat.Icon />
+                </div>
+                <h3 className="lp-feature-title">{feat.title}</h3>
+                <p className="lp-feature-desc">{feat.description}</p>
+              </div>
+            ))}
           </div>
         </section>
-      </div>
+      </main>
 
-      {/* How It Works */}
-      <section id="how-it-works" className="landing-section landing-how-it-works">
-        <div className="section-header">
-          <h2>Three steps to your<br /><span className="hero-gradient">perfect resume</span></h2>
+      {/* Footer */}
+      <footer className="lp-footer">
+        <div className="lp-footer-inner">
+          <div className="lp-footer-logo">
+            <BriefcaseIcon />
+            <span className="lp-footer-logo-text">JobTailor</span>
+          </div>
+          <div className="lp-footer-links">
+            <a href="#">Privacy</a>
+            <a href="#">Terms</a>
+            <a href="#">Twitter</a>
+          </div>
+          <p className="lp-footer-copy">Made with intention · Built for flow.</p>
         </div>
-        <div className="how-steps">
-          <div className="how-step">
-            <div className="how-step-number">01</div>
-            <div className="how-step-icon">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/>
-              </svg>
-            </div>
-            <h3>Upload Your Resume</h3>
-            <p>Upload your existing resume as PDF or DOCX, or create one from scratch using our form builder.</p>
-          </div>
-          <div className="how-step-divider">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" opacity="0.3">
-              <path d="M5 12h14M12 5l7 7-7 7"/>
-            </svg>
-          </div>
-          <div className="how-step">
-            <div className="how-step-number">02</div>
-            <div className="how-step-icon">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
-              </svg>
-            </div>
-            <h3>Paste Job Description</h3>
-            <p>Copy and paste the job listing you're applying to. Our AI analyzes every requirement and keyword.</p>
-          </div>
-          <div className="how-step-divider">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" opacity="0.3">
-              <path d="M5 12h14M12 5l7 7-7 7"/>
-            </svg>
-          </div>
-          <div className="how-step">
-            <div className="how-step-number">03</div>
-            <div className="how-step-icon">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="20 6 9 17 4 12"/>
-              </svg>
-            </div>
-            <h3>Get Tailored Resume</h3>
-            <p>Receive a perfectly optimized resume in seconds — reviewed, scored, and ready to submit.</p>
-          </div>
-        </div>
-      </section>
-
-      {/* Feature Section 1: AI Tailoring */}
-      <section id="ai-tailoring" className="landing-section">
-        <div className="landing-section-grid">
-          <div className="landing-section-text">
-            <div className="section-label">Resume Tailoring</div>
-            <h2>AI-powered resume tailoring</h2>
-            <div className="section-subtitle">optimized for every job</div>
-            <p>
-              Match your experience to any job description with three levels of
-              AI optimization — from quick keyword matching to full resume rewrites
-              with career coaching.
-            </p>
-            <div className="pill-badges">
-              <span className="pill-badge">Keyword Optimization</span>
-              <span className="pill-badge">Full Rewrite</span>
-              <span className="pill-badge">Coaching Mode</span>
-            </div>
-            <button className="section-link" onClick={() => navigate('/profile')}>Try Resume Tailoring &rarr;</button>
-          </div>
-          <div className="landing-visual glass-card">
-            <div className="visual-inner">
-              <div className="feature-card-item feature-card-active">
-                <div className="feature-card-icon" style={{ background: '#1E40AF', color: '#fff' }}>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-                </div>
-                <div>
-                  <div className="feature-card-title">Keyword Optimization</div>
-                  <div className="feature-card-desc">Quick ATS-friendly keyword matching</div>
-                </div>
-              </div>
-              <div className="feature-card-item">
-                <div className="feature-card-icon" style={{ background: '#DBEAFE' }}>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E40AF" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-                </div>
-                <div>
-                  <div className="feature-card-title">Full Rewrite</div>
-                  <div className="feature-card-desc">Complete restructure for maximum impact</div>
-                </div>
-              </div>
-              <div className="feature-card-item">
-                <div className="feature-card-icon" style={{ background: '#DBEAFE' }}>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E40AF" strokeWidth="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
-                </div>
-                <div>
-                  <div className="feature-card-title">Coaching Mode</div>
-                  <div className="feature-card-desc">Tailoring with career tips and advice</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Stats Bar */}
-      <div className="landing-stats">
-        <div className="landing-stat">
-          <div className="landing-stat-number">3</div>
-          <div className="landing-stat-label">Tailoring levels</div>
-        </div>
-        <div className="landing-stat">
-          <div className="landing-stat-number">95%</div>
-          <div className="landing-stat-label">ATS compatibility target</div>
-        </div>
-        <div className="landing-stat">
-          <div className="landing-stat-number">&lt;30s</div>
-          <div className="landing-stat-label">Average tailoring time</div>
-        </div>
-      </div>
-
-      {/* Feature Section 2: ATS Scoring */}
-      <section id="ats-scoring" className="landing-section">
-        <div className="landing-section-grid reverse">
-          <div className="landing-section-text">
-            <div className="section-label">ATS Scoring</div>
-            <h2>Instant ATS scoring</h2>
-            <div className="section-subtitle">know exactly where to improve</div>
-            <p>
-              Get real-time ATS compatibility and readability scores. See a
-              side-by-side comparison of your original and tailored resume,
-              and accept or reject each AI suggestion individually.
-            </p>
-            <div className="pill-badges">
-              <span className="pill-badge">ATS Score</span>
-              <span className="pill-badge">Readability Score</span>
-              <span className="pill-badge">Side-by-Side Compare</span>
-            </div>
-            <button className="section-link" onClick={() => navigate('/profile')}>Try ATS Scoring &rarr;</button>
-          </div>
-          <div className="landing-visual glass-card">
-            <div className="visual-inner" style={{ textAlign: 'center', padding: '32px 0' }}>
-              <div className="ats-ring">
-                <div className="ats-ring-inner">92</div>
-              </div>
-              <div style={{ fontSize: '13px', color: '#64748B', marginTop: '16px' }}>Combined ATS Score</div>
-              <div className="ats-breakdown">
-                <div className="ats-breakdown-item">
-                  <div className="ats-breakdown-value" style={{ color: '#059669' }}>95</div>
-                  <div className="ats-breakdown-label">ATS Match</div>
-                </div>
-                <div className="ats-breakdown-divider"></div>
-                <div className="ats-breakdown-item">
-                  <div className="ats-breakdown-value" style={{ color: '#2563EB' }}>89</div>
-                  <div className="ats-breakdown-label">Readability</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Feature Section 3: Application Tracking */}
-      <section id="app-tracking" className="landing-section">
-        <div className="landing-section-grid">
-          <div className="landing-section-text">
-            <div className="section-label">Application Tracking</div>
-            <h2>Track every application</h2>
-            <div className="section-subtitle">from submission to outcome</div>
-            <p>
-              See your full application funnel in real-time. Track submissions,
-              interviews, callbacks, and offers — all in one dashboard with
-              actionable insights to improve your success rate.
-            </p>
-            <div className="pill-badges">
-              <span className="pill-badge">Application Funnel</span>
-              <span className="pill-badge">Outcome Tracking</span>
-              <span className="pill-badge">Insights</span>
-            </div>
-            <button className="section-link" onClick={() => navigate('/analytics')}>View Analytics &rarr;</button>
-          </div>
-          <div className="landing-visual glass-card">
-            <div className="visual-inner">
-              <div className="funnel-stats">
-                <div className="funnel-stat">
-                  <div className="funnel-stat-value" style={{ color: '#1E40AF' }}>24</div>
-                  <div className="funnel-stat-label">Applied</div>
-                </div>
-                <div className="funnel-stat">
-                  <div className="funnel-stat-value" style={{ color: '#D97706' }}>8</div>
-                  <div className="funnel-stat-label">Interviews</div>
-                </div>
-                <div className="funnel-stat">
-                  <div className="funnel-stat-value" style={{ color: '#059669' }}>3</div>
-                  <div className="funnel-stat-label">Offers</div>
-                </div>
-              </div>
-              <div className="funnel-bar">
-                <div className="funnel-bar-fill" style={{ width: '33%' }}></div>
-              </div>
-              <div className="funnel-label">
-                33% interview rate — above average
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Final CTA */}
-      <section className="landing-final-cta">
-        <h2>Ready to land your<br /><span className="hero-gradient">next interview?</span></h2>
-        <p>Join thousands of job seekers who use JobTailor to get more callbacks.</p>
-        <button
-          className="btn btn-primary btn-hero"
-          onClick={() => navigate('/register')}
-        >
-          Get Started Free
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M5 12h14M12 5l7 7-7 7"/>
-          </svg>
-        </button>
-      </section>
-
+      </footer>
     </div>
   );
 }
