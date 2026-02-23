@@ -149,163 +149,153 @@ function AuthScreen() {
 
   return (
     <div className="auth-split">
-      {/* Left panel - branding */}
-      <div className="auth-left-panel">
-        <div className="auth-left-content">
-          <div className="auth-left-logo">JobTailor</div>
-          <h1 className="auth-left-heading">
-            Your AI-powered career companion.
-          </h1>
-          <p className="auth-left-desc">
-            Get personalized job recommendations tailored to your skills, experience, and career goals.
-          </p>
+      <div className="auth-card">
+        {/* Left panel - branding */}
+        <div className="auth-left-panel">
+          <button className="auth-back-btn" onClick={() => navigate('/')}>
+            ← Back
+          </button>
+
+          <div className="auth-left-content">
+            <h1 className="auth-left-heading">
+              Auth, search, and career growth powered by AI.
+            </h1>
+            <p className="auth-left-desc">
+              We lean on JobTailor AI so every application stays relevant. No clutter, no surprises—just your growth.
+            </p>
+          </div>
+
           <ul className="auth-left-features">
             <li>AI-matched job recommendations</li>
             <li>Smart resume tailoring</li>
             <li>Application tracking & analytics</li>
           </ul>
         </div>
-      </div>
 
-      {/* Right panel - form */}
-      <div className="auth-right-panel">
-        <div className="auth-form-container">
-          {/* Tab toggle */}
-          <div className="auth-tabs">
-            <button
-              className={`auth-tab ${activeTab === 'register' ? 'active' : ''}`}
-              onClick={() => switchTab('register')}
-            >
-              Create account
-            </button>
-            <button
-              className={`auth-tab ${activeTab === 'login' ? 'active' : ''}`}
-              onClick={() => switchTab('login')}
-            >
-              Sign in
-            </button>
+        {/* Right panel - form */}
+        <div className="auth-right-panel">
+          <div className="auth-header-mini">
+            <div className="auth-logo-icon">JT</div>
+            <div className="auth-brand-info">
+              <h2>JobTailor</h2>
+              <p>Your AI career companion</p>
+            </div>
           </div>
 
-          {activeTab === 'login' ? (
-            <>
-              {loginError && (
-                <div className="alert alert-error">{loginError}</div>
-              )}
+          <div className="auth-form-container">
+            {/* Tab toggle - Pill style */}
+            <div className="auth-tabs-pill">
+              <button
+                className={`auth-tab-pill ${activeTab === 'register' ? 'active' : ''}`}
+                onClick={() => switchTab('register')}
+              >
+                Create account
+              </button>
+              <button
+                className={`auth-tab-pill ${activeTab === 'login' ? 'active' : ''}`}
+                onClick={() => switchTab('login')}
+              >
+                Sign in
+              </button>
+            </div>
 
-              <form onSubmit={handleLogin}>
-                <div className="form-group">
-                  <label className="form-label">Email</label>
-                  <input
-                    type="email"
-                    className="form-input"
-                    value={loginEmail}
-                    onChange={(e) => setLoginEmail(e.target.value)}
-                    placeholder="you@email.com"
-                    required
-                  />
-                </div>
+            {activeTab === 'login' ? (
+              <>
+                {loginError && (
+                  <div className="alert alert-error">{loginError}</div>
+                )}
 
-                <div className="form-group">
-                  <label className="form-label">Password</label>
-                  <input
-                    type="password"
-                    className="form-input"
-                    value={loginPassword}
-                    onChange={(e) => setLoginPassword(e.target.value)}
-                    placeholder="Enter your password"
-                    required
-                  />
-                </div>
+                <form onSubmit={handleLogin}>
+                  <div className="form-group">
+                    <label className="form-label">Email</label>
+                    <input
+                      type="email"
+                      className="form-input"
+                      value={loginEmail}
+                      onChange={(e) => setLoginEmail(e.target.value)}
+                      placeholder="oburt5669@gmail.com"
+                      required
+                    />
+                  </div>
 
-                <button type="submit" className="btn btn-primary btn-block" disabled={loginLoading}>
-                  {loginLoading ? 'Signing in...' : 'Sign In'}
-                </button>
-              </form>
-            </>
-          ) : (
-            <>
-              {registerError && (
-                <div className="alert alert-error">{registerError}</div>
-              )}
+                  <div className="form-group">
+                    <label className="form-label">Password</label>
+                    <input
+                      type="password"
+                      className="form-input"
+                      value={loginPassword}
+                      onChange={(e) => setLoginPassword(e.target.value)}
+                      placeholder="••••••••"
+                      required
+                    />
+                  </div>
 
-              <form onSubmit={handleRegister}>
-                <div className="form-group">
-                  <label className="form-label">Email</label>
-                  <input
-                    type="email"
-                    name="email"
-                    className="form-input"
-                    value={formData.email}
-                    onChange={handleChange}
-                    placeholder="you@email.com"
-                    required
-                  />
-                </div>
+                  <button type="submit" className="btn btn-primary btn-block" style={{ background: '#000', border: 'none', borderRadius: '12px', padding: '14px' }} disabled={loginLoading}>
+                    {loginLoading ? 'Signing in...' : 'Sign in'}
+                  </button>
+                </form>
+              </>
+            ) : (
+              <>
+                {registerError && (
+                  <div className="alert alert-error">{registerError}</div>
+                )}
 
-                <div className="form-group">
-                  <label className="form-label">Password</label>
-                  <input
-                    type="password"
-                    name="password"
-                    className="form-input"
-                    value={formData.password}
-                    onChange={handleChange}
-                    placeholder="Create a password"
-                    minLength={8}
-                    maxLength={72}
-                    required
-                  />
-                  <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
-                    Must be 8-72 characters
-                  </p>
-                </div>
+                <form onSubmit={handleRegister}>
+                  <div className="form-group">
+                    <label className="form-label">Email</label>
+                    <input
+                      type="email"
+                      name="email"
+                      className="form-input"
+                      value={formData.email}
+                      onChange={handleChange}
+                      placeholder="you@email.com"
+                      required
+                    />
+                  </div>
 
-                <div className="form-group">
-                  <label className="form-label">Confirm Password</label>
-                  <input
-                    type="password"
-                    name="confirmPassword"
-                    className="form-input"
-                    value={formData.confirmPassword}
-                    onChange={handleChange}
-                    placeholder="Confirm your password"
-                    required
-                  />
-                </div>
+                  <div className="form-group">
+                    <label className="form-label">Password</label>
+                    <input
+                      type="password"
+                      name="password"
+                      className="form-input"
+                      value={formData.password}
+                      onChange={handleChange}
+                      placeholder="Create a password"
+                      minLength={8}
+                      maxLength={72}
+                      required
+                    />
+                  </div>
 
-                <div className="form-group">
-                  <label className="form-label">Date of Birth</label>
-                  <input
-                    type="date"
-                    name="date_of_birth"
-                    className="form-input"
-                    value={formData.date_of_birth}
-                    onChange={handleChange}
-                    required
-                  />
-                </div>
+                  <div className="form-group">
+                    <label className="form-label">I am a...</label>
+                    <select
+                      name="user_type"
+                      className="form-select"
+                      value={formData.user_type}
+                      onChange={handleChange}
+                      required
+                    >
+                      <option value="teenager">Teenager (14-18)</option>
+                      <option value="student">University Student</option>
+                      <option value="graduate">Fresh Graduate</option>
+                    </select>
+                  </div>
 
-                <div className="form-group">
-                  <label className="form-label">I am a...</label>
-                  <select
-                    name="user_type"
-                    className="form-select"
-                    value={formData.user_type}
-                    onChange={handleChange}
-                    required
-                  >
-                    <option value="teenager">Teenager (14-18)</option>
-                    <option value="student">University Student</option>
-                    <option value="graduate">Fresh Graduate</option>
-                  </select>
-                </div>
+                  <button type="submit" className="btn btn-primary btn-block" style={{ background: '#000', border: 'none', borderRadius: '12px', padding: '14px' }} disabled={registerLoading}>
+                    {registerLoading ? 'Creating account...' : 'Create account'}
+                  </button>
+                </form>
+              </>
+            )}
 
-                <button type="submit" className="btn btn-primary btn-block" disabled={registerLoading}>
-                  {registerLoading ? 'Creating account...' : 'Create Account'}
-                </button>
-              </form>
-            </>
-          )}
+            <div className="auth-footer-text">
+              By continuing you agree to the JobTailor Terms and confirm data is stored privately per-user via secure AI processing.
+            </div>
+          </div>
         </div>
       </div>
     </div>
