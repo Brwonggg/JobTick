@@ -1,0 +1,47 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    body {
+        @apply bg-primary text-textPrimary antialiased selection:bg-accent selection:text-white;
+    }
+}
+
+@layer utilities {
+    .glass-card {
+        @apply bg-white/40 backdrop-blur-xl border border-white/60 shadow-glass-card;
+    }
+
+    .glass-panel {
+        @apply bg-white/20 backdrop-blur-md border border-white/30 shadow-glass-panel;
+    }
+
+    .text-gradient {
+        @apply bg-clip-text text-transparent bg-gradient-to-r from-textPrimary to-textPrimary/60;
+    }
+
+    /* Micro animations */
+    .hover-lift {
+        @apply transition-transform duration-300 ease-out hover:-translate-y-1 hover:shadow-lg;
+    }
+}
+
+/* Base keyframes for framer-motion like usage in CSS if needed */
+@keyframes pulse-soft {
+
+    0%,
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+
+    50% {
+        opacity: 0.9;
+        transform: scale(1.02);
+    }
+}
+
+.animate-pulse-soft {
+    animation: pulse-soft 3s ease-in-out infinite;
+}
