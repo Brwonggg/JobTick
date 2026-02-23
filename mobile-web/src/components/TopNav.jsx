@@ -36,8 +36,8 @@ function TopNav() {
   const isLanding = location.pathname === '/';
   const isAuth = ['/login', '/register'].includes(location.pathname);
 
-  // Hide on auth screens only
-  if (isAuth) {
+  // Hide on landing and auth screens (landing has its own built-in header)
+  if (isLanding || isAuth) {
     return null;
   }
 
