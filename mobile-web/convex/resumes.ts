@@ -144,21 +144,6 @@ export const generateUploadUrl = mutation({
   },
 });
 
-// ---- Actions (AI-powered, implemented in Phase 5) ----
-
-export const uploadAndParse = action({
-  args: {
-    storageId: v.string(),
-    title: v.optional(v.string()),
-    isMaster: v.optional(v.boolean()),
-  },
-  returns: v.null(),
-  handler: async (ctx, args) => {
-    // TODO: Phase 5 - Extract text from uploaded file, call OpenAI to parse
-    throw new Error("Not yet implemented - will be completed in Phase 5");
-  },
-});
-
 export const tailor = action({
   args: {
     resumeId: v.id("resumes"),
@@ -194,13 +179,34 @@ export const tailor = action({
     "education": [{ "degree": "", "institution": "", "dates": "", "gpa": "" }]
   },
   "insights": {
-    "match_score": 85,
+    "combined_score": 85,
+    "ats_score": 80,
+    "readability_score": 90,
     "key_changes": ["change 1", "change 2"],
     "ats_keywords_added": ["keyword1", "keyword2"],
-    "recommendations": [{ "type": "course", "item": "", "rationale": "", "time_investment": "", "action_step": "", "priority": 1 }]
+    "recommendations": [
+      { "type": "course", "item": "Complete 'Distributed Systems' on MIT OpenCourseWare (6.824)", "rationale": "The role explicitly requires distributed systems — this is the gold standard course.", "time_investment": "6-8 weeks", "action_step": "Enroll at ocw.mit.edu/courses/6-824-distributed-computer-systems-engineering", "priority": 1 },
+      { "type": "project", "item": "Build a real-time team chat app with React, Socket.io, and Node.js — implement channels, direct messages, and file sharing — deploy on Vercel + Railway", "rationale": "This directly demonstrates the real-time collaboration skills this role requires.", "time_investment": "3-4 weeks", "action_step": "Initialize the project with create-react-app and set up a Socket.io server on Railway", "priority": 2 },
+      { "type": "certification", "item": "Earn 'Certified Kubernetes Administrator (CKA)' from CNCF", "rationale": "Kubernetes is listed as a core requirement and CKA immediately validates production-level K8s skills.", "time_investment": "4-6 weeks", "action_step": "Register at training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka", "priority": 3 }
+    ]
   }
 }
-Keep all personal_info, education, and dates unchanged. Only rewrite experience and project achievements to better match the job. Add relevant ATS keywords. Return only the JSON object, no markdown.`,
+Keep all personal_info, education, and dates unchanged. Only rewrite experience and project achievements to better match the job. Add relevant ATS keywords. The combined_score is the weighted average of ats_score and readability_score.
+
+Career Development Roadmap Rules:
+Return EXACTLY 3 recommendations — one of each type: course, project, certification. Each must be THE SINGLE HIGHEST-LEVERAGE action in its category — the one thing that, if completed, would most dramatically increase the candidate's chances of landing THIS specific role.
+
+RULES:
+1. ONLY recommend skills the candidate does NOT already have. Check the resume first.
+2. Each must be specific and named (exact course name, exact cert name, exact project description with tech stack).
+3. For projects: describe EXACTLY what to build. Include the specific app/tool name, its core features (2-3 bullet points), the exact tech stack, and where to deploy/host it. The user should be able to start building TODAY with zero ambiguity. BAD: "Contribute to open-source projects." GOOD: "Build a real-time team chat app with React, Socket.io, and Node.js — implement channels, direct messages, and file sharing — deploy on Vercel + Railway."
+4. For courses: name the EXACT course (e.g., "MIT OpenCourseWare 6.824 Distributed Systems" or "Udemy - Complete Node.js Developer").
+5. For certifications: name the EXACT certification and issuing body (e.g., "AWS Certified Solutions Architect - Associate from Amazon").
+6. Rationale MUST explain why THIS is the single most impactful action for THIS specific job.
+7. action_step must be a concrete first step with a URL when possible.
+8. NEVER recommend something generic.
+
+Return only the JSON object, no markdown.`,
         },
         {
           role: "user",
@@ -208,6 +214,115 @@ Keep all personal_info, education, and dates unchanged. Only rewrite experience 
         },
       ],
       { model: "gpt-4o-mini", temperature: 0.5 }
+    );
+
+    return result;
+  },
+});
+
+export const formatFromForm = action({
+  args: {
+    personalText: v.string(),
+    educationText: v.string(),
+    experienceText: v.string(),
+    projectsText: v.string(),
+    skillsText: v.string(),
+  },
+  returns: v.any(),
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Not authenticated");
+
+    const prompt = `You are a professional resume writer. The user has provided information about their background. Parse this into a structured, professional resume.
+
+## User Input
+
+### Personal Information
+${args.personalText || "Not provided"}
+
+### Education
+${args.educationText}
+
+### Experience
+${args.experienceText}
+
+### Projects
+${args.projectsText}
+
+### Technical Skills
+${args.skillsText}
+
+## Instructions
+- Extract and structure ALL information provided
+- CRITICAL: Extract personal_info from the "Personal Information" section. The name, email, phone, LinkedIn, and GitHub MUST be populated in the personal_info object
+- CRITICAL: PRESERVE ALL USER INPUT - Do NOT truncate, summarize, or remove any sentences or information provided by the user
+- CRITICAL: Correct all grammar, spelling, punctuation, and capitalization errors. Ensure the first letter of every sentence is capitalized. If the user writes in broken English, short forms, or informal language, rewrite it in fluent, professional English
+- Expand all abbreviations and short forms (e.g., "SWE" → "Software Engineer", "ML" → "Machine Learning", "mgmt" → "management", "dev" → "developed", "inc" → "increased", "rev" → "revenue", "ntu" → "Nanyang Technological University", "dsai" → "Data Science and Artificial Intelligence", "sg" → "Singapore")
+- If descriptions are short or vague, you may paraphrase them into stronger professional bullet points. But if descriptions are already detailed, preserve ALL content without removing any sentences
+- Start every bullet point with a strong past-tense action verb (e.g., Developed, Engineered, Implemented, Optimized, Spearheaded, Architected, Leveraged, Streamlined)
+- Keep bullet points concise (one line each) but ensure ALL points from user input are included
+- If the user mentions metrics or numbers, always include them. If percentages or figures can be reasonably inferred, include them
+- CRITICAL DATE FORMAT: ALL dates must use this exact format: abbreviated month (NO period) + year, separated by en dash. Examples: "Aug 2022 – May 2023", "June 2020 – Present", "Jan 2021 – Dec 2021". Use 3-letter abbreviations (Jan, Feb, Mar, Apr, Aug, Sep, Oct, Nov, Dec) and full names for May, June, July. Always use en dash (–) not hyphen (-). Be consistent across ALL date fields
+- For skills, categorize them appropriately (Languages, Frameworks, Tools, Libraries, Databases, Certifications, or domain-specific categories)
+- If dates are not provided, leave the dates field as an empty string "" — never use "Unknown" or placeholder text
+- Return ONLY valid JSON matching the schema below
+
+## Output Schema
+{
+    "personal_info": {
+        "name": "string or null",
+        "email": "string or null",
+        "phone": "string or null",
+        "location": "string or null",
+        "linkedin": "string or null",
+        "github": "string or null"
+    },
+    "education": [
+        {
+            "institution": "string",
+            "degree": "string",
+            "field": "string",
+            "location": "string",
+            "dates": "string",
+            "gpa": "string",
+            "achievements": ["string"]
+        }
+    ],
+    "experience": [
+        {
+            "company": "string",
+            "title": "string",
+            "location": "string",
+            "dates": "string",
+            "achievements": ["string"]
+        }
+    ],
+    "projects": [
+        {
+            "name": "string",
+            "description": "string",
+            "technologies": ["string"],
+            "dates": "string",
+            "achievements": ["string"]
+        }
+    ],
+    "skills": {
+        "category_name": ["skill1", "skill2"]
+    }
+}
+
+Return only the JSON, no additional text.`;
+
+    const result = await chatCompletionJSON(
+      [
+        {
+          role: "system",
+          content:
+            "You are an expert resume writer. Parse user input into structured, professional resume data. Return only valid JSON.",
+        },
+        { role: "user", content: prompt },
+      ],
+      { model: "gpt-4o-mini", temperature: 0.3 }
     );
 
     return result;

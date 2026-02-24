@@ -13,6 +13,7 @@ import type * as http from "../http.js";
 import type * as jobs from "../jobs.js";
 import type * as lib_openai from "../lib/openai.js";
 import type * as outcomes from "../outcomes.js";
+import type * as resumeActions from "../resumeActions.js";
 import type * as resumes from "../resumes.js";
 import type * as users from "../users.js";
 
@@ -28,6 +29,7 @@ declare const fullApi: ApiFromModules<{
   jobs: typeof jobs;
   "lib/openai": typeof lib_openai;
   outcomes: typeof outcomes;
+  resumeActions: typeof resumeActions;
   resumes: typeof resumes;
   users: typeof users;
 }>;

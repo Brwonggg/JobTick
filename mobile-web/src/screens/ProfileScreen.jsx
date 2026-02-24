@@ -56,6 +56,7 @@ function ProfileScreen() {
   const removeResume = useMutation(api.resumes.remove);
   const recordFeedback = useMutation(api.outcomes.recordFeedback);
   const tailorResume = useAction(api.resumes.tailor);
+  const uploadAndParseResume = useAction(api.resumeActions.uploadAndParse);
 
   // Set initial selectedResume when resumes load
   useEffect(() => {
@@ -102,19 +103,19 @@ function ProfileScreen() {
       });
       const { storageId } = await result.json();
 
-      // 3. Create resume record with file reference
-      await createResume({
+      // 3. Parse the PDF and create resume with structured data
+      await uploadAndParseResume({
+        storageId,
         title: uploadTitle || uploadFile.name.replace(/\.[^/.]+$/, ''),
-        rawFileId: storageId,
         isMaster: false,
       });
 
       setUploadFile(null);
       setUploadTitle('');
-      showToast('Resume uploaded successfully!');
+      showToast('Resume uploaded and parsed!');
     } catch (err) {
       console.error('Upload failed:', err);
-      setUploadError('Upload failed. Please try again.');
+      setUploadError(err.message || 'Upload failed. Please try again.');
       setUploadFile(null);
     } finally {
       setUploading(false);
@@ -375,7 +376,7 @@ function ProfileScreen() {
                       disabled={uploading}
                       style={{ marginTop: '12px' }}
                     >
-                      {uploading ? 'Uploading...' : 'Upload Resume'}
+                      {uploading ? 'Uploading & Parsing...' : 'Upload Resume'}
                     </button>
                   </form>
                 )}
@@ -440,7 +441,7 @@ function ProfileScreen() {
                               <div
                                 className="resume-item-clickable"
                                 style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
-                                onClick={() => resume.parsedData && setViewingResume(resume)}
+                                onClick={() => setViewingResume(resume)}
                               >
                                 <span className="resume-title">{resume.title}</span>
                                 {masterResumeId === resume._id && (
@@ -545,18 +546,11 @@ function ProfileScreen() {
               {/* Score summary */}
               <div className="card">
                 <div className="card-title">Tailoring Complete</div>
-                {tailorResult.score ? (
-                  <ScoreDisplay
-                    combinedScore={tailorResult.score.combined_score}
-                    atsScore={tailorResult.score.ats_score}
-                    readabilityScore={tailorResult.score.readability_score}
-                  />
-                ) : (
-                  <div className="result-score">
-                    <div className="score-value">{tailorResult.insights?.match_score || 85}%</div>
-                    <div className="score-label">Match Score</div>
-                  </div>
-                )}
+                <ScoreDisplay
+                  combinedScore={tailorResult.insights?.combined_score || tailorResult.insights?.match_score || 85}
+                  atsScore={tailorResult.insights?.ats_score || '—'}
+                  readabilityScore={tailorResult.insights?.readability_score || '—'}
+                />
               </div>
 
               {/* Key changes explanation */}
@@ -687,64 +681,33 @@ function ProfileScreen() {
               {/* Recommendations */}
               {tailorResult.insights?.recommendations && tailorResult.insights.recommendations.length > 0 && (() => {
                 const recs = tailorResult.insights.recommendations.filter(r => typeof r !== 'string');
-                const stringRecs = tailorResult.insights.recommendations.filter(r => typeof r === 'string');
-                const parseDuration = (t) => {
-                  if (!t) return 9999;
-                  const match = t.match(/(\d+)/);
-                  if (!match) return 9999;
-                  const num = parseInt(match[1]);
-                  if (t.includes('week')) return num * 7 * 24 * 60;
-                  if (t.includes('month')) return num * 30 * 24 * 60;
-                  if (t.includes('day')) return num * 24 * 60;
-                  return num;
-                };
-                const typeOrder = ['certification', 'course', 'project', 'open-source', 'skill'];
-                const typeLabels = { certification: 'Certifications', course: 'Courses', project: 'Projects', 'open-source': 'Open Source', skill: 'Skills' };
-                const groups = {};
-                recs.forEach(rec => {
-                  const type = rec.type || 'skill';
-                  if (!groups[type]) groups[type] = [];
-                  groups[type].push(rec);
-                });
-                Object.values(groups).forEach(g => g.sort((a, b) => (a.priority || 99) - (b.priority || 99) || parseDuration(a.time_investment) - parseDuration(b.time_investment)));
-                const sortedTypes = Object.keys(groups).sort((a, b) => {
-                  const bestA = Math.min(...groups[a].map(r => r.priority || 99));
-                  const bestB = Math.min(...groups[b].map(r => r.priority || 99));
-                  return bestA - bestB;
-                });
+                const typeLabels = { certification: 'Certification', course: 'Course', project: 'Project' };
                 return (
                   <div className="card">
                     <div className="card-title">Recommendations</div>
                     <p style={{ fontSize: '13px', color: '#64748B', margin: '0 0 12px 0' }}>
                       Career development roadmap to strengthen your candidacy:
                     </p>
-                    {sortedTypes.map(type => (
-                      <div key={type} style={{ marginBottom: '16px' }}>
-                        <div className="recommendation-group-title">{typeLabels[type] || type}</div>
-                        {groups[type].map((rec, i) => (
-                          <div key={i} className="recommendation-item">
-                            <div className="recommendation-header">
-                              <strong>{rec.item}</strong>
-                              {rec.time_investment && <span className="recommendation-time">{rec.time_investment}</span>}
-                            </div>
-                            {rec.rationale && <div className="recommendation-rationale">{rec.rationale}</div>}
-                            {rec.action_step && (
-                              <div className="recommendation-action">
-                                <span style={{ fontWeight: 600 }}>Next step: </span>
-                                {rec.action_step.startsWith('http') ? (
-                                  <a href={rec.action_step} target="_blank" rel="noopener noreferrer">{rec.action_step}</a>
-                                ) : (
-                                  <span>{rec.action_step}</span>
-                                )}
-                              </div>
-                            )}
+                    {recs.map((rec, i) => (
+                      <div key={i} style={{ marginBottom: i < recs.length - 1 ? '16px' : 0 }}>
+                        <div className="recommendation-group-title">{typeLabels[rec.type] || rec.type}</div>
+                        <div className="recommendation-item">
+                          <div className="recommendation-header">
+                            <strong>{rec.item}</strong>
+                            {rec.time_investment && <span className="recommendation-time">{rec.time_investment}</span>}
                           </div>
-                        ))}
-                      </div>
-                    ))}
-                    {stringRecs.map((rec, i) => (
-                      <div key={`str-${i}`} className="recommendation-item">
-                        <div className="recommendation-rationale">{rec}</div>
+                          {rec.rationale && <div className="recommendation-rationale">{rec.rationale}</div>}
+                          {rec.action_step && (
+                            <div className="recommendation-action">
+                              <span style={{ fontWeight: 600 }}>Next step: </span>
+                              {rec.action_step.startsWith('http') ? (
+                                <a href={rec.action_step} target="_blank" rel="noopener noreferrer">{rec.action_step}</a>
+                              ) : (
+                                <span>{rec.action_step}</span>
+                              )}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     ))}
                   </div>

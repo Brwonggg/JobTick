@@ -1,8 +1,23 @@
 import { useState } from 'react';
 import { useMutation } from 'convex/react';
 import { api } from '../../convex/_generated/api';
+import exportResumePdf from '../utils/exportResumePdf';
 
 function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
+  if (!resume.parsedData) {
+    return (
+      <div className="card" style={{ textAlign: 'center', padding: '40px 24px' }}>
+        <div style={{ fontSize: '32px', marginBottom: '12px' }}>📄</div>
+        <div style={{ fontWeight: 600, marginBottom: '8px' }}>No structured data</div>
+        <p style={{ color: '#64748B', marginBottom: '20px', fontSize: '14px' }}>
+          This resume was uploaded as a file but hasn&apos;t been parsed yet.<br />
+          Re-upload it to extract the data automatically, or use the Create tab to enter your info manually.
+        </p>
+        <button className="btn btn-outline btn-sm" onClick={onClose}>Go Back</button>
+      </div>
+    );
+  }
+
   const data = resume.parsedData || {};
   const [editing, setEditing] = useState(null); // { section, index, field }
   const [editValue, setEditValue] = useState('');
@@ -56,6 +71,10 @@ function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
   };
 
   const hasChanges = JSON.stringify(localData) !== JSON.stringify(data);
+
+  const handleExportPdf = () => {
+    exportResumePdf(localData, resume.title || 'resume');
+  };
 
   const EditableField = ({ section, index, field, value, display }) => {
     const isEditing = editing?.section === section && editing?.index === index && editing?.field === field;
@@ -305,11 +324,9 @@ function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
             {saving ? 'Saving...' : 'Save Changes'}
           </button>
         )}
-        {onExportPdf && (
-          <button className="btn btn-outline" onClick={() => onExportPdf(resume._id)} style={{ marginTop: hasChanges ? '8px' : '0' }}>
-            Export PDF
-          </button>
-        )}
+        <button className="btn btn-outline" onClick={handleExportPdf} style={{ marginTop: hasChanges ? '8px' : '0' }}>
+          Export PDF
+        </button>
       </div>
     </div>
   );

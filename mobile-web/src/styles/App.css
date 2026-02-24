@@ -4473,3 +4473,75 @@
 .confirm-btn-delete:hover {
   background: #B91C1C;
 }
+
+/* ===== PRINT / PDF EXPORT ===== */
+@media print {
+  /* Hide everything by default */
+  body * {
+    visibility: hidden;
+  }
+
+  /* Show only the resume content */
+  .resume-viewer,
+  .resume-viewer * {
+    visibility: visible;
+  }
+
+  /* Position resume at top of page */
+  .resume-viewer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    padding: 0;
+    background: white;
+  }
+
+  /* Hide UI chrome — keep only resume data */
+  .viewer-top-bar,
+  .viewer-actions,
+  .inline-edit,
+  .inline-edit-actions {
+    display: none !important;
+  }
+
+  /* Clean typography */
+  .resume-viewer .preview-section {
+    page-break-inside: avoid;
+    margin-bottom: 16px;
+  }
+
+  .resume-viewer .preview-section-title {
+    font-size: 11pt;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid #000;
+    padding-bottom: 2px;
+    margin-bottom: 8px;
+  }
+
+  .resume-viewer .preview-name {
+    font-size: 16pt;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .resume-viewer .preview-contact-row {
+    text-align: center;
+    font-size: 9pt;
+  }
+
+  .resume-viewer .preview-item {
+    margin-bottom: 10px;
+  }
+
+  .resume-viewer .preview-bullets li {
+    font-size: 10pt;
+    margin-bottom: 2px;
+  }
+
+  @page {
+    margin: 18mm 15mm;
+    size: A4;
+  }
+}

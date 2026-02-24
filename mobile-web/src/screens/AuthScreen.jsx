@@ -106,14 +106,14 @@ function AuthScreen() {
 
             {activeTab === 'login' ? (
               <SignIn
-                routing="virtual"
-                afterSignInUrl="/home"
+                routing="hash"
+                forceRedirectUrl="/home"
                 appearance={clerkAppearance}
               />
             ) : (
               <SignUp
-                routing="virtual"
-                afterSignUpUrl="/home"
+                routing="hash"
+                forceRedirectUrl="/home"
                 appearance={clerkAppearance}
               />
             )}

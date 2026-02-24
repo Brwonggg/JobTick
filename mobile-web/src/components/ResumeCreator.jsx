@@ -1,4 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useAction } from 'convex/react';
+import { api } from '../../convex/_generated/api';
+import exportResumePdf from '../utils/exportResumePdf';
 
 const STEPS = [
   {
@@ -60,6 +63,7 @@ const STEPS = [
 ];
 
 function ResumeCreator({ onComplete }) {
+  const formatFromForm = useAction(api.resumes.formatFromForm);
   const [step, setStep] = useState(0);
   const [formData, setFormData] = useState({
     personal: {
@@ -255,52 +259,13 @@ ${proj.description}`
 Frameworks: ${formData.skills.frameworks}
 Tools: ${formData.skills.tools}${formData.skills.databases ? `\nDatabases: ${formData.skills.databases}` : ''}${formData.skills.certifications ? `\nCertifications: ${formData.skills.certifications}` : ''}`;
 
-      const parsedData = {
-        personal_info: {
-          name: formData.personal.fullName,
-          email: formData.personal.email,
-          phone: formData.personal.phone,
-          location: '',
-          linkedin: formData.personal.linkedin || '',
-          github: formData.personal.github || '',
-        },
-        education: formData.education.map(edu => ({
-          degree: edu.degree,
-          institution: edu.school,
-          location: edu.location,
-          dates: edu.dates,
-          gpa: edu.gpa || '',
-          achievements: edu.achievements
-            ? edu.achievements.split('\n').map(s => s.trim()).filter(Boolean)
-            : [],
-        })),
-        experience: formData.experience.map(exp => ({
-          title: exp.title,
-          company: exp.company,
-          location: exp.location,
-          dates: exp.dates,
-          achievements: exp.description
-            ? exp.description.split('\n').map(s => s.replace(/^[•\-]\s*/, '').trim()).filter(Boolean)
-            : [],
-        })),
-        projects: formData.projects.map(proj => ({
-          name: proj.name,
-          technologies: proj.technologies
-            ? proj.technologies.split(',').map(s => s.trim()).filter(Boolean)
-            : [],
-          dates: '',
-          achievements: proj.description
-            ? proj.description.split('\n').map(s => s.trim()).filter(Boolean)
-            : [],
-        })),
-        skills: {
-          ...(formData.skills.languages ? { Languages: formData.skills.languages.split(',').map(s => s.trim()).filter(Boolean) } : {}),
-          ...(formData.skills.frameworks ? { Frameworks: formData.skills.frameworks.split(',').map(s => s.trim()).filter(Boolean) } : {}),
-          ...(formData.skills.tools ? { Tools: formData.skills.tools.split(',').map(s => s.trim()).filter(Boolean) } : {}),
-          ...(formData.skills.databases ? { Databases: formData.skills.databases.split(',').map(s => s.trim()).filter(Boolean) } : {}),
-          ...(formData.skills.certifications ? { Certifications: formData.skills.certifications.split(',').map(s => s.trim()).filter(Boolean) } : {}),
-        },
-      };
+      const parsedData = await formatFromForm({
+        personalText,
+        educationText,
+        experienceText,
+        projectsText,
+        skillsText,
+      });
       setPreview({ parsed_data: parsedData, title });
       setStep(STEPS.length);
     } catch (err) {
@@ -414,7 +379,8 @@ Tools: ${formData.skills.tools}${formData.skills.databases ? `\nDatabases: ${for
   };
 
   const handleExportPdf = () => {
-    setError('PDF export is coming soon.');
+    if (!preview?.parsed_data) return;
+    exportResumePdf(preview.parsed_data, title || 'resume');
   };
 
   const renderField = (field, stepKey) => {
