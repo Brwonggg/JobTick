@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useQuery, useMutation } from 'convex/react';
+import { useQuery, useMutation, useAction } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import ScoreDisplay from '../components/ScoreDisplay';
 import SuggestionCard from '../components/SuggestionCard';
@@ -55,6 +55,7 @@ function ProfileScreen() {
   const updateResume = useMutation(api.resumes.update);
   const removeResume = useMutation(api.resumes.remove);
   const recordFeedback = useMutation(api.outcomes.recordFeedback);
+  const tailorResume = useAction(api.resumes.tailor);
 
   // Set initial selectedResume when resumes load
   useEffect(() => {
@@ -181,8 +182,36 @@ function ProfileScreen() {
 
   const handleTailor = async (e) => {
     e.preventDefault();
-    // AI tailoring is coming in Phase 5
-    alert('AI resume tailoring is coming soon. Please check back after setup is complete.');
+    if (!selectedResume || !jobDescription) return;
+
+    const resume = resumes.find((r) => r._id === selectedResume);
+    setOriginalResumeData(resume?.parsedData || null);
+    setTailoring(true);
+
+    // Start cycling through tips
+    let tipIndex = 0;
+    const tipInterval = setInterval(() => {
+      tipIndex = (tipIndex + 1) % TAILOR_TIPS.length;
+      setTailorTipAnim('fade-out');
+      setTimeout(() => {
+        setTailorTip(tipIndex);
+        setTailorTipAnim('fade-in');
+      }, 300);
+    }, 2500);
+
+    try {
+      const result = await tailorResume({
+        resumeId: selectedResume,
+        jobDescription,
+        tailoringLevel: 'rewrite',
+      });
+      setTailorResult(result);
+    } catch (err) {
+      alert(err.message || 'Tailoring failed. Please try again.');
+    } finally {
+      clearInterval(tipInterval);
+      setTailoring(false);
+    }
   };
 
   const finalizeAllSuggestions = (decisions, allSuggestions) => {
@@ -479,7 +508,13 @@ function ProfileScreen() {
       {/* Create Tab */}
       <div style={{ display: activeTab === 'create' ? 'block' : 'none' }}>
         <ResumeCreator
-          onComplete={() => {
+          onComplete={async (preview) => {
+            if (preview?.parsed_data) {
+              await createResume({
+                title: preview.title || 'My Resume',
+                parsedData: preview.parsed_data,
+              });
+            }
             setActiveTab('resumes');
           }}
         />
@@ -872,9 +907,16 @@ function ProfileScreen() {
                       onChange={(e) => setSelectedResume(e.target.value)}
                     >
                       {resumes.map((r) => (
-                        <option key={r._id} value={r._id}>{r.title}</option>
+                        <option key={r._id} value={r._id}>
+                          {r.title}{!r.parsedData ? ' (no data — use Create tab)' : ''}
+                        </option>
                       ))}
                     </select>
+                    {selectedResume && !resumes.find(r => r._id === selectedResume)?.parsedData && (
+                      <p style={{ color: '#EF4444', marginTop: '8px', fontSize: '14px' }}>
+                        This resume has no data. Go to the <button type="button" style={{ background: 'none', border: 'none', color: '#6366F1', cursor: 'pointer', padding: 0, fontSize: '14px', textDecoration: 'underline' }} onClick={() => setActiveTab('create')}>Create tab</button> to build a tailorable resume.
+                      </p>
+                    )}
                   </div>
 
                   <div className="card">
@@ -894,7 +936,11 @@ function ProfileScreen() {
                     />
                   </div>
 
-                  <button type="submit" className="btn btn-primary">
+                  <button
+                    type="submit"
+                    className="btn btn-primary"
+                    disabled={!selectedResume || !resumes.find(r => r._id === selectedResume)?.parsedData}
+                  >
                     Tailor Resume
                   </button>
                 </form>

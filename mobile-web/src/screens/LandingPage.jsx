@@ -43,6 +43,12 @@ const FocusIcon = () => (
   </svg>
 );
 
+const CheckIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#22c55e" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <polyline points="20 6 9 17 4 12" />
+  </svg>
+);
+
 const featureCards = [
   {
     title: 'Smart Tracker',
@@ -61,11 +67,18 @@ const featureCards = [
   },
 ];
 
+const workflowSteps = [
+  { num: '1', title: 'Add Job', desc: 'Save jobs from any board with one click' },
+  { num: '2', title: 'Tailor Resume', desc: 'Smart ATS keywords matching' },
+  { num: '3', title: 'Track Progress', desc: 'Kanban pipelines with drag-and-drop' },
+];
+
 const ease = [0.16, 1, 0.3, 1];
 
 function LandingPage() {
   const navigate = useNavigate();
   const [scrolled, setScrolled] = useState(false);
+  const [isYearly, setIsYearly] = useState(false);
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
   const featureRefs = useRef([]);
 
@@ -236,6 +249,43 @@ function LandingPage() {
           </motion.div>
         </section>
 
+        {/* Workflow Section */}
+        <section className="lp-workflow">
+          <div className="lp-workflow-grid">
+            <div className="lp-workflow-left">
+              <p className="lp-workflow-eyebrow">Built around your workflow</p>
+              <h2 className="lp-workflow-heading">
+                Everything connects.<br />Nothing slows you down.
+              </h2>
+              <ul className="lp-workflow-feats">
+                <li><div className="lp-workflow-feat-icon"><LayoutDashboardIcon /></div><span>Kanban pipelines with drag-and-drop</span></li>
+                <li><div className="lp-workflow-feat-icon"><BriefcaseIcon /></div><span>Tasks connected to jobs</span></li>
+                <li><div className="lp-workflow-feat-icon"><LayersIcon /></div><span>Smart ATS resume building</span></li>
+                <li><div className="lp-workflow-feat-icon"><CheckIcon /></div><span>Modern backend architecture</span></li>
+              </ul>
+            </div>
+            <div className="lp-workflow-steps">
+              <div className="lp-workflow-line" />
+              {workflowSteps.map((step, idx) => (
+                <motion.div
+                  key={idx}
+                  className="lp-workflow-step"
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: '-100px' }}
+                  transition={{ duration: 0.6, delay: idx * 0.15, ease: [0.16, 1, 0.3, 1] }}
+                >
+                  <div className="lp-workflow-step-num">{step.num}</div>
+                  <div className="lp-workflow-step-card">
+                    <h3>{step.title}</h3>
+                    <p>{step.desc}</p>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </section>
+
         {/* Feature Cards */}
         <section className="lp-features" id="features">
           <div className="lp-features-header">
@@ -257,6 +307,104 @@ function LandingPage() {
                 <p className="lp-feature-desc">{feat.description}</p>
               </div>
             ))}
+          </div>
+        </section>
+        {/* Pricing Section */}
+        <section className="lp-pricing" id="pricing">
+          <div className="lp-pricing-header">
+            <motion.h2
+              className="lp-pricing-title"
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+            >
+              Simple, transparent pricing.
+            </motion.h2>
+            <motion.p
+              className="lp-pricing-sub"
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: 0.1 }}
+            >
+              Start free, upgrade when you're ready.
+            </motion.p>
+            <motion.div
+              className="lp-pricing-toggle-wrap"
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: 0.2 }}
+            >
+              <div className="lp-pricing-toggle">
+                <button
+                  className={`lp-pricing-toggle-btn${!isYearly ? ' active' : ''}`}
+                  onClick={() => setIsYearly(false)}
+                >
+                  Monthly
+                </button>
+                <button
+                  className={`lp-pricing-toggle-btn lp-pricing-toggle-btn-yearly${isYearly ? ' active' : ''}`}
+                  onClick={() => setIsYearly(true)}
+                >
+                  Yearly <span className="lp-pricing-discount">-20%</span>
+                </button>
+                <div
+                  className="lp-pricing-toggle-pill"
+                  style={{ transform: isYearly ? 'translateX(100px)' : 'translateX(0)' }}
+                />
+              </div>
+            </motion.div>
+          </div>
+
+          <div className="lp-pricing-cards">
+            <motion.div
+              className="lp-pricing-card"
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.6 }}
+            >
+              <h3 className="lp-pricing-plan-name">Starter</h3>
+              <div className="lp-pricing-price">
+                <span className="lp-pricing-amount">$0</span>
+                <span className="lp-pricing-period">/forever</span>
+              </div>
+              <ul className="lp-pricing-features">
+                <li><CheckIcon /> Up to 50 tracked jobs</li>
+                <li><CheckIcon /> Basic resume tailoring</li>
+                <li><CheckIcon /> Standard templates</li>
+                <li><CheckIcon /> Email support</li>
+              </ul>
+              <button className="lp-pricing-btn-secondary" onClick={() => navigate('/register')}>
+                Get started
+              </button>
+            </motion.div>
+
+            <motion.div
+              className="lp-pricing-card lp-pricing-card-pro"
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.6, delay: 0.1 }}
+            >
+              <div className="lp-pricing-badge">Most popular</div>
+              <h3 className="lp-pricing-plan-name">Pro</h3>
+              <div className="lp-pricing-price">
+                <span className="lp-pricing-amount">${isYearly ? '23' : '29'}</span>
+                <span className="lp-pricing-period">/month</span>
+              </div>
+              <ul className="lp-pricing-features">
+                <li><CheckIcon /> <strong>Unlimited</strong> tracked jobs</li>
+                <li><CheckIcon /> Advanced AI resume tailoring</li>
+                <li><CheckIcon /> Cover letter generation</li>
+                <li><CheckIcon /> Priority support</li>
+                <li><CheckIcon /> Advanced analytics</li>
+              </ul>
+              <button className="lp-pricing-btn-primary" onClick={() => navigate('/register')}>
+                Get started
+              </button>
+            </motion.div>
           </div>
         </section>
       </main>

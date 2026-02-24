@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { mutation, query, action } from "./_generated/server";
 import { api } from "./_generated/api";
+import { chatCompletionJSON } from "./lib/openai";
 
 // ---- Queries ----
 
@@ -165,10 +166,51 @@ export const tailor = action({
     tailoringLevel: v.string(),
     saveVersion: v.optional(v.boolean()),
   },
-  returns: v.null(),
+  returns: v.any(),
   handler: async (ctx, args) => {
-    // TODO: Phase 5 - Call OpenAI to tailor resume
-    throw new Error("Not yet implemented - will be completed in Phase 5");
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Not authenticated");
+
+    const resume = await ctx.runQuery(api.resumes.get, { id: args.resumeId });
+    if (!resume) throw new Error("Resume not found");
+
+    if (!resume.parsedData) {
+      throw new Error(
+        "This resume has no parsed data. Please create a resume using the Create tab first."
+      );
+    }
+
+    const result = await chatCompletionJSON(
+      [
+        {
+          role: "system",
+          content: `You are an expert resume tailoring assistant. Given a resume and a job description, tailor the resume to match the job. Return ONLY valid JSON with this exact structure:
+{
+  "tailored_resume": {
+    "personal_info": { "name": "", "email": "", "phone": "", "location": "", "linkedin": "", "github": "" },
+    "experience": [{ "title": "", "company": "", "dates": "", "achievements": [] }],
+    "projects": [{ "name": "", "technologies": [], "dates": "", "achievements": [] }],
+    "skills": { "category_name": ["skill1", "skill2"] },
+    "education": [{ "degree": "", "institution": "", "dates": "", "gpa": "" }]
+  },
+  "insights": {
+    "match_score": 85,
+    "key_changes": ["change 1", "change 2"],
+    "ats_keywords_added": ["keyword1", "keyword2"],
+    "recommendations": [{ "type": "course", "item": "", "rationale": "", "time_investment": "", "action_step": "", "priority": 1 }]
+  }
+}
+Keep all personal_info, education, and dates unchanged. Only rewrite experience and project achievements to better match the job. Add relevant ATS keywords. Return only the JSON object, no markdown.`,
+        },
+        {
+          role: "user",
+          content: `Resume:\n${JSON.stringify(resume.parsedData, null, 2)}\n\nJob Description:\n${args.jobDescription}`,
+        },
+      ],
+      { model: "gpt-4o-mini", temperature: 0.5 }
+    );
+
+    return result;
   },
 });
 

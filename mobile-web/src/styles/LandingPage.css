@@ -473,6 +473,381 @@
   margin: 0;
 }
 
+/* ---- Workflow Section ---- */
+.lp-workflow {
+  padding: 128px 24px;
+  max-width: 1152px;
+  margin: 0 auto;
+  cursor: default;
+}
+.lp-workflow-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 64px;
+  align-items: start;
+}
+@media (max-width: 768px) {
+  .lp-workflow-grid {
+    grid-template-columns: 1fr;
+    gap: 48px;
+  }
+}
+.lp-workflow-left {
+  padding-top: 40px;
+  position: sticky;
+  top: 128px;
+}
+@media (max-width: 768px) {
+  .lp-workflow-left {
+    position: static;
+  }
+}
+.lp-workflow-eyebrow {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  font-weight: 500;
+  color: var(--lp-text-light);
+  margin: 0 0 24px;
+}
+.lp-workflow-heading {
+  font-size: clamp(32px, 4vw, 56px);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: #111;
+  margin: 0 0 48px;
+  max-width: 340px;
+}
+.lp-workflow-feats {
+  list-style: none;
+  padding: 0;
+  margin: 64px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  max-width: 340px;
+}
+@media (max-width: 768px) {
+  .lp-workflow-feats {
+    display: none;
+  }
+}
+.lp-workflow-feats li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--lp-text-light);
+  font-size: 14px;
+  font-weight: 300;
+}
+.lp-workflow-feat-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(0,0,0,0.03);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.lp-workflow-steps {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.lp-workflow-line {
+  position: absolute;
+  left: 27px;
+  top: 48px;
+  bottom: 48px;
+  width: 1px;
+  background: linear-gradient(to bottom, transparent, #E4E4E7, transparent);
+}
+@media (max-width: 640px) {
+  .lp-workflow-line {
+    display: none;
+  }
+}
+.lp-workflow-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+}
+.lp-workflow-step-num {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 1px solid #E4E4E7;
+  background: #fff;
+  color: var(--lp-text-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 500;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  position: relative;
+  z-index: 1;
+  transition: border-color 0.3s ease, color 0.3s ease;
+}
+.lp-workflow-step:hover .lp-workflow-step-num {
+  border-color: var(--lp-text);
+  color: var(--lp-text);
+}
+.lp-workflow-step-card {
+  flex: 1;
+  background: #fff;
+  border: 1px solid #E4E4E7;
+  border-radius: 20px;
+  padding: 28px 32px;
+  transition: box-shadow 0.3s ease, border-color 0.3s ease, transform 0.3s ease;
+}
+.lp-workflow-step:hover .lp-workflow-step-card {
+  box-shadow: 0 16px 40px rgba(0,0,0,0.06);
+  border-color: rgba(0,0,0,0.10);
+  transform: translateY(-4px);
+}
+.lp-workflow-step-card h3 {
+  font-size: 17px;
+  font-weight: 500;
+  color: #111;
+  margin: 0 0 6px;
+}
+.lp-workflow-step-card p {
+  font-size: 13px;
+  font-weight: 300;
+  color: var(--lp-text-light);
+  margin: 0;
+}
+
+/* ---- Pricing Section ---- */
+.lp-pricing {
+  padding: 128px 24px;
+  max-width: 1152px;
+  margin: 0 auto;
+  cursor: default;
+}
+.lp-pricing-header {
+  text-align: center;
+  margin-bottom: 64px;
+}
+.lp-pricing-title {
+  font-size: clamp(32px, 5vw, 48px);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: #111;
+  margin: 0 0 16px;
+}
+.lp-pricing-sub {
+  font-size: 17px;
+  font-weight: 300;
+  color: var(--lp-text-light);
+  margin: 0;
+}
+.lp-pricing-toggle-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 48px;
+}
+.lp-pricing-toggle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: #F4F4F5;
+  border: 1px solid #E4E4E7;
+  border-radius: 9999px;
+  padding: 6px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+.lp-pricing-toggle-pill {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 6px;
+  width: 112px;
+  background: #111;
+  border-radius: 9999px;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.20);
+}
+.lp-pricing-toggle-btn {
+  position: relative;
+  z-index: 1;
+  padding: 8px 24px;
+  border-radius: 9999px;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  width: 112px;
+  transition: color 0.3s ease;
+  color: var(--lp-text-light);
+}
+.lp-pricing-toggle-btn.active {
+  color: #fff;
+}
+.lp-pricing-toggle-btn-yearly {
+  width: 140px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.lp-pricing-discount {
+  color: #22c55e;
+  font-size: 12px;
+}
+.lp-pricing-toggle-btn-yearly.active .lp-pricing-discount {
+  color: rgba(255,255,255,0.70);
+}
+.lp-pricing-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+  max-width: 860px;
+  margin: 32px auto 0;
+}
+@media (max-width: 640px) {
+  .lp-pricing-cards {
+    grid-template-columns: 1fr;
+  }
+}
+.lp-pricing-card {
+  background: #FAFAFA;
+  border: 1px solid #E4E4E7;
+  border-radius: 28px;
+  padding: 40px;
+  display: flex;
+  flex-direction: column;
+  transition: box-shadow 0.3s ease, border-color 0.3s ease;
+}
+.lp-pricing-card:hover {
+  box-shadow: 0 20px 40px rgba(0,0,0,0.06);
+  border-color: rgba(0,0,0,0.06);
+}
+.lp-pricing-card-pro {
+  background: #fff;
+  border: 2px solid #111;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.06);
+  position: relative;
+  transform: translateY(-16px);
+}
+@media (max-width: 640px) {
+  .lp-pricing-card-pro {
+    transform: none;
+  }
+}
+.lp-pricing-card-pro:hover {
+  transform: translateY(-24px);
+}
+@media (max-width: 640px) {
+  .lp-pricing-card-pro:hover {
+    transform: none;
+  }
+}
+.lp-pricing-badge {
+  position: absolute;
+  top: -16px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #111;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 6px 16px;
+  border-radius: 9999px;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.20);
+}
+.lp-pricing-plan-name {
+  font-size: 20px;
+  font-weight: 500;
+  color: #111;
+  margin: 0 0 8px;
+}
+.lp-pricing-price {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  margin-bottom: 32px;
+}
+.lp-pricing-amount {
+  font-size: 48px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  color: #111;
+  line-height: 1;
+}
+.lp-pricing-period {
+  font-size: 14px;
+  font-weight: 300;
+  color: var(--lp-text-light);
+  margin-bottom: 4px;
+}
+.lp-pricing-features {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 40px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.lp-pricing-features li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 300;
+  color: #111;
+}
+.lp-pricing-btn-secondary {
+  width: 100%;
+  background: #F4F4F5;
+  color: #111;
+  border: 1px solid #E4E4E7;
+  border-radius: 16px;
+  padding: 16px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+.lp-pricing-btn-secondary:hover {
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+.lp-pricing-btn-secondary:active {
+  transform: scale(0.98);
+}
+.lp-pricing-btn-primary {
+  width: 100%;
+  background: #111;
+  color: #fff;
+  border: none;
+  border-radius: 16px;
+  padding: 16px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+.lp-pricing-btn-primary:hover {
+  background: #000;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.20);
+}
+.lp-pricing-btn-primary:active {
+  transform: scale(0.98);
+}
+
 /* ---- Footer ---- */
 .lp-footer {
   border-top: 1px solid rgba(0,0,0,0.05);

@@ -1,6 +1,7 @@
 # Environment variables (contains API keys and secrets)
-.env
-backend/.env
+**/.env
+**/.env.*
+!**/.env.example
 
 # Python
 __pycache__/
