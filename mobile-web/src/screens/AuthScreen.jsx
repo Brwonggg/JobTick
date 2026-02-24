@@ -1,42 +1,30 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { SignIn, SignUp, useAuth } from '@clerk/clerk-react';
-
-// Clerk appearance - matches the existing dark button + clean input style
-const clerkAppearance = {
-  elements: {
-    rootBox: { width: '100%' },
-    card: { boxShadow: 'none', padding: 0, background: 'transparent' },
-    headerTitle: { display: 'none' },
-    headerSubtitle: { display: 'none' },
-    logoBox: { display: 'none' },
-    formFieldInput: {
-      borderRadius: '10px',
-      border: '1.5px solid #E2E8F0',
-      padding: '10px 14px',
-      fontSize: '14px',
-      background: '#F8FAFC',
-    },
-    formButtonPrimary: {
-      background: '#000',
-      borderRadius: '12px',
-      padding: '14px',
-      fontSize: '14px',
-      fontWeight: '600',
-    },
-    footerAction: { display: 'none' },
-    identityPreviewText: { fontSize: '14px' },
-    dividerRow: { margin: '16px 0' },
-  },
-};
+import { useAuth, useSignIn, useSignUp } from '@clerk/clerk-react';
 
 function AuthScreen() {
   const navigate = useNavigate();
   const location = useLocation();
   const { isSignedIn } = useAuth();
+  const { signIn, setActive: setSignInActive, isLoaded: signInLoaded } = useSignIn();
+  const { signUp, setActive: setSignUpActive, isLoaded: signUpLoaded } = useSignUp();
+
   const [activeTab, setActiveTab] = useState(
     location.pathname === '/register' ? 'register' : 'login'
   );
+
+  // Login form state
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [loginError, setLoginError] = useState('');
+  const [loginLoading, setLoginLoading] = useState(false);
+
+  // Register form state
+  const [registerName, setRegisterName] = useState('');
+  const [registerEmail, setRegisterEmail] = useState('');
+  const [registerPassword, setRegisterPassword] = useState('');
+  const [registerError, setRegisterError] = useState('');
+  const [registerLoading, setRegisterLoading] = useState(false);
 
   useEffect(() => {
     setActiveTab(location.pathname === '/register' ? 'register' : 'login');
@@ -52,10 +40,56 @@ function AuthScreen() {
     navigate(tab === 'register' ? '/register' : '/login', { replace: true });
   };
 
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    if (!signInLoaded) return;
+    setLoginLoading(true);
+    setLoginError('');
+    try {
+      const result = await signIn.create({ identifier: loginEmail, password: loginPassword });
+      if (result.status === 'complete') {
+        await setSignInActive({ session: result.createdSessionId });
+        navigate('/home', { replace: true });
+      }
+    } catch (err) {
+      setLoginError(err.errors?.[0]?.message || 'Sign in failed. Please try again.');
+    } finally {
+      setLoginLoading(false);
+    }
+  };
+
+  const handleRegister = async (e) => {
+    e.preventDefault();
+    if (!signUpLoaded) return;
+    setRegisterLoading(true);
+    setRegisterError('');
+    try {
+      const nameParts = registerName.trim().split(' ');
+      const firstName = nameParts[0] || '';
+      const lastName = nameParts.slice(1).join(' ') || '';
+      const result = await signUp.create({
+        firstName,
+        lastName,
+        emailAddress: registerEmail,
+        password: registerPassword,
+      });
+      if (result.status === 'complete') {
+        await setSignUpActive({ session: result.createdSessionId });
+        navigate('/home', { replace: true });
+      } else {
+        setRegisterError('Please check your email to verify your account.');
+      }
+    } catch (err) {
+      setRegisterError(err.errors?.[0]?.message || 'Sign up failed. Please try again.');
+    } finally {
+      setRegisterLoading(false);
+    }
+  };
+
   return (
     <div className="auth-split">
       <div className="auth-card">
-        {/* Left panel - branding (unchanged) */}
+        {/* Left panel */}
         <div className="auth-left-panel">
           <button className="auth-back-btn" onClick={() => navigate('/')}>
             ← Back
@@ -77,7 +111,7 @@ function AuthScreen() {
           </ul>
         </div>
 
-        {/* Right panel - Clerk auth */}
+        {/* Right panel */}
         <div className="auth-right-panel">
           <div className="auth-header-mini">
             <div className="auth-logo-icon">JT</div>
@@ -88,7 +122,6 @@ function AuthScreen() {
           </div>
 
           <div className="auth-form-container">
-            {/* Tab toggle */}
             <div className="auth-tabs-pill">
               <button
                 className={`auth-tab-pill ${activeTab === 'register' ? 'active' : ''}`}
@@ -105,17 +138,74 @@ function AuthScreen() {
             </div>
 
             {activeTab === 'login' ? (
-              <SignIn
-                routing="hash"
-                forceRedirectUrl="/home"
-                appearance={clerkAppearance}
-              />
+              <form onSubmit={handleLogin}>
+                <div className="auth-form-field">
+                  <label className="auth-form-label">Email</label>
+                  <input
+                    className="auth-form-input"
+                    type="email"
+                    placeholder="you@example.com"
+                    value={loginEmail}
+                    onChange={e => setLoginEmail(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="auth-form-field">
+                  <label className="auth-form-label">Password</label>
+                  <input
+                    className="auth-form-input"
+                    type="password"
+                    placeholder="••••••••"
+                    value={loginPassword}
+                    onChange={e => setLoginPassword(e.target.value)}
+                    required
+                  />
+                </div>
+                {loginError && <p className="auth-error-msg">{loginError}</p>}
+                <button className="auth-submit-btn" type="submit" disabled={loginLoading}>
+                  {loginLoading ? 'Signing in...' : 'Sign in'}
+                </button>
+              </form>
             ) : (
-              <SignUp
-                routing="hash"
-                forceRedirectUrl="/home"
-                appearance={clerkAppearance}
-              />
+              <form onSubmit={handleRegister}>
+                <div className="auth-form-field">
+                  <label className="auth-form-label">Full name</label>
+                  <input
+                    className="auth-form-input"
+                    type="text"
+                    placeholder="Nia Patel"
+                    value={registerName}
+                    onChange={e => setRegisterName(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="auth-form-field">
+                  <label className="auth-form-label">Email</label>
+                  <input
+                    className="auth-form-input"
+                    type="email"
+                    placeholder="you@example.com"
+                    value={registerEmail}
+                    onChange={e => setRegisterEmail(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="auth-form-field">
+                  <label className="auth-form-label">Password</label>
+                  <input
+                    className="auth-form-input"
+                    type="password"
+                    placeholder="••••••••"
+                    value={registerPassword}
+                    onChange={e => setRegisterPassword(e.target.value)}
+                    required
+                  />
+                </div>
+                {registerError && <p className="auth-error-msg">{registerError}</p>}
+                <button className="auth-submit-btn" type="submit" disabled={registerLoading}>
+                  {registerLoading ? 'Creating account...' : 'Create account'}
+                </button>
+              </form>
             )}
 
             <div className="auth-footer-text">

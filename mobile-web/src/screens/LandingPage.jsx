@@ -20,57 +20,61 @@ const ArrowRightIcon = () => (
 
 const LayoutDashboardIcon = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-    <rect x="3" y="3" width="7" height="9"/>
-    <rect x="14" y="3" width="7" height="5"/>
-    <rect x="14" y="12" width="7" height="9"/>
-    <rect x="3" y="16" width="7" height="5"/>
+    <path d="M12 3l9 4.5v9L12 21l-9-4.5v-9L12 3z"/>
+    <path d="M12 3v18M3 7.5l9 4.5 9-4.5"/>
   </svg>
 );
 
 const LayersIcon = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-    <polygon points="12 2 2 7 12 12 22 7 12 2"/>
-    <polyline points="2 17 12 22 22 17"/>
-    <polyline points="2 12 12 17 22 12"/>
+    <circle cx="12" cy="12" r="9"/>
+    <circle cx="12" cy="12" r="5"/>
+    <circle cx="12" cy="12" r="1" fill="currentColor"/>
+    <line x1="12" y1="3" x2="12" y2="7"/>
   </svg>
 );
 
 const FocusIcon = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-    <circle cx="12" cy="12" r="3"/>
-    <path d="M3 12h1M20 12h1M12 3v1M12 20v1"/>
-    <path d="M5.6 5.6l.7.7M17.7 17.7l.7.7M17.7 6.3l-.7.7M6.3 17.7l-.7.7"/>
+    <rect x="3" y="6" width="4" height="14" rx="1"/>
+    <rect x="10" y="10" width="4" height="10" rx="1"/>
+    <rect x="17" y="4" width="4" height="16" rx="1"/>
+    <line x1="3" y1="3" x2="21" y2="3"/>
   </svg>
 );
 
 const CheckIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#22c55e" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <polyline points="20 6 9 17 4 12" />
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="5" y="2" width="14" height="20" rx="2"/>
+    <path d="M9 2v2h6V2"/>
+    <line x1="9" y1="9" x2="15" y2="9"/>
+    <line x1="9" y1="13" x2="15" y2="13"/>
+    <line x1="9" y1="17" x2="12" y2="17"/>
   </svg>
 );
 
 const featureCards = [
   {
-    title: 'Smart Tracker',
-    description: 'Visualize every application with status lanes and clear actions.',
+    title: 'AI-powered Resume Tailoring',
+    description: 'Match your experience to any job description - from quick keyword matching to bypass ATS and ensure readability to full resume rewrites with portfolio recommendations',
     Icon: LayoutDashboardIcon,
   },
   {
-    title: 'Tailor Effortlessly',
-    description: 'Customize templates for each company – fast. No friction.',
+    title: 'Instant ATS Scoring',
+    description: 'Get real-time ATS compatibility and readability scores. See a side-by-side comparison between original and tailored resume',
     Icon: LayersIcon,
   },
   {
-    title: 'Stay Focused',
-    description: 'Smooth transitions, no clutter. Your serene productivity zone.',
+    title: "Track every application's progress",
+    description: 'See your full application funnel in real-time. Track submissions, interviews, callbacks and offers - all in one dashboard',
     Icon: FocusIcon,
   },
 ];
 
 const workflowSteps = [
-  { num: '1', title: 'Add Job', desc: 'Save jobs from any board with one click' },
-  { num: '2', title: 'Tailor Resume', desc: 'Smart ATS keywords matching' },
-  { num: '3', title: 'Track Progress', desc: 'Kanban pipelines with drag-and-drop' },
+  { num: '1', title: 'Upload Your Resume', desc: 'Upload your existing resume or create one with our form builder' },
+  { num: '2', title: 'Paste Job Description', desc: "Paste your job listing here and we'll analyse every requirement and keyword" },
+  { num: '3', title: 'Get Tailored Resume', desc: 'Receive a perfectly optimised resume in seconds - reviewed, scored and ready to submit' },
 ];
 
 const ease = [0.16, 1, 0.3, 1];
@@ -253,15 +257,15 @@ function LandingPage() {
         <section className="lp-workflow">
           <div className="lp-workflow-grid">
             <div className="lp-workflow-left">
-              <p className="lp-workflow-eyebrow">Built around your workflow</p>
+              <p className="lp-workflow-eyebrow">Built to facilitate you</p>
               <h2 className="lp-workflow-heading">
                 Everything connects.<br />Nothing slows you down.
               </h2>
               <ul className="lp-workflow-feats">
-                <li><div className="lp-workflow-feat-icon"><LayoutDashboardIcon /></div><span>Kanban pipelines with drag-and-drop</span></li>
-                <li><div className="lp-workflow-feat-icon"><BriefcaseIcon /></div><span>Tasks connected to jobs</span></li>
+                <li><div className="lp-workflow-feat-icon"><LayoutDashboardIcon /></div><span>Never miss an opportunity again</span></li>
+                <li><div className="lp-workflow-feat-icon"><BriefcaseIcon /></div><span>Job insights to find your match</span></li>
                 <li><div className="lp-workflow-feat-icon"><LayersIcon /></div><span>Smart ATS resume building</span></li>
-                <li><div className="lp-workflow-feat-icon"><CheckIcon /></div><span>Modern backend architecture</span></li>
+                <li><div className="lp-workflow-feat-icon"><CheckIcon /></div><span>Your entire pipeline here in one place</span></li>
               </ul>
             </div>
             <div className="lp-workflow-steps">
@@ -289,8 +293,8 @@ function LandingPage() {
         {/* Feature Cards */}
         <section className="lp-features" id="features">
           <div className="lp-features-header">
-            <h2 className="lp-features-title">Crafted for flow</h2>
-            <p className="lp-features-sub">Everything you need, nothing you don't. A quiet workspace.</p>
+            <h2 className="lp-features-title">Crafted for precision</h2>
+            <p className="lp-features-sub">Everything you need, nothing you don't. Your unfair advantage.</p>
           </div>
           <div className="lp-features-grid">
             {featureCards.map((feat, i) => (

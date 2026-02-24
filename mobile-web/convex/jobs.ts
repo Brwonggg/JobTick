@@ -1,5 +1,6 @@
 import { v } from "convex/values";
-import { mutation, query, action } from "./_generated/server";
+import { mutation, query, action, internalMutation } from "./_generated/server";
+import { internal } from "./_generated/api";
 
 // ---- Queries ----
 
@@ -162,7 +163,7 @@ export const unbookmark = mutation({
 });
 
 // Internal helper used by actions to upsert a job
-export const upsertJob = mutation({
+export const upsertJob = internalMutation({
   args: {
     externalId: v.string(),
     source: v.string(),
@@ -176,6 +177,7 @@ export const upsertJob = mutation({
     postedAt: v.number(),
     expiresAt: v.optional(v.number()),
     isActive: v.boolean(),
+    companyWebsite: v.optional(v.string()),
     skills: v.optional(v.array(v.string())),
     applyUrl: v.optional(v.string()),
     sourceUrl: v.optional(v.string()),
@@ -222,18 +224,150 @@ export const markExpiredJobs = mutation({
   },
 });
 
-// ---- Actions (AI-powered, implemented in Phase 5) ----
+// ---- Queries (by IDs) ----
 
-export const syncFromAdzuna = action({
-  args: {
-    queries: v.optional(v.array(v.string())),
-    location: v.optional(v.string()),
-    country: v.optional(v.string()),
-  },
-  returns: v.null(),
+export const getByIds = query({
+  args: { ids: v.array(v.id("jobs")) },
+  returns: v.array(v.any()),
   handler: async (ctx, args) => {
-    // TODO: Phase 5 - Call Adzuna API, upsert jobs
-    throw new Error("Not yet implemented - will be completed in Phase 5");
+    const jobs = await Promise.all(args.ids.map((id) => ctx.db.get(id)));
+    return jobs.filter(Boolean);
+  },
+});
+
+// ---- Actions ----
+
+export const searchTheirStack = action({
+  args: {
+    query: v.string(),
+    location: v.optional(v.string()),
+    page: v.optional(v.number()),
+  },
+  returns: v.array(v.string()),
+  handler: async (ctx, args) => {
+    const apiKey = process.env.THEIRSTACK_API_KEY;
+
+    // --- MOCK MODE: no API key set, return sample data for UI testing ---
+    if (!apiKey) {
+      const mockJobs = [
+        { externalId: "mock-1", title: "Software Engineer (Mock)", company: "Acme Corp", location: "San Francisco, CA (Remote)", description: "Build and maintain web applications using React and Node.js. Work with a small agile team to ship features fast.", salaryRange: "USD 80K - 120K", jobType: "Full-time", skills: ["react", "node.js", "typescript"] },
+        { externalId: "mock-2", title: "Product Design Intern (Mock)", company: "Figma", location: "New York, NY", description: "Work alongside senior designers to craft user experiences for our core product. Portfolio and Figma skills required.", salaryRange: "USD 25K - 35K", jobType: "Internship", skills: ["figma", "ui design", "prototyping"] },
+        { externalId: "mock-3", title: "Data Analyst (Mock)", company: "Stripe", location: "Remote", description: "Analyse payment data, build dashboards, and surface insights to drive business decisions. SQL and Python required.", salaryRange: "USD 70K - 100K", jobType: "Full-time", skills: ["sql", "python", "tableau"] },
+        { externalId: "mock-4", title: "Marketing Coordinator (Mock)", company: "HubSpot", location: "Austin, TX", description: "Support campaign planning, social media scheduling, and performance reporting for the North America growth team.", jobType: "Part-time", skills: ["marketing", "copywriting", "analytics"] },
+        { externalId: "mock-5", title: "Backend Engineer (Mock)", company: "Vercel", location: "Remote", description: "Scale our infrastructure and improve developer experience. Go and Kubernetes experience preferred.", salaryRange: "USD 100K - 150K", jobType: "Full-time", skills: ["go", "kubernetes", "aws"] },
+      ].filter(j =>
+        !args.query ||
+        j.title.toLowerCase().includes(args.query.toLowerCase()) ||
+        j.company.toLowerCase().includes(args.query.toLowerCase()) ||
+        j.skills.some(s => s.includes(args.query.toLowerCase()))
+      );
+
+      const ids: string[] = [];
+      for (const job of mockJobs) {
+        const id = await ctx.runMutation(internal.jobs.upsertJob, {
+          externalId: job.externalId,
+          source: "theirstack",
+          title: job.title,
+          company: job.company,
+          location: job.location,
+          description: job.description,
+          salaryRange: job.salaryRange,
+          jobType: job.jobType,
+          skills: job.skills,
+          postedAt: Date.now(),
+          isActive: true,
+        });
+        ids.push(id);
+      }
+      return ids;
+    }
+    // --- END MOCK MODE ---
+
+    // Build request body
+    const body: Record<string, unknown> = {
+      page: args.page ?? 0,
+      limit: 25,
+      order_by: [{ desc: true, field: "date_posted" }],
+      posted_at_max_age_days: 30,
+    };
+
+    if (args.query) {
+      body.job_title_or = [args.query];
+    }
+    if (args.location) {
+      body.job_location_pattern_or = [args.location];
+    }
+
+    const response = await fetch("https://api.theirstack.com/v1/jobs/search", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify(body),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`TheirStack API error (${response.status}): ${errorText}`);
+    }
+
+    const result = await response.json();
+    const jobs = result.data ?? [];
+
+    // Upsert each job into Convex and collect IDs
+    const ids: string[] = [];
+    for (const job of jobs) {
+      // Build salary range string
+      let salaryRange: string | undefined;
+      if (job.min_annual_salary && job.max_annual_salary) {
+        const currency = job.salary_currency || "USD";
+        const min = Math.round(job.min_annual_salary / 1000);
+        const max = Math.round(job.max_annual_salary / 1000);
+        salaryRange = `${currency} ${min}K - ${max}K`;
+      } else if (job.salary_string) {
+        salaryRange = job.salary_string;
+      }
+
+      // Map employment status to our jobType
+      let jobType = "Full-time";
+      const statuses = job.employment_statuses ?? [];
+      if (statuses.includes("part_time")) jobType = "Part-time";
+      else if (statuses.includes("contract")) jobType = "Contract";
+      else if (statuses.includes("internship")) jobType = "Internship";
+
+      // Build location string
+      let location = job.location || job.short_location || "";
+      if (job.remote) {
+        location = location ? `${location} (Remote)` : "Remote";
+      }
+
+      // Extract skills from technology_slugs
+      const skills = job.technology_slugs?.length
+        ? job.technology_slugs.map((s: string) => s.replace(/-/g, " "))
+        : undefined;
+
+      const id = await ctx.runMutation(internal.jobs.upsertJob, {
+        externalId: String(job.id),
+        source: "theirstack",
+        title: job.job_title || job.title || "Untitled",
+        company: job.company || "Unknown Company",
+        location,
+        description: job.description || job.job_description || "",
+        salaryRange,
+        jobType,
+        postedAt: job.date_posted ? new Date(job.date_posted).getTime() : Date.now(),
+        isActive: true,
+        companyWebsite: job.company_object?.domain || job.company_domain,
+        skills,
+        applyUrl: job.final_url || job.url,
+        sourceUrl: job.url,
+      });
+
+      ids.push(id);
+    }
+
+    return ids;
   },
 });
 

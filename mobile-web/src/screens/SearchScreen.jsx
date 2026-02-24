@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery, useMutation } from 'convex/react';
+import { useQuery, useMutation, useAction } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import JobDetailModal from '../components/JobDetailModal';
 
@@ -48,16 +48,49 @@ function SearchScreen() {
     remote: false, duration: [], applicants: [],
   });
   const [selectedJob, setSelectedJob] = useState(null);
+  const [searchResultIds, setSearchResultIds] = useState(null);
+  const [isSearching, setIsSearching] = useState(false);
+  const [searchError, setSearchError] = useState(null);
 
   // Convex reactive queries
-  const jobs = useQuery(api.jobs.list, { limit: 50 }) ?? [];
+  const defaultJobs = useQuery(api.jobs.list, { limit: 50 }) ?? [];
+  const searchResults = useQuery(
+    api.jobs.getByIds,
+    searchResultIds ? { ids: searchResultIds } : "skip"
+  ) ?? [];
   const bookmarkedJobs = useQuery(api.jobs.getBookmarked) ?? [];
   const applications = useQuery(api.applications.list) ?? [];
 
   const bookmarkJob = useMutation(api.jobs.bookmark);
   const unbookmarkJob = useMutation(api.jobs.unbookmark);
+  const searchTheirStack = useAction(api.jobs.searchTheirStack);
 
+  // Show search results if we have them, otherwise show default jobs
+  const jobs = searchResultIds ? searchResults : defaultJobs;
   const loading = jobs === undefined;
+
+  const handleSearch = async () => {
+    if (!searchQuery.trim()) {
+      setSearchResultIds(null);
+      setSearchError(null);
+      return;
+    }
+    setIsSearching(true);
+    setSearchError(null);
+    try {
+      const ids = await searchTheirStack({
+        query: searchQuery.trim(),
+        location: filters.location || undefined,
+      });
+      setSearchResultIds(ids);
+    } catch (err) {
+      console.error('Search failed:', err);
+      setSearchError(err.message || 'Search failed. Please try again.');
+      setSearchResultIds(null);
+    } finally {
+      setIsSearching(false);
+    }
+  };
 
   const bookmarkedIds = new Set(bookmarkedJobs.map(j => j._id));
   const appliedJobIds = new Set(applications.filter(a => a.status !== 'saved').map(a => a.jobId));
@@ -108,7 +141,7 @@ function SearchScreen() {
       filters.jobType.some(f => type === f || type.toLowerCase().replace('-', '') === f.toLowerCase().replace('-', ''));
 
     const matchesLocation = !filters.location || loc.toLowerCase().includes(filters.location.toLowerCase());
-    const matchesRemote = !filters.remote || loc.toLowerCase() === 'remote';
+    const matchesRemote = !filters.remote || loc.toLowerCase().includes('remote');
 
     const matchesApplicants = filters.applicants.length === 0 || !job.applicants ||
       filters.applicants.some(comp =>
@@ -128,7 +161,7 @@ function SearchScreen() {
     filters.applicants.length + filters.duration.length +
     (filters.location ? 1 : 0) + (filters.remote ? 1 : 0);
 
-  if (loading) {
+  if (loading && !isSearching) {
     return (
       <div className="screen">
         <div className="loading"><div className="spinner"></div><p>Loading jobs...</p></div>
@@ -148,9 +181,24 @@ function SearchScreen() {
             placeholder="Job title, company, or keywords..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') handleSearch(); }}
           />
-          {searchQuery && <button className="search-clear" onClick={() => setSearchQuery('')}>x</button>}
+          {searchQuery && <button className="search-clear" onClick={() => { setSearchQuery(''); setSearchResultIds(null); setSearchError(null); }}>x</button>}
         </div>
+        <button
+          className="search-submit-btn"
+          onClick={handleSearch}
+          disabled={isSearching || !searchQuery.trim()}
+          style={{
+            padding: '8px 16px', borderRadius: '8px', border: 'none',
+            background: '#3B82F6', color: '#fff', fontWeight: 600,
+            cursor: isSearching || !searchQuery.trim() ? 'not-allowed' : 'pointer',
+            opacity: isSearching || !searchQuery.trim() ? 0.5 : 1,
+            minWidth: '70px',
+          }}
+        >
+          {isSearching ? '...' : 'Search'}
+        </button>
         <button
           className={`filter-toggle ${activeFilterCount > 0 ? 'has-filters' : ''}`}
           onClick={() => setShowFilters(!showFilters)}
@@ -158,6 +206,12 @@ function SearchScreen() {
           Filters {activeFilterCount > 0 && `(${activeFilterCount})`}
         </button>
       </div>
+
+      {searchError && (
+        <div style={{ padding: '8px 16px', color: '#EF4444', fontSize: '14px' }}>
+          {searchError}
+        </div>
+      )}
 
       {/* Filters Panel */}
       {showFilters && (
@@ -216,7 +270,11 @@ function SearchScreen() {
       )}
 
       <div className="results-count">
-        <span>{filteredJobs.length} {filteredJobs.length === 1 ? 'job' : 'jobs'} found</span>
+        {isSearching ? (
+          <span>Searching jobs...</span>
+        ) : (
+          <span>{filteredJobs.length} {filteredJobs.length === 1 ? 'job' : 'jobs'} found{searchResultIds ? ' (live search)' : ''}</span>
+        )}
       </div>
 
       <div className="job-list">

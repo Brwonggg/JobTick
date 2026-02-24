@@ -420,6 +420,7 @@
   color: var(--lp-text-light);
   font-size: 15px;
   margin: 0;
+  text-align: center;
 }
 .lp-features-grid {
   display: grid;
@@ -468,7 +469,7 @@
 .lp-feature-desc {
   font-size: 13px;
   font-weight: 300;
-  color: var(--lp-text-light);
+  color: #6B7280;
   line-height: 1.6;
   margin: 0;
 }
@@ -507,7 +508,7 @@
   text-transform: uppercase;
   letter-spacing: 0.2em;
   font-weight: 500;
-  color: var(--lp-text-light);
+  color: #111;
   margin: 0 0 24px;
 }
 .lp-workflow-heading {
@@ -537,7 +538,7 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  color: var(--lp-text-light);
+  color: #111;
   font-size: 14px;
   font-weight: 300;
 }
@@ -556,6 +557,7 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
+  padding-top: 80px;
 }
 .lp-workflow-line {
   position: absolute;
@@ -619,7 +621,7 @@
 .lp-workflow-step-card p {
   font-size: 13px;
   font-weight: 300;
-  color: var(--lp-text-light);
+  color: #111;
   margin: 0;
 }
 
