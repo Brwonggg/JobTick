@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback } from 'react';
-import { resumeAPI } from '../services/api';
 
 const STEPS = [
   {
@@ -256,40 +255,10 @@ ${proj.description}`
 Frameworks: ${formData.skills.frameworks}
 Tools: ${formData.skills.tools}${formData.skills.databases ? `\nDatabases: ${formData.skills.databases}` : ''}${formData.skills.certifications ? `\nCertifications: ${formData.skills.certifications}` : ''}`;
 
-      const result = await resumeAPI.createFromForm(
-        educationText,
-        experienceText,
-        projectsText,
-        skillsText,
-        title,
-        personalText
-      );
-
-      // Debug: Log the personal_info returned by AI
-      console.log('=== RESUME GENERATION DEBUG ===');
-      console.log('Personal info sent:', personalText);
-      console.log('Personal info received:', result.parsed_data?.personal_info);
-      console.log('Full response:', result.parsed_data);
-
-      setPreview(result);
-      setStep(STEPS.length); // go to preview
+      // AI resume generation — coming in Phase 5
+      throw new Error('AI resume generation is coming soon. Please upload an existing resume in the Resumes tab.');
     } catch (err) {
-      const detail = err.response?.data?.detail || '';
-      let userMessage = 'Failed to generate resume. Please try again.';
-
-      if (detail.includes('API key') || detail.includes('OpenAI')) {
-        userMessage = 'Resume generation is temporarily unavailable. Please try again later.';
-      } else if (detail.includes('JSON') || detail.includes('parse')) {
-        userMessage = 'Something went wrong processing your resume. Please try again.';
-      } else if (err.response?.status === 400) {
-        userMessage = detail || 'Please check your input and try again.';
-      } else if (err.response?.status === 401) {
-        userMessage = 'Please log in to create a resume.';
-      } else if (!navigator.onLine) {
-        userMessage = 'No internet connection. Please check your network and try again.';
-      }
-
-      setError(userMessage);
+      setError(err.message || 'Failed to generate resume. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -398,22 +367,8 @@ Tools: ${formData.skills.tools}${formData.skills.databases ? `\nDatabases: ${for
     }
   };
 
-  const handleExportPdf = async () => {
-    if (!preview?.id) return;
-    try {
-      const blob = await resumeAPI.export(preview.id, 'pdf');
-      const url = window.URL.createObjectURL(new Blob([blob]));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `${title || 'resume'}.pdf`);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(url);
-    } catch (err) {
-      console.error('Export failed:', err);
-      setError('Failed to export PDF. Please try again.');
-    }
+  const handleExportPdf = () => {
+    setError('PDF export is coming soon.');
   };
 
   const renderField = (field, stepKey) => {

@@ -1,6 +1,7 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { applicationAPI, jobAPI } from '../services/api';
+import { useQuery, useMutation } from 'convex/react';
+import { api } from '../../convex/_generated/api';
 
 const STATUS_OPTIONS = [
   { value: 'not_started', label: 'Not Started', color: '#E2E2E2', textColor: '#555' },
@@ -12,27 +13,16 @@ const STATUS_OPTIONS = [
   { value: 'no_reply', label: 'No Reply', color: '#F0F0F0', textColor: '#777' },
 ];
 
-function TrackerRow({ job, index, onStatusChange, onNoteSave, onDeleteRequest }) {
+function TrackerRow({ app, job, index, onStatusChange, onNoteSave, onDeleteRequest }) {
   const navigate = useNavigate();
   const [showDropdown, setShowDropdown] = useState(false);
-  const [notes, setNotes] = useState(job.appNotes || '');
+  const [notes, setNotes] = useState(app.notes || '');
   const [editingNotes, setEditingNotes] = useState(false);
   const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
   const badgeRef = useRef(null);
-
   const dropdownRef = useRef(null);
-  const currentStatus = STATUS_OPTIONS.find(s => s.value === job.appStatus) || STATUS_OPTIONS[0];
 
-  useEffect(() => {
-    if (!showDropdown) return;
-    const handleClickOutside = (e) => {
-      if (badgeRef.current && badgeRef.current.contains(e.target)) return;
-      if (dropdownRef.current && dropdownRef.current.contains(e.target)) return;
-      setShowDropdown(false);
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [showDropdown]);
+  const currentStatus = STATUS_OPTIONS.find(s => s.value === app.status) || STATUS_OPTIONS[0];
 
   const handleBadgeClick = () => {
     if (!showDropdown && badgeRef.current) {
@@ -44,8 +34,8 @@ function TrackerRow({ job, index, onStatusChange, onNoteSave, onDeleteRequest })
 
   const handleNoteBlur = () => {
     setEditingNotes(false);
-    if (notes !== (job.appNotes || '')) {
-      onNoteSave(job.appId, notes);
+    if (notes !== (app.notes || '')) {
+      onNoteSave(app._id, notes);
     }
   };
 
@@ -53,15 +43,12 @@ function TrackerRow({ job, index, onStatusChange, onNoteSave, onDeleteRequest })
     <tr>
       <td style={{ color: '#aaa', fontSize: '12px', textAlign: 'center', width: '36px' }}>{index}</td>
       <td className="tracker-cell-company">
-        <span
-          style={{ cursor: 'pointer' }}
-          onClick={() => navigate(`/apply/${job.id}`, { state: { job } })}
-        >
-          {job.company}
+        <span style={{ cursor: 'pointer' }} onClick={() => navigate(`/apply/${app.jobId}`, { state: { job } })}>
+          {job?.company || '-'}
         </span>
       </td>
-      <td>{job.title}</td>
-      <td>{job.salary || job.salary_range || '-'}</td>
+      <td>{job?.title || '-'}</td>
+      <td>{job?.salaryRange || '-'}</td>
       <td className="tracker-cell-status">
         <div className="status-badge-wrapper">
           <span
@@ -83,10 +70,7 @@ function TrackerRow({ job, index, onStatusChange, onNoteSave, onDeleteRequest })
                   key={opt.value}
                   className="status-dropdown-item"
                   style={{ background: opt.color, color: opt.textColor }}
-                  onClick={() => {
-                    onStatusChange(job.appId, opt.value);
-                    setShowDropdown(false);
-                  }}
+                  onClick={() => { onStatusChange(app._id, opt.value); setShowDropdown(false); }}
                 >
                   {opt.label}
                 </div>
@@ -95,8 +79,8 @@ function TrackerRow({ job, index, onStatusChange, onNoteSave, onDeleteRequest })
           )}
         </div>
       </td>
-      <td>{job.location || '-'}</td>
-      <td>{job.appStatus !== 'not_started' ? new Date(job.statusChangedAt || job.appliedAt).toLocaleDateString() : '-'}</td>
+      <td>{job?.location || '-'}</td>
+      <td>{app.appliedAt ? new Date(app.appliedAt).toLocaleDateString() : '-'}</td>
       <td className="tracker-cell-notes">
         {editingNotes ? (
           <input
@@ -116,7 +100,7 @@ function TrackerRow({ job, index, onStatusChange, onNoteSave, onDeleteRequest })
       <td className="tracker-cell-actions">
         <button
           className="delete-row-btn"
-          onClick={() => onDeleteRequest(job.appId, job.title, job.company)}
+          onClick={() => onDeleteRequest(app._id, job?.title || '', job?.company || '')}
           title="Delete"
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -130,60 +114,39 @@ function TrackerRow({ job, index, onStatusChange, onNoteSave, onDeleteRequest })
 }
 
 function AnalyticsScreen() {
-  const navigate = useNavigate();
-  const [loading, setLoading] = useState(true);
-  const [appliedJobs, setAppliedJobs] = useState([]);
   const [deleteConfirm, setDeleteConfirm] = useState({ show: false, appId: null, jobTitle: '', company: '' });
   const [showConversionPopover, setShowConversionPopover] = useState(false);
 
+  // Convex reactive queries
+  const applications = useQuery(api.applications.list) ?? [];
+  const jobs = useQuery(api.jobs.list, { limit: 200 }) ?? [];
+
+  const updateApplication = useMutation(api.applications.update);
+  const removeApplication = useMutation(api.applications.remove);
+
+  const loading = applications === undefined || jobs === undefined;
+
+  // Map jobId to job for quick lookup
+  const jobMap = useMemo(() => {
+    const m = new Map();
+    jobs.forEach(j => m.set(j._id, j));
+    return m;
+  }, [jobs]);
+
+  const appliedApps = applications.filter(a => a.status !== 'saved');
+
   const stats = useMemo(() => ({
-    applied: appliedJobs.filter(j => j.appStatus === 'applied').length,
-    interview: appliedJobs.filter(j => ['interview_scheduled', 'interviewed', 'interview'].includes(j.appStatus)).length,
-    offer: appliedJobs.filter(j => ['accepted', 'offer'].includes(j.appStatus)).length,
-    rejected: appliedJobs.filter(j => ['rejected', 'no_reply'].includes(j.appStatus)).length,
-  }), [appliedJobs]);
+    applied: appliedApps.filter(a => a.status === 'applied').length,
+    interview: appliedApps.filter(a => ['interview_scheduled', 'interviewed'].includes(a.status)).length,
+    offer: appliedApps.filter(a => a.status === 'accepted').length,
+    rejected: appliedApps.filter(a => ['rejected', 'no_reply'].includes(a.status)).length,
+  }), [appliedApps]);
 
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  const loadData = async () => {
-    try {
-      const applications = await applicationAPI.list();
-      const appliedApplications = applications.filter(app => app.status !== 'saved');
-
-      // Load applied jobs with their job details
-      const jobDetails = await Promise.all(
-        appliedApplications.map(app => jobAPI.get(app.job_id).catch(() => null))
-      );
-      const appliedWithDetails = appliedApplications
-        .map((app, i) => jobDetails[i] ? { ...jobDetails[i], appliedAt: app.created_at, appStatus: app.status, appId: app.id, appNotes: app.notes } : null)
-        .filter(Boolean);
-      setAppliedJobs(appliedWithDetails);
-    } catch (err) {
-      console.error('Failed to load data:', err);
-      if (err.response?.status === 401) {
-        navigate('/login');
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Total is always derived from sub-categories
   const total = stats.applied + stats.interview + stats.offer + stats.rejected;
 
   const handleStatusChange = async (appId, newStatus) => {
     try {
-      await applicationAPI.update(appId, { status: newStatus });
-      setAppliedJobs(prev => prev.map(j => {
-        if (j.appId !== appId) return j;
-        // Record the date when status first moves away from not_started
-        const statusChangedAt = newStatus === 'not_started'
-          ? null
-          : (j.statusChangedAt || (j.appStatus === 'not_started' ? new Date().toISOString() : j.statusChangedAt));
-        return { ...j, appStatus: newStatus, statusChangedAt };
-      }));
+      await updateApplication({ id: appId, status: newStatus });
     } catch (err) {
       console.error('Failed to update status:', err);
     }
@@ -191,10 +154,7 @@ function AnalyticsScreen() {
 
   const handleNoteSave = async (appId, notes) => {
     try {
-      await applicationAPI.update(appId, { notes });
-      setAppliedJobs(prev => prev.map(j =>
-        j.appId === appId ? { ...j, appNotes: notes } : j
-      ));
+      await updateApplication({ id: appId, notes });
     } catch (err) {
       console.error('Failed to save notes:', err);
     }
@@ -206,33 +166,23 @@ function AnalyticsScreen() {
 
   const handleDeleteConfirm = async () => {
     try {
-      await applicationAPI.delete(deleteConfirm.appId);
-      setAppliedJobs(prev => prev.filter(j => j.appId !== deleteConfirm.appId));
+      await removeApplication({ id: deleteConfirm.appId });
     } catch (err) {
       console.error('Failed to delete application:', err);
-      alert('Failed to delete application. Please try again.');
     }
-    setDeleteConfirm({ show: false, appId: null, jobTitle: '', company: '' });
-  };
-
-  const handleDeleteCancel = () => {
     setDeleteConfirm({ show: false, appId: null, jobTitle: '', company: '' });
   };
 
   if (loading) {
     return (
       <div className="screen" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
-        <div className="loading">
-          <div className="spinner"></div>
-          <p>Loading analytics...</p>
-        </div>
+        <div className="loading"><div className="spinner"></div><p>Loading analytics...</p></div>
       </div>
     );
   }
 
   return (
     <div className="screen screen-flex">
-      {/* Applied Jobs Table */}
       <div className="card card-compact">
         <div className="card-title" style={{ fontWeight: '600', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           Applied Jobs
@@ -276,29 +226,23 @@ function AnalyticsScreen() {
           <table className="tracker-table">
             <thead>
               <tr>
-                <th>#</th>
-                <th>Name</th>
-                <th>Job Title</th>
-                <th>Salary</th>
-                <th>Status</th>
-                <th>Location</th>
-                <th>Date Applied</th>
-                <th>Notes</th>
-                <th></th>
+                <th>#</th><th>Name</th><th>Job Title</th><th>Salary</th>
+                <th>Status</th><th>Location</th><th>Date Applied</th><th>Notes</th><th></th>
               </tr>
             </thead>
             <tbody>
-              {appliedJobs.length === 0 ? (
+              {appliedApps.length === 0 ? (
                 <tr>
                   <td colSpan="9" style={{ padding: '20px', textAlign: 'center', color: '#888' }}>
                     No applied jobs yet. Apply to jobs and track your applications here.
                   </td>
                 </tr>
               ) : (
-                appliedJobs.map((job, i) => (
+                appliedApps.map((app, i) => (
                   <TrackerRow
-                    key={job.appId}
-                    job={job}
+                    key={app._id}
+                    app={app}
+                    job={jobMap.get(app.jobId)}
                     index={i + 1}
                     onStatusChange={handleStatusChange}
                     onNoteSave={handleNoteSave}
@@ -332,46 +276,26 @@ function AnalyticsScreen() {
             </svg>
           </div>
           <div className="sankey-column targets">
-            <div className="sankey-node in-progress">
-              <span className="node-value">{stats.applied}</span>
-              <span className="node-label">In Progress</span>
-            </div>
-            <div className="sankey-node interview">
-              <span className="node-value">{stats.interview}</span>
-              <span className="node-label">Interview</span>
-            </div>
-            <div className="sankey-node rejected">
-              <span className="node-value">{stats.rejected}</span>
-              <span className="node-label">Rejected</span>
-            </div>
-            <div className="sankey-node offer">
-              <span className="node-value">{stats.offer}</span>
-              <span className="node-label">Offer</span>
-            </div>
+            <div className="sankey-node in-progress"><span className="node-value">{stats.applied}</span><span className="node-label">In Progress</span></div>
+            <div className="sankey-node interview"><span className="node-value">{stats.interview}</span><span className="node-label">Interview</span></div>
+            <div className="sankey-node rejected"><span className="node-value">{stats.rejected}</span><span className="node-label">Rejected</span></div>
+            <div className="sankey-node offer"><span className="node-value">{stats.offer}</span><span className="node-label">Offer</span></div>
           </div>
         </div>
       </div>
 
-      {/* Delete Confirmation Modal */}
       {deleteConfirm.show && (
-        <div className="confirm-overlay" onClick={handleDeleteCancel}>
+        <div className="confirm-overlay" onClick={() => setDeleteConfirm({ show: false, appId: null, jobTitle: '', company: '' })}>
           <div className="confirm-dialog" onClick={e => e.stopPropagation()}>
             <div className="confirm-title">Remove Application</div>
-            <div className="confirm-message">
-              Remove "{deleteConfirm.jobTitle}" at {deleteConfirm.company} from tracker?
-            </div>
+            <div className="confirm-message">Remove "{deleteConfirm.jobTitle}" at {deleteConfirm.company} from tracker?</div>
             <div className="confirm-actions">
-              <button className="confirm-btn confirm-btn-cancel" onClick={handleDeleteCancel}>
-                Cancel
-              </button>
-              <button className="confirm-btn confirm-btn-delete" onClick={handleDeleteConfirm}>
-                Delete
-              </button>
+              <button className="confirm-btn confirm-btn-cancel" onClick={() => setDeleteConfirm({ show: false, appId: null, jobTitle: '', company: '' })}>Cancel</button>
+              <button className="confirm-btn confirm-btn-delete" onClick={handleDeleteConfirm}>Delete</button>
             </div>
           </div>
         </div>
       )}
-
     </div>
   );
 }

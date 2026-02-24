@@ -1,25 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { authAPI, resumeAPI, outcomeAPI } from '../services/api';
+import { useQuery, useMutation } from 'convex/react';
+import { api } from '../../convex/_generated/api';
 import ScoreDisplay from '../components/ScoreDisplay';
 import SuggestionCard from '../components/SuggestionCard';
 import ResumeCreator from '../components/ResumeCreator';
 import ResumeViewer from '../components/ResumeViewer';
 
 function ProfileScreen() {
-  const navigate = useNavigate();
-  const [user, setUser] = useState(null);
-  const [resumes, setResumes] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('resumes');
-  const [editMode, setEditMode] = useState(false);
-  const [profileData, setProfileData] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    location: '',
-    userType: '',
-  });
 
   // Upload state
   const [uploadFile, setUploadFile] = useState(null);
@@ -47,9 +35,9 @@ function ProfileScreen() {
   const [suggestions, setSuggestions] = useState([]);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
   const [tailorTip, setTailorTip] = useState(0);
-  const [tailorTipAnim, setTailorTipAnim] = useState(''); // 'entering', 'exiting', ''
+  const [tailorTipAnim, setTailorTipAnim] = useState('');
   const [suggestionsReviewed, setSuggestionsReviewed] = useState(false);
-  const [suggestionDecisions, setSuggestionDecisions] = useState({}); // { section: 'accepted' | 'rejected' }
+  const [suggestionDecisions, setSuggestionDecisions] = useState({});
 
   // Toast notification state
   const [toast, setToast] = useState({ show: false, message: '', exiting: false });
@@ -57,36 +45,28 @@ function ProfileScreen() {
   // Ref for scrolling to results
   const tailorResultRef = useRef(null);
 
-  useEffect(() => {
-    loadData();
-  }, []);
+  // Convex reactive queries
+  const resumes = useQuery(api.resumes.list) ?? [];
+  const loading = resumes === undefined;
 
-  const loadData = async () => {
-    try {
-      const [userData, resumeData] = await Promise.all([
-        authAPI.getCurrentUser(),
-        resumeAPI.list(),
-      ]);
-      setUser(userData);
-      setResumes(resumeData);
-      setProfileData({
-        name: userData.name || userData.email?.split('@')[0] || '',
-        email: userData.email || '',
-        phone: userData.phone || '',
-        location: userData.location || 'Singapore',
-        userType: userData.user_type || 'graduate',
-      });
-      if (resumeData.length > 0) {
-        setSelectedResume(resumeData[0].id);
-      }
-    } catch (err) {
-      console.error('Failed to load data:', err);
-      if (err.response?.status === 401) {
-        navigate('/login');
-      }
-    } finally {
-      setLoading(false);
+  // Convex mutations
+  const generateUploadUrl = useMutation(api.resumes.generateUploadUrl);
+  const createResume = useMutation(api.resumes.create);
+  const updateResume = useMutation(api.resumes.update);
+  const removeResume = useMutation(api.resumes.remove);
+  const recordFeedback = useMutation(api.outcomes.recordFeedback);
+
+  // Set initial selectedResume when resumes load
+  useEffect(() => {
+    if (resumes.length > 0 && !selectedResume) {
+      setSelectedResume(resumes[0]._id);
     }
+  }, [resumes]);
+
+  const showToast = (message) => {
+    setToast({ show: true, message, exiting: false });
+    setTimeout(() => setToast(prev => ({ ...prev, exiting: true })), 2500);
+    setTimeout(() => setToast({ show: false, message: '', exiting: false }), 3000);
   };
 
   const handleFileChange = (e) => {
@@ -110,59 +90,40 @@ function ProfileScreen() {
     setUploadError('');
 
     try {
-      await resumeAPI.upload(uploadFile, uploadTitle, true);
+      // 1. Get Convex storage upload URL
+      const uploadUrl = await generateUploadUrl();
+
+      // 2. Upload file to Convex storage
+      const result = await fetch(uploadUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': uploadFile.type },
+        body: uploadFile,
+      });
+      const { storageId } = await result.json();
+
+      // 3. Create resume record with file reference
+      await createResume({
+        title: uploadTitle || uploadFile.name.replace(/\.[^/.]+$/, ''),
+        rawFileId: storageId,
+        isMaster: false,
+      });
+
       setUploadFile(null);
       setUploadTitle('');
-      loadData();
-      // Show success toast
-      setToast({ show: true, message: 'Resume uploaded successfully!', exiting: false });
-      setTimeout(() => setToast(prev => ({ ...prev, exiting: true })), 2500);
-      setTimeout(() => setToast({ show: false, message: '', exiting: false }), 3000);
+      showToast('Resume uploaded successfully!');
     } catch (err) {
-      const detail = err.response?.data?.detail || '';
-      let userMessage = 'Upload failed. Please try again.';
-
-      if (detail.includes('file type') || detail.includes('Invalid file')) {
-        userMessage = 'Invalid file type. Please upload a PDF or DOCX file.';
-      } else if (detail.includes('too large') || detail.includes('size')) {
-        userMessage = 'File is too large. Maximum size is 10MB.';
-      } else if (detail.includes('API key') || detail.includes('OpenAI')) {
-        userMessage = 'Resume processing is temporarily unavailable. Please try again later.';
-      } else if (err.response?.status === 401) {
-        userMessage = 'Please log in to upload a resume.';
-      } else if (detail) {
-        userMessage = detail;
-      }
-
-      setUploadError(userMessage);
-      setUploadFile(null); // Reset file on error for better UX
+      console.error('Upload failed:', err);
+      setUploadError('Upload failed. Please try again.');
+      setUploadFile(null);
     } finally {
       setUploading(false);
-    }
-  };
-
-  const handleExportPdf = async (resumeId) => {
-    try {
-      const blob = await resumeAPI.export(resumeId, 'pdf');
-      const url = window.URL.createObjectURL(new Blob([blob]));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', 'resume.pdf');
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(url);
-    } catch (err) {
-      console.error('Export failed:', err);
-      alert('Failed to export PDF');
     }
   };
 
   const handleRename = async (id) => {
     if (!renameValue.trim()) return;
     try {
-      await resumeAPI.update(id, { title: renameValue.trim() });
-      setResumes(prev => prev.map(r => r.id === id ? { ...r, title: renameValue.trim() } : r));
+      await updateResume({ id, title: renameValue.trim() });
       setRenamingId(null);
       setRenameValue('');
     } catch (err) {
@@ -172,8 +133,7 @@ function ProfileScreen() {
 
   const handleDelete = async (id) => {
     try {
-      await resumeAPI.delete(id);
-      setResumes(prev => prev.filter(r => r.id !== id));
+      await removeResume({ id });
       setSelectedIds(prev => prev.filter(sid => sid !== id));
       setDeleteConfirm(null);
     } catch (err) {
@@ -183,8 +143,7 @@ function ProfileScreen() {
 
   const handleBulkDelete = async () => {
     try {
-      await Promise.all(selectedIds.map(id => resumeAPI.delete(id)));
-      setResumes(prev => prev.filter(r => !selectedIds.includes(r.id)));
+      await Promise.all(selectedIds.map(id => removeResume({ id })));
       setSelectedIds([]);
       setDeleteConfirm(null);
     } catch (err) {
@@ -197,7 +156,7 @@ function ProfileScreen() {
   };
 
   const toggleSelectAll = () => {
-    setSelectedIds(prev => prev.length === resumes.length ? [] : resumes.map(r => r.id));
+    setSelectedIds(prev => prev.length === resumes.length ? [] : resumes.map(r => r._id));
   };
 
   const setAsMasterResume = (resumeId) => {
@@ -222,66 +181,11 @@ function ProfileScreen() {
 
   const handleTailor = async (e) => {
     e.preventDefault();
-    if (!selectedResume || !jobDescription) {
-      alert('Please select a resume and enter job description');
-      return;
-    }
-
-    // Capture original resume data before tailoring
-    const origResume = resumes.find(r => r.id === selectedResume);
-    setOriginalResumeData(origResume?.parsed_data || null);
-
-    setTailoring(true);
-    setTailorResult(null);
-    setSuggestions([]);
-    setTailorTip(0);
-    setTailorTipAnim('entering');
-    setSuggestionsReviewed(false);
-
-    // After entering animation completes, clear the animation class
-    setTimeout(() => setTailorTipAnim(''), 500);
-
-    // Rotate tips with drop-down animation
-    const tipInterval = setInterval(() => {
-      // Start exit animation
-      setTailorTipAnim('exiting');
-
-      // After exit completes, change tip and start enter animation
-      setTimeout(() => {
-        setTailorTip(prev => (prev + 1) % TAILOR_TIPS.length);
-        setTailorTipAnim('entering');
-
-        // Clear animation class after enter completes
-        setTimeout(() => setTailorTipAnim(''), 500);
-      }, 500);
-    }, 3000);
-
-    try {
-      const result = await resumeAPI.tailor(selectedResume, jobDescription, 'rewrite', true);
-      setTailorResult(result);
-
-      // Refresh resume list (but stay on tailor tab to show results)
-      const updatedResumes = await resumeAPI.list();
-      setResumes(updatedResumes);
-
-      // Scroll to results after a brief delay for render
-      setTimeout(() => {
-        if (tailorResultRef.current) {
-          tailorResultRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      }, 100);
-    } catch (err) {
-      const detail = err.response?.data?.detail;
-      const msg = typeof detail === 'string' ? detail : (detail ? JSON.stringify(detail) : 'Tailoring failed. Please try again.');
-      alert(msg);
-    } finally {
-      clearInterval(tipInterval);
-      setTailoring(false);
-    }
+    // AI tailoring is coming in Phase 5
+    alert('AI resume tailoring is coming soon. Please check back after setup is complete.');
   };
 
   const finalizeAllSuggestions = (decisions, allSuggestions) => {
-    // Apply all decisions to the resume at once
     if (!tailorResult?.tailored_resume) return;
     const updated = JSON.parse(JSON.stringify(tailorResult));
     const data = updated.tailored_resume;
@@ -309,14 +213,11 @@ function ProfileScreen() {
     setTailorResult(updated);
     setSuggestionsReviewed(true);
 
-    // Save to backend
     if (updated.saved_resume_id && updated.tailored_resume) {
-      resumeAPI.update(updated.saved_resume_id, { parsed_data: data }).catch(() => {});
-      loadData();
+      updateResume({ id: updated.saved_resume_id, parsedData: data }).catch(() => {});
     }
   };
 
-  // Watch for all suggestions decided — finalize when complete
   useEffect(() => {
     if (suggestions.length > 0 && Object.keys(suggestionDecisions).length === suggestions.length && !suggestionsReviewed) {
       finalizeAllSuggestions(suggestionDecisions, suggestions);
@@ -326,9 +227,13 @@ function ProfileScreen() {
   const handleAcceptSuggestion = async (suggestion) => {
     setSuggestionDecisions(prev => ({ ...prev, [suggestion.section]: 'accepted' }));
     try {
-      await outcomeAPI.recordFeedback(
-        selectedResume, suggestion.section, suggestion.suggested, 'accepted', suggestion.original
-      );
+      await recordFeedback({
+        resumeId: selectedResume,
+        suggestionSection: suggestion.section,
+        suggestionText: suggestion.suggested,
+        action: 'accepted',
+        originalText: suggestion.original,
+      });
     } catch (err) {
       console.error('Failed to record feedback:', err);
     }
@@ -337,9 +242,13 @@ function ProfileScreen() {
   const handleRejectSuggestion = async (suggestion) => {
     setSuggestionDecisions(prev => ({ ...prev, [suggestion.section]: 'rejected' }));
     try {
-      await outcomeAPI.recordFeedback(
-        selectedResume, suggestion.section, suggestion.suggested, 'rejected', suggestion.original
-      );
+      await recordFeedback({
+        resumeId: selectedResume,
+        suggestionSection: suggestion.section,
+        suggestionText: suggestion.suggested,
+        action: 'rejected',
+        originalText: suggestion.original,
+      });
     } catch (err) {
       console.error('Failed to record feedback:', err);
     }
@@ -386,13 +295,8 @@ function ProfileScreen() {
           {viewingResume ? (
             <ResumeViewer
               resume={viewingResume}
-              onUpdate={() => {
-                resumeAPI.list().then(setResumes).catch(() => {});
-                // Refresh the viewing resume data
-                resumeAPI.get(viewingResume.id).then(setViewingResume).catch(() => {});
-              }}
+              onUpdate={() => {}}
               onClose={() => setViewingResume(null)}
-              onExportPdf={handleExportPdf}
             />
           ) : (
             <>
@@ -472,51 +376,51 @@ function ProfileScreen() {
                 ) : (
                   <div className="resume-list">
                     {resumes.map((resume) => (
-                      <div key={resume.id} className="resume-item-card">
+                      <div key={resume._id} className="resume-item-card">
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%' }}>
                           <input
                             type="checkbox"
-                            checked={selectedIds.includes(resume.id)}
-                            onChange={() => toggleSelect(resume.id)}
+                            checked={selectedIds.includes(resume._id)}
+                            onChange={() => toggleSelect(resume._id)}
                           />
-                          {renamingId === resume.id ? (
+                          {renamingId === resume._id ? (
                             <div style={{ flex: 1, display: 'flex', gap: '6px', alignItems: 'center' }}>
                               <input
                                 type="text"
                                 className="form-input"
                                 value={renameValue}
                                 onChange={(e) => setRenameValue(e.target.value)}
-                                onKeyDown={(e) => { if (e.key === 'Enter') handleRename(resume.id); if (e.key === 'Escape') setRenamingId(null); }}
+                                onKeyDown={(e) => { if (e.key === 'Enter') handleRename(resume._id); if (e.key === 'Escape') setRenamingId(null); }}
                                 autoFocus
                                 style={{ padding: '4px 8px', fontSize: '14px' }}
                               />
-                              <button className="btn btn-sm btn-primary" style={{ padding: '4px 8px', fontSize: '12px' }} onClick={() => handleRename(resume.id)}>Save</button>
+                              <button className="btn btn-sm btn-primary" style={{ padding: '4px 8px', fontSize: '12px' }} onClick={() => handleRename(resume._id)}>Save</button>
                               <button className="btn btn-sm btn-outline" style={{ padding: '4px 8px', fontSize: '12px' }} onClick={() => setRenamingId(null)}>Cancel</button>
                             </div>
                           ) : (
                             <>
                               <button
-                                className={`master-star-btn ${masterResumeId === resume.id ? 'is-master' : ''}`}
-                                onClick={() => setAsMasterResume(resume.id)}
-                                title={masterResumeId === resume.id ? 'Remove as master resume' : 'Set as master resume'}
+                                className={`master-star-btn ${masterResumeId === resume._id ? 'is-master' : ''}`}
+                                onClick={() => setAsMasterResume(resume._id)}
+                                title={masterResumeId === resume._id ? 'Remove as master resume' : 'Set as master resume'}
                               >
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill={masterResumeId === resume.id ? '#F59E0B' : 'none'} stroke={masterResumeId === resume.id ? '#F59E0B' : '#94A3B8'} strokeWidth="2">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill={masterResumeId === resume._id ? '#F59E0B' : 'none'} stroke={masterResumeId === resume._id ? '#F59E0B' : '#94A3B8'} strokeWidth="2">
                                   <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
                                 </svg>
                               </button>
                               <div
                                 className="resume-item-clickable"
                                 style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
-                                onClick={() => resume.parsed_data && setViewingResume(resume)}
+                                onClick={() => resume.parsedData && setViewingResume(resume)}
                               >
                                 <span className="resume-title">{resume.title}</span>
-                                {masterResumeId === resume.id && (
+                                {masterResumeId === resume._id && (
                                   <span className="master-badge">Master</span>
                                 )}
                               </div>
                               <button
                                 className="rename-icon-btn"
-                                onClick={() => { setRenamingId(resume.id); setRenameValue(resume.title); }}
+                                onClick={() => { setRenamingId(resume._id); setRenameValue(resume.title); }}
                                 title="Rename"
                               >
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -524,13 +428,13 @@ function ProfileScreen() {
                                 </svg>
                               </button>
                               <div className="resume-meta" style={{ marginLeft: '4px', flex: 1 }}>
-                                <span>{new Date(resume.created_at).toLocaleDateString()}</span>
+                                <span>{new Date(resume.createdAt).toLocaleDateString()}</span>
                               </div>
                             </>
                           )}
                           <button
                             className="delete-icon-btn"
-                            onClick={() => setDeleteConfirm({ id: resume.id, title: resume.title })}
+                            onClick={() => setDeleteConfirm({ id: resume._id, title: resume.title })}
                             title="Delete"
                           >
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#DC2626" strokeWidth="2.5">
@@ -575,11 +479,8 @@ function ProfileScreen() {
       {/* Create Tab */}
       <div style={{ display: activeTab === 'create' ? 'block' : 'none' }}>
         <ResumeCreator
-          onComplete={(resume) => {
-            // Switch to resumes tab to show the new resume
+          onComplete={() => {
             setActiveTab('resumes');
-            // Refresh resumes list
-            resumeAPI.list().then(setResumes).catch(() => {});
           }}
         />
       </div>
@@ -640,16 +541,13 @@ function ProfileScreen() {
                 </div>
               )}
 
-              {/* Side-by-side comparison - only show sections with changes */}
+              {/* Side-by-side comparison */}
               {originalResumeData && tailorResult.tailored_resume && (() => {
                 const orig = originalResumeData;
                 const tailored = tailorResult.tailored_resume;
 
-                // Check if experience changed
                 const expChanged = JSON.stringify((orig.experience || []).map(e => e.achievements)) !== JSON.stringify((tailored.experience || []).map(e => e.achievements));
-                // Check if skills changed
                 const skillsChanged = JSON.stringify(orig.skills || {}) !== JSON.stringify(tailored.skills || {});
-                // Check if projects changed
                 const projChanged = JSON.stringify((orig.projects || []).map(p => p.achievements)) !== JSON.stringify((tailored.projects || []).map(p => p.achievements));
 
                 if (!expChanged && !skillsChanged && !projChanged) return null;
@@ -661,7 +559,6 @@ function ProfileScreen() {
                       <div className="tailor-compare-label tailor-compare-label-new">Tailored</div>
                     </div>
 
-                    {/* Experience comparison */}
                     {expChanged && (
                       <div className="tailor-compare-section">
                         <div className="tailor-compare-section-title">Experience</div>
@@ -693,7 +590,6 @@ function ProfileScreen() {
                       </div>
                     )}
 
-                    {/* Skills comparison */}
                     {skillsChanged && (
                       <div className="tailor-compare-section">
                         <div className="tailor-compare-section-title">Skills</div>
@@ -719,7 +615,6 @@ function ProfileScreen() {
                       </div>
                     )}
 
-                    {/* Projects comparison */}
                     {projChanged && (
                       <div className="tailor-compare-section">
                         <div className="tailor-compare-section-title">Projects</div>
@@ -754,11 +649,10 @@ function ProfileScreen() {
                 );
               })()}
 
-              {/* Recommendations - Career Development Roadmap */}
+              {/* Recommendations */}
               {tailorResult.insights?.recommendations && tailorResult.insights.recommendations.length > 0 && (() => {
                 const recs = tailorResult.insights.recommendations.filter(r => typeof r !== 'string');
                 const stringRecs = tailorResult.insights.recommendations.filter(r => typeof r === 'string');
-                // Parse duration to minutes for sorting (e.g., "4-6 weeks" -> 300)
                 const parseDuration = (t) => {
                   if (!t) return 9999;
                   const match = t.match(/(\d+)/);
@@ -769,7 +663,6 @@ function ProfileScreen() {
                   if (t.includes('day')) return num * 24 * 60;
                   return num;
                 };
-                // Group by type
                 const typeOrder = ['certification', 'course', 'project', 'open-source', 'skill'];
                 const typeLabels = { certification: 'Certifications', course: 'Courses', project: 'Projects', 'open-source': 'Open Source', skill: 'Skills' };
                 const groups = {};
@@ -778,9 +671,7 @@ function ProfileScreen() {
                   if (!groups[type]) groups[type] = [];
                   groups[type].push(rec);
                 });
-                // Sort each group: by priority (leverage) first, then by duration
                 Object.values(groups).forEach(g => g.sort((a, b) => (a.priority || 99) - (b.priority || 99) || parseDuration(a.time_investment) - parseDuration(b.time_investment)));
-                // Order groups by the best priority in each group
                 const sortedTypes = Object.keys(groups).sort((a, b) => {
                   const bestA = Math.min(...groups[a].map(r => r.priority || 99));
                   const bestB = Math.min(...groups[b].map(r => r.priority || 99));
@@ -853,7 +744,7 @@ function ProfileScreen() {
                       <p style={{ color: '#64748B', fontSize: '13px', margin: '0 0 12px 0' }}>
                         Accept or reject each suggestion. Your final resume will update after all decisions.
                       </p>
-                      {suggestions.map((s, i) => (
+                      {suggestions.map((s) => (
                         <SuggestionCard
                           key={s.section}
                           suggestion={s}
@@ -879,7 +770,7 @@ function ProfileScreen() {
                 </>
               )}
 
-              {/* Final resume view - after all suggestions reviewed */}
+              {/* Final resume view */}
               {suggestionsReviewed && tailorResult.tailored_resume && (
                 <div className="card">
                   <div className="card-title">Your Tailored Resume</div>
@@ -887,7 +778,6 @@ function ProfileScreen() {
                     All suggestions reviewed. Here is your final tailored resume.
                   </p>
 
-                  {/* Personal Info */}
                   {tailorResult.tailored_resume.personal_info && (
                     <div className="preview-section">
                       <div className="preview-personal">
@@ -899,7 +789,6 @@ function ProfileScreen() {
                     </div>
                   )}
 
-                  {/* Experience */}
                   {tailorResult.tailored_resume.experience?.length > 0 && (
                     <div className="preview-section">
                       <div className="preview-section-title">Experience</div>
@@ -919,7 +808,6 @@ function ProfileScreen() {
                     </div>
                   )}
 
-                  {/* Projects */}
                   {tailorResult.tailored_resume.projects?.length > 0 && (
                     <div className="preview-section">
                       <div className="preview-section-title">Projects</div>
@@ -939,7 +827,6 @@ function ProfileScreen() {
                     </div>
                   )}
 
-                  {/* Skills */}
                   {tailorResult.tailored_resume.skills && (
                     <div className="preview-section">
                       <div className="preview-section-title">Technical Skills</div>
@@ -953,12 +840,6 @@ function ProfileScreen() {
                   )}
 
                   <div style={{ display: 'flex', gap: '12px', marginTop: '16px' }}>
-                    <button
-                      className="btn btn-primary"
-                      onClick={() => tailorResult.saved_resume_id && handleExportPdf(tailorResult.saved_resume_id)}
-                    >
-                      Export PDF
-                    </button>
                     <button
                       className="btn btn-outline"
                       onClick={() => { setTailorResult(null); setSuggestions([]); setOriginalResumeData(null); setSuggestionsReviewed(false); setSuggestionDecisions({}); }}
@@ -991,7 +872,7 @@ function ProfileScreen() {
                       onChange={(e) => setSelectedResume(e.target.value)}
                     >
                       {resumes.map((r) => (
-                        <option key={r.id} value={r.id}>{r.title}</option>
+                        <option key={r._id} value={r._id}>{r.title}</option>
                       ))}
                     </select>
                   </div>
@@ -1029,7 +910,7 @@ function ProfileScreen() {
           <div className="upload-loading-content">
             <div className="spinner" style={{ width: '40px', height: '40px' }}></div>
             <p className="upload-loading-title">Uploading Resume</p>
-            <p className="upload-loading-sub">Parsing and extracting your information...</p>
+            <p className="upload-loading-sub">Storing your file...</p>
           </div>
         </div>
       )}

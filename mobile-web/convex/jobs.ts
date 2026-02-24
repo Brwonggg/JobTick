@@ -1,0 +1,270 @@
+import { v } from "convex/values";
+import { mutation, query, action } from "./_generated/server";
+
+// ---- Queries ----
+
+export const list = query({
+  args: {
+    search: v.optional(v.string()),
+    jobType: v.optional(v.string()),
+    limit: v.optional(v.number()),
+  },
+  returns: v.array(v.any()),
+  handler: async (ctx, args) => {
+    let jobs;
+
+    if (args.search) {
+      // Use search index for title or company
+      const byTitle = await ctx.db
+        .query("jobs")
+        .withSearchIndex("search_title", (q) =>
+          q.search("title", args.search!)
+        )
+        .take(args.limit ?? 50);
+      const byCompany = await ctx.db
+        .query("jobs")
+        .withSearchIndex("search_company", (q) =>
+          q.search("company", args.search!)
+        )
+        .take(args.limit ?? 50);
+      // Merge and deduplicate
+      const seen = new Set<string>();
+      jobs = [...byTitle, ...byCompany].filter((j) => {
+        if (seen.has(j._id)) return false;
+        seen.add(j._id);
+        return true;
+      });
+    } else {
+      jobs = await ctx.db
+        .query("jobs")
+        .withIndex("by_isActive", (q) => q.eq("isActive", true))
+        .order("desc")
+        .take(args.limit ?? 50);
+    }
+
+    if (args.jobType) {
+      jobs = jobs.filter((j) => j.jobType === args.jobType);
+    }
+
+    return jobs;
+  },
+});
+
+export const get = query({
+  args: { id: v.id("jobs") },
+  returns: v.any(),
+  handler: async (ctx, args) => {
+    return await ctx.db.get(args.id);
+  },
+});
+
+export const getBookmarked = query({
+  args: {},
+  returns: v.array(v.any()),
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return [];
+
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_clerkId", (q) => q.eq("clerkId", identity.subject))
+      .unique();
+    if (!user) return [];
+
+    const bookmarks = await ctx.db
+      .query("bookmarks")
+      .withIndex("by_userId", (q) => q.eq("userId", user._id))
+      .collect();
+
+    const jobs = await Promise.all(
+      bookmarks.map((b) => ctx.db.get(b.jobId))
+    );
+    return jobs.filter(Boolean);
+  },
+});
+
+export const isBookmarked = query({
+  args: { jobId: v.id("jobs") },
+  returns: v.boolean(),
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return false;
+
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_clerkId", (q) => q.eq("clerkId", identity.subject))
+      .unique();
+    if (!user) return false;
+
+    const bookmark = await ctx.db
+      .query("bookmarks")
+      .withIndex("by_userId_jobId", (q) =>
+        q.eq("userId", user._id).eq("jobId", args.jobId)
+      )
+      .unique();
+    return !!bookmark;
+  },
+});
+
+// ---- Mutations ----
+
+export const bookmark = mutation({
+  args: { jobId: v.id("jobs") },
+  returns: v.id("bookmarks"),
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Not authenticated");
+
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_clerkId", (q) => q.eq("clerkId", identity.subject))
+      .unique();
+    if (!user) throw new Error("User not found");
+
+    // Prevent duplicates
+    const existing = await ctx.db
+      .query("bookmarks")
+      .withIndex("by_userId_jobId", (q) =>
+        q.eq("userId", user._id).eq("jobId", args.jobId)
+      )
+      .unique();
+    if (existing) return existing._id;
+
+    return await ctx.db.insert("bookmarks", {
+      userId: user._id,
+      jobId: args.jobId,
+      createdAt: Date.now(),
+    });
+  },
+});
+
+export const unbookmark = mutation({
+  args: { jobId: v.id("jobs") },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Not authenticated");
+
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_clerkId", (q) => q.eq("clerkId", identity.subject))
+      .unique();
+    if (!user) throw new Error("User not found");
+
+    const bookmark = await ctx.db
+      .query("bookmarks")
+      .withIndex("by_userId_jobId", (q) =>
+        q.eq("userId", user._id).eq("jobId", args.jobId)
+      )
+      .unique();
+    if (bookmark) await ctx.db.delete(bookmark._id);
+  },
+});
+
+// Internal helper used by actions to upsert a job
+export const upsertJob = mutation({
+  args: {
+    externalId: v.string(),
+    source: v.string(),
+    title: v.string(),
+    company: v.string(),
+    location: v.optional(v.string()),
+    description: v.string(),
+    requirements: v.optional(v.string()),
+    salaryRange: v.optional(v.string()),
+    jobType: v.string(),
+    postedAt: v.number(),
+    expiresAt: v.optional(v.number()),
+    isActive: v.boolean(),
+    skills: v.optional(v.array(v.string())),
+    applyUrl: v.optional(v.string()),
+    sourceUrl: v.optional(v.string()),
+    brief: v.optional(v.string()),
+    aiDescription: v.optional(v.string()),
+  },
+  returns: v.id("jobs"),
+  handler: async (ctx, args) => {
+    const existing = await ctx.db
+      .query("jobs")
+      .withIndex("by_externalId_source", (q) =>
+        q.eq("externalId", args.externalId).eq("source", args.source)
+      )
+      .unique();
+
+    const now = Date.now();
+    if (existing) {
+      await ctx.db.patch(existing._id, { ...args, updatedAt: now });
+      return existing._id;
+    } else {
+      return await ctx.db.insert("jobs", { ...args, createdAt: now, updatedAt: now });
+    }
+  },
+});
+
+export const markExpiredJobs = mutation({
+  args: {},
+  returns: v.number(),
+  handler: async (ctx) => {
+    const now = Date.now();
+    const activeJobs = await ctx.db
+      .query("jobs")
+      .withIndex("by_isActive", (q) => q.eq("isActive", true))
+      .collect();
+
+    let count = 0;
+    for (const job of activeJobs) {
+      if (job.expiresAt && job.expiresAt < now) {
+        await ctx.db.patch(job._id, { isActive: false, updatedAt: now });
+        count++;
+      }
+    }
+    return count;
+  },
+});
+
+// ---- Actions (AI-powered, implemented in Phase 5) ----
+
+export const syncFromAdzuna = action({
+  args: {
+    queries: v.optional(v.array(v.string())),
+    location: v.optional(v.string()),
+    country: v.optional(v.string()),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    // TODO: Phase 5 - Call Adzuna API, upsert jobs
+    throw new Error("Not yet implemented - will be completed in Phase 5");
+  },
+});
+
+export const getInsights = action({
+  args: { jobId: v.id("jobs") },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    // TODO: Phase 5 - Call OpenAI for company intelligence
+    throw new Error("Not yet implemented - will be completed in Phase 5");
+  },
+});
+
+export const getMatch = action({
+  args: { jobId: v.id("jobs") },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    // TODO: Phase 5 - Compute match score between user resume and job
+    throw new Error("Not yet implemented - will be completed in Phase 5");
+  },
+});
+
+export const getCompanyLogo = action({
+  args: { company: v.string() },
+  returns: v.object({ logoUrl: v.string() }),
+  handler: async (ctx, args) => {
+    // Try Clearbit logo API (free, no key needed)
+    const domain = args.company
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "")
+      .replace(/\s+/g, "");
+    const logoUrl = `https://logo.clearbit.com/${domain}.com`;
+    return { logoUrl };
+  },
+});

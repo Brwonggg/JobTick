@@ -1,43 +1,34 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
-import { jobAPI } from '../services/api';
+import { useQuery } from 'convex/react';
+import { api } from '../../convex/_generated/api';
 
 function ApplyScreen() {
   const { jobId } = useParams();
   const { state } = useLocation();
   const navigate = useNavigate();
 
-  const [job, setJob] = useState(state?.job || null);
-  const [insights, setInsights] = useState(null);
-  const [insightsLoading, setInsightsLoading] = useState(true);
   const [showCopyToast, setShowCopyToast] = useState(false);
 
-  useEffect(() => {
-    if (!job && jobId) {
-      jobAPI.get(jobId).then(setJob).catch(() => navigate('/home'));
-    }
-  }, [job, jobId, navigate]);
+  // Use job from navigation state if available, otherwise fetch from Convex
+  const jobFromQuery = useQuery(api.jobs.get, state?.job ? 'skip' : { id: jobId });
+  const job = state?.job || jobFromQuery;
 
-  useEffect(() => {
-    if (!job?.id) return;
-    setInsightsLoading(true);
-    jobAPI.getInsights(job.id)
-      .then(setInsights)
-      .catch(() => setInsights(null))
-      .finally(() => setInsightsLoading(false));
-  }, [job?.id]);
+  // Insights not yet available (Phase 5)
+  const insightsLoading = false;
+  const insights = null;
 
   const handleEmailRecruiter = () => {
     const subject = encodeURIComponent(`Application for ${job.title} at ${job.company}`);
     const body = encodeURIComponent(
       `Dear Hiring Manager,\n\nI am writing to express my interest in the ${job.title} position at ${job.company}.\n\nI believe my skills and experience make me a strong candidate for this role.\n\nBest regards`
     );
-    window.location.href = `mailto:${job.recruiter_email}?subject=${subject}&body=${body}`;
+    window.location.href = `mailto:${job.recruiterEmail}?subject=${subject}&body=${body}`;
   };
 
   const handleCopyEmail = async () => {
     try {
-      await navigator.clipboard.writeText(job.recruiter_email);
+      await navigator.clipboard.writeText(job.recruiterEmail);
       setShowCopyToast(true);
       setTimeout(() => setShowCopyToast(false), 2000);
     } catch (error) {
@@ -46,7 +37,7 @@ function ApplyScreen() {
   };
 
   const handleApplyExternal = () => {
-    const url = job.apply_url || job.source_url;
+    const url = job.applyUrl || job.sourceUrl;
     if (url) window.open(url, '_blank');
   };
 
@@ -96,12 +87,12 @@ function ApplyScreen() {
       </div>
 
       {/* Recruiter Contact */}
-      {(job.recruiter_email || job.company_website) && (
+      {(job.recruiterEmail || job.companyWebsite) && (
         <div className="intel-section">
           <h3 className="intel-heading">Contact</h3>
-          {job.recruiter_email && (
+          {job.recruiterEmail && (
             <div className="contact-card">
-              <div className="contact-email">{job.recruiter_email}</div>
+              <div className="contact-email">{job.recruiterEmail}</div>
               <div className="contact-actions">
                 <button className="action-btn action-btn-primary" onClick={handleEmailRecruiter}>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -120,19 +111,19 @@ function ApplyScreen() {
               </div>
             </div>
           )}
-          {job.company_website && (
+          {job.companyWebsite && (
             <div className="company-links">
-              <a href={job.company_website} target="_blank" rel="noopener noreferrer" className="website-link">
+              <a href={job.companyWebsite} target="_blank" rel="noopener noreferrer" className="website-link">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <circle cx="12" cy="12" r="10"/>
                   <line x1="2" y1="12" x2="22" y2="12"/>
                   <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
                 </svg>
-                <span className="link-label">Company Website:</span> {job.company_website}
+                <span className="link-label">Company Website:</span> {job.companyWebsite}
               </a>
             </div>
           )}
-          {insights?.company_links?.website && !job.company_website && (
+          {insights?.company_links?.website && !job.companyWebsite && (
             <div className="company-links">
               <a href={insights.company_links.website} target="_blank" rel="noopener noreferrer" className="website-link">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -200,7 +191,6 @@ function ApplyScreen() {
               return keywords.some(keyword => jobTitle.includes(keyword));
             });
 
-            // Fall back to first 2 departments if none match relevance filter
             const deptsToShow = relevantDepts.length > 0
               ? relevantDepts.slice(0, 2)
               : insights.departments.slice(0, 2);
@@ -316,7 +306,7 @@ function ApplyScreen() {
         </>
       ) : (
         <div className="intel-section">
-          <p className="text-muted">Unable to generate company intelligence at this time.</p>
+          <p className="text-muted">Company intelligence is coming soon.</p>
         </div>
       )}
 

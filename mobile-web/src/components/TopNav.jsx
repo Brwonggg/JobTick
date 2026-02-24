@@ -1,4 +1,5 @@
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useClerk } from '@clerk/clerk-react';
 
 const DashboardIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -32,6 +33,7 @@ const AnalyticsIcon = () => (
 function TopNav() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { signOut } = useClerk();
 
   const isLanding = location.pathname === '/';
   const isAuth = ['/login', '/register'].includes(location.pathname);
@@ -42,9 +44,7 @@ function TopNav() {
   }
 
   const handleLogout = () => {
-    localStorage.removeItem('access_token');
-    localStorage.removeItem('token_type');
-    navigate('/login');
+    signOut({ redirectUrl: '/login' });
   };
 
   const navItems = [

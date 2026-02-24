@@ -7,6 +7,7 @@ import AnalyticsScreen from './screens/AnalyticsScreen';
 import ApplyScreen from './screens/ApplyScreen';
 import LandingPage from './screens/LandingPage';
 import TopNav from './components/TopNav';
+import AuthGuard from './components/AuthGuard';
 import './styles/App.css';
 
 function App() {
@@ -18,11 +19,11 @@ function App() {
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<AuthScreen />} />
           <Route path="/register" element={<AuthScreen />} />
-          <Route path="/home" element={<HomeScreen />} />
-          <Route path="/search" element={<SearchScreen />} />
-          <Route path="/profile" element={<ProfileScreen />} />
-          <Route path="/analytics" element={<AnalyticsScreen />} />
-          <Route path="/apply/:jobId" element={<ApplyScreen />} />
+          <Route path="/home" element={<AuthGuard><HomeScreen /></AuthGuard>} />
+          <Route path="/search" element={<AuthGuard><SearchScreen /></AuthGuard>} />
+          <Route path="/profile" element={<AuthGuard><ProfileScreen /></AuthGuard>} />
+          <Route path="/analytics" element={<AuthGuard><AnalyticsScreen /></AuthGuard>} />
+          <Route path="/apply/:jobId" element={<AuthGuard><ApplyScreen /></AuthGuard>} />
         </Routes>
       </div>
     </Router>

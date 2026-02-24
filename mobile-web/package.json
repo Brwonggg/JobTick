@@ -4,8 +4,12 @@
   "description": "JobTailor Mobile Web App",
   "private": true,
   "dependencies": {
+    "@clerk/clerk-react": "^5.61.1",
     "axios": "^1.6.5",
+    "convex": "^1.32.0",
     "framer-motion": "^12.34.3",
+    "openai": "^6.22.0",
+    "pdf-parse": "^2.4.5",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-router-dom": "^6.21.1"

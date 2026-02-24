@@ -1,0 +1,117 @@
+import { defineSchema, defineTable } from "convex/server";
+import { v } from "convex/values";
+
+export default defineSchema({
+  users: defineTable({
+    clerkId: v.string(),
+    email: v.string(),
+    dateOfBirth: v.optional(v.string()),
+    userType: v.union(
+      v.literal("teenager"),
+      v.literal("student"),
+      v.literal("graduate")
+    ),
+    subscriptionTier: v.union(v.literal("free"), v.literal("premium")),
+    preferences: v.optional(v.any()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_clerkId", ["clerkId"])
+    .index("by_email", ["email"]),
+
+  resumes: defineTable({
+    userId: v.id("users"),
+    isMaster: v.boolean(),
+    title: v.string(),
+    rawFileId: v.optional(v.string()),
+    parsedData: v.optional(v.any()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  }).index("by_userId", ["userId"]),
+
+  jobs: defineTable({
+    externalId: v.optional(v.string()),
+    source: v.string(),
+    title: v.string(),
+    company: v.string(),
+    location: v.optional(v.string()),
+    description: v.string(),
+    requirements: v.optional(v.string()),
+    salaryRange: v.optional(v.string()),
+    jobType: v.string(),
+    minAge: v.optional(v.number()),
+    postedAt: v.number(),
+    expiresAt: v.optional(v.number()),
+    isActive: v.boolean(),
+    companyWebsite: v.optional(v.string()),
+    recruiterEmail: v.optional(v.string()),
+    skills: v.optional(v.array(v.string())),
+    applyUrl: v.optional(v.string()),
+    sourceUrl: v.optional(v.string()),
+    brief: v.optional(v.string()),
+    aiDescription: v.optional(v.string()),
+    applicants: v.optional(v.number()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_externalId_source", ["externalId", "source"])
+    .index("by_isActive", ["isActive"])
+    .searchIndex("search_title", { searchField: "title" })
+    .searchIndex("search_company", { searchField: "company" }),
+
+  bookmarks: defineTable({
+    userId: v.id("users"),
+    jobId: v.id("jobs"),
+    createdAt: v.number(),
+  })
+    .index("by_userId", ["userId"])
+    .index("by_userId_jobId", ["userId", "jobId"]),
+
+  applications: defineTable({
+    userId: v.id("users"),
+    jobId: v.id("jobs"),
+    tailoredResumeId: v.optional(v.id("resumes")),
+    status: v.string(),
+    appliedAt: v.optional(v.number()),
+    notes: v.optional(v.string()),
+    followUpDate: v.optional(v.number()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_userId", ["userId"])
+    .index("by_userId_jobId", ["userId", "jobId"]),
+
+  outcomeTracking: defineTable({
+    applicationId: v.id("applications"),
+    userId: v.id("users"),
+    resumeVersionId: v.optional(v.id("resumes")),
+    outcome: v.string(),
+    scoreAtSubmission: v.optional(v.number()),
+    daysSinceApplied: v.optional(v.number()),
+    reportedAt: v.number(),
+    createdAt: v.number(),
+  }).index("by_userId", ["userId"]),
+
+  resumeFeedback: defineTable({
+    userId: v.id("users"),
+    resumeId: v.id("resumes"),
+    suggestionSection: v.string(),
+    suggestionText: v.string(),
+    originalText: v.optional(v.string()),
+    action: v.string(),
+    createdAt: v.number(),
+  })
+    .index("by_userId", ["userId"])
+    .index("by_resumeId", ["resumeId"]),
+
+  scoreAuditLog: defineTable({
+    resumeId: v.optional(v.id("resumes")),
+    combinedScore: v.number(),
+    atsScore: v.number(),
+    readabilityScore: v.number(),
+    universityTier: v.optional(v.string()),
+    graduationDecade: v.optional(v.string()),
+    region: v.optional(v.string()),
+    createdAt: v.number(),
+  }),
+});

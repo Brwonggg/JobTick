@@ -1,12 +1,15 @@
 import { useState } from 'react';
-import { resumeAPI } from '../services/api';
+import { useMutation } from 'convex/react';
+import { api } from '../../convex/_generated/api';
 
 function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
-  const data = resume.parsed_data || {};
+  const data = resume.parsedData || {};
   const [editing, setEditing] = useState(null); // { section, index, field }
   const [editValue, setEditValue] = useState('');
   const [saving, setSaving] = useState(false);
   const [localData, setLocalData] = useState(data);
+
+  const updateResume = useMutation(api.resumes.update);
 
   const startEdit = (section, index, field, value) => {
     setEditing({ section, index, field });
@@ -43,7 +46,7 @@ function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
   const handleSave = async () => {
     setSaving(true);
     try {
-      await resumeAPI.update(resume.id, { parsed_data: localData });
+      await updateResume({ id: resume._id, parsedData: localData });
       if (onUpdate) onUpdate();
     } catch (err) {
       console.error('Failed to save:', err);
@@ -303,7 +306,7 @@ function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
           </button>
         )}
         {onExportPdf && (
-          <button className="btn btn-outline" onClick={() => onExportPdf(resume.id)} style={{ marginTop: hasChanges ? '8px' : '0' }}>
+          <button className="btn btn-outline" onClick={() => onExportPdf(resume._id)} style={{ marginTop: hasChanges ? '8px' : '0' }}>
             Export PDF
           </button>
         )}
