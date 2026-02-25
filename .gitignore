@@ -36,3 +36,4 @@ nul
 nul
 
 .env.local
+.claude/

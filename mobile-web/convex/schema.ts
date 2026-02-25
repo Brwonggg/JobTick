@@ -71,7 +71,16 @@ export default defineSchema({
     userId: v.id("users"),
     jobId: v.id("jobs"),
     tailoredResumeId: v.optional(v.id("resumes")),
-    status: v.string(),
+    // SECURITY: Enum validation prevents arbitrary status values
+    status: v.union(
+      v.literal("not_started"),
+      v.literal("applied"),
+      v.literal("interview_scheduled"),
+      v.literal("interviewed"),
+      v.literal("accepted"),
+      v.literal("rejected"),
+      v.literal("no_reply")
+    ),
     appliedAt: v.optional(v.number()),
     notes: v.optional(v.string()),
     followUpDate: v.optional(v.number()),
@@ -85,7 +94,14 @@ export default defineSchema({
     applicationId: v.id("applications"),
     userId: v.id("users"),
     resumeVersionId: v.optional(v.id("resumes")),
-    outcome: v.string(),
+    // SECURITY: Enum validation prevents arbitrary outcome values
+    outcome: v.union(
+      v.literal("callback"),
+      v.literal("interview"),
+      v.literal("no_response"),
+      v.literal("rejection"),
+      v.literal("offer")
+    ),
     scoreAtSubmission: v.optional(v.number()),
     daysSinceApplied: v.optional(v.number()),
     reportedAt: v.number(),
@@ -98,7 +114,8 @@ export default defineSchema({
     suggestionSection: v.string(),
     suggestionText: v.string(),
     originalText: v.optional(v.string()),
-    action: v.string(),
+    // SECURITY: Enum validation prevents arbitrary action values
+    action: v.union(v.literal("accepted"), v.literal("rejected")),
     createdAt: v.number(),
   })
     .index("by_userId", ["userId"])

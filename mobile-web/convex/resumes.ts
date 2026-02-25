@@ -2,6 +2,8 @@ import { v } from "convex/values";
 import { mutation, query, action } from "./_generated/server";
 import { api } from "./_generated/api";
 import { chatCompletionJSON } from "./lib/openai";
+import { assertMaxLength, assertMaxJsonSize } from "./lib/validators";
+import { rateLimiter } from "./lib/rateLimits";
 
 // ---- Queries ----
 
@@ -57,6 +59,10 @@ export const create = mutation({
   },
   returns: v.id("resumes"),
   handler: async (ctx, args) => {
+    // SECURITY: Input validation
+    assertMaxLength(args.title, 200, "title");
+    assertMaxJsonSize(args.parsedData, 500_000, "parsedData");
+
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
 
@@ -88,6 +94,10 @@ export const update = mutation({
   },
   returns: v.any(),
   handler: async (ctx, args) => {
+    // SECURITY: Input validation
+    assertMaxLength(args.title, 200, "title");
+    assertMaxJsonSize(args.parsedData, 500_000, "parsedData");
+
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
 
@@ -140,6 +150,8 @@ export const generateUploadUrl = mutation({
   handler: async (ctx) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
+    // SECURITY: Rate limit file uploads
+    await rateLimiter.limit(ctx, "fileUpload", { key: identity.subject, throws: true });
     return await ctx.storage.generateUploadUrl();
   },
 });
@@ -153,8 +165,13 @@ export const tailor = action({
   },
   returns: v.any(),
   handler: async (ctx, args) => {
+    // SECURITY: Input validation + rate limiting
+    assertMaxLength(args.jobDescription, 15_000, "jobDescription");
+    assertMaxLength(args.tailoringLevel, 50, "tailoringLevel");
+
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
+    await rateLimiter.limit(ctx, "aiCall", { key: identity.subject, throws: true });
 
     const resume = await ctx.runQuery(api.resumes.get, { id: args.resumeId });
     if (!resume) throw new Error("Resume not found");
@@ -230,8 +247,16 @@ export const formatFromForm = action({
   },
   returns: v.any(),
   handler: async (ctx, args) => {
+    // SECURITY: Input length validation + rate limiting
+    assertMaxLength(args.personalText, 2_000, "personalText");
+    assertMaxLength(args.educationText, 5_000, "educationText");
+    assertMaxLength(args.experienceText, 10_000, "experienceText");
+    assertMaxLength(args.projectsText, 10_000, "projectsText");
+    assertMaxLength(args.skillsText, 3_000, "skillsText");
+
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
+    await rateLimiter.limit(ctx, "aiCall", { key: identity.subject, throws: true });
 
     const prompt = `You are a professional resume writer. The user has provided information about their background. Parse this into a structured, professional resume.
 

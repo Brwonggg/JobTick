@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import { assertMaxLength, assertMaxJsonSize } from "./lib/validators";
 
 export const getOrCreateUser = mutation({
   args: {
@@ -15,6 +16,10 @@ export const getOrCreateUser = mutation({
   },
   returns: v.id("users"),
   handler: async (ctx, args) => {
+    // SECURITY: Input length validation
+    assertMaxLength(args.email, 320, "email");
+    assertMaxLength(args.dateOfBirth, 10, "dateOfBirth");
+
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
 
@@ -78,6 +83,10 @@ export const updateUser = mutation({
       .unique();
 
     if (!user) throw new Error("User not found");
+
+    // SECURITY: Input validation
+    assertMaxLength(args.dateOfBirth, 10, "dateOfBirth");
+    assertMaxJsonSize(args.preferences, 50_000, "preferences");
 
     const updates: Record<string, unknown> = { updatedAt: Date.now() };
     if (args.userType !== undefined) updates.userType = args.userType;

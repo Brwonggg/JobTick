@@ -582,7 +582,7 @@
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  border: 1px solid #E4E4E7;
+  border: 2.5px solid transparent;
   background: #fff;
   color: var(--lp-text-light);
   display: flex;
@@ -593,11 +593,13 @@
   box-shadow: 0 1px 3px rgba(0,0,0,0.06);
   position: relative;
   z-index: 1;
-  transition: border-color 0.3s ease, color 0.3s ease;
+  transition: border-color 0.28s ease, color 0.28s ease, font-weight 0.28s ease, box-shadow 0.28s ease;
 }
 .lp-workflow-step:hover .lp-workflow-step-num {
   border-color: var(--lp-text);
   color: var(--lp-text);
+  font-weight: 700;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.13);
 }
 .lp-workflow-step-card {
   flex: 1;
@@ -669,7 +671,7 @@
   top: 6px;
   bottom: 6px;
   left: 6px;
-  width: 112px;
+  width: 140px;
   background: #111;
   border-radius: 9999px;
   transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
@@ -686,7 +688,7 @@
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
-  width: 112px;
+  width: 140px;
   transition: color 0.3s ease;
   color: var(--lp-text-light);
 }
@@ -705,7 +707,7 @@
   font-size: 12px;
 }
 .lp-pricing-toggle-btn-yearly.active .lp-pricing-discount {
-  color: rgba(255,255,255,0.70);
+  color: #22c55e;
 }
 .lp-pricing-cards {
   display: grid;
@@ -720,37 +722,21 @@
   }
 }
 .lp-pricing-card {
-  background: #FAFAFA;
-  border: 1px solid #E4E4E7;
+  background: #fff;
+  border: 2px solid transparent;
   border-radius: 28px;
   padding: 40px;
   display: flex;
   flex-direction: column;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
   transition: box-shadow 0.3s ease, border-color 0.3s ease;
 }
 .lp-pricing-card:hover {
-  box-shadow: 0 20px 40px rgba(0,0,0,0.06);
-  border-color: rgba(0,0,0,0.06);
+  border-color: #111;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.08);
 }
 .lp-pricing-card-pro {
-  background: #fff;
-  border: 2px solid #111;
-  box-shadow: 0 20px 40px rgba(0,0,0,0.06);
   position: relative;
-  transform: translateY(-16px);
-}
-@media (max-width: 640px) {
-  .lp-pricing-card-pro {
-    transform: none;
-  }
-}
-.lp-pricing-card-pro:hover {
-  transform: translateY(-24px);
-}
-@media (max-width: 640px) {
-  .lp-pricing-card-pro:hover {
-    transform: none;
-  }
 }
 .lp-pricing-badge {
   position: absolute;
@@ -788,7 +774,7 @@
 .lp-pricing-period {
   font-size: 14px;
   font-weight: 300;
-  color: var(--lp-text-light);
+  color: #111;
   margin-bottom: 4px;
 }
 .lp-pricing-features {

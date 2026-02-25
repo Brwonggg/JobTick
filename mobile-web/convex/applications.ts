@@ -1,5 +1,7 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import { assertMaxLength, assertInEnum, APPLICATION_STATUSES } from "./lib/validators";
+import { rateLimiter } from "./lib/rateLimits";
 
 export const list = query({
   args: {},
@@ -78,8 +80,13 @@ export const create = mutation({
     status: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    // SECURITY: Input validation + rate limiting
+    assertMaxLength(args.notes, 5_000, "notes");
+    assertInEnum(args.status, [...APPLICATION_STATUSES], "status");
+
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
+    await rateLimiter.limit(ctx, "createApplication", { key: identity.subject, throws: true });
 
     const user = await ctx.db
       .query("users")
@@ -110,6 +117,10 @@ export const update = mutation({
     tailoredResumeId: v.optional(v.id("resumes")),
   },
   handler: async (ctx, args) => {
+    // SECURITY: Input validation
+    assertMaxLength(args.notes, 5_000, "notes");
+    assertInEnum(args.status, [...APPLICATION_STATUSES], "status");
+
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
 

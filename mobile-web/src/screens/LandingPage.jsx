@@ -20,6 +20,13 @@ const ArrowRightIcon = () => (
 
 const LayoutDashboardIcon = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M4 2h10l6 6v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/>
+    <polyline points="14 2 14 8 20 8"/>
+  </svg>
+);
+
+const DashboardIcon = () => (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
     <path d="M12 3l9 4.5v9L12 21l-9-4.5v-9L12 3z"/>
     <path d="M12 3v18M3 7.5l9 4.5 9-4.5"/>
   </svg>
@@ -262,7 +269,7 @@ function LandingPage() {
                 Everything connects.<br />Nothing slows you down.
               </h2>
               <ul className="lp-workflow-feats">
-                <li><div className="lp-workflow-feat-icon"><LayoutDashboardIcon /></div><span>Never miss an opportunity again</span></li>
+                <li><div className="lp-workflow-feat-icon"><DashboardIcon /></div><span>Never miss an opportunity again</span></li>
                 <li><div className="lp-workflow-feat-icon"><BriefcaseIcon /></div><span>Job insights to find your match</span></li>
                 <li><div className="lp-workflow-feat-icon"><LayersIcon /></div><span>Smart ATS resume building</span></li>
                 <li><div className="lp-workflow-feat-icon"><CheckIcon /></div><span>Your entire pipeline here in one place</span></li>
@@ -355,7 +362,7 @@ function LandingPage() {
                 </button>
                 <div
                   className="lp-pricing-toggle-pill"
-                  style={{ transform: isYearly ? 'translateX(100px)' : 'translateX(0)' }}
+                  style={{ transform: isYearly ? 'translateX(140px)' : 'translateX(0)' }}
                 />
               </div>
             </motion.div>
@@ -366,21 +373,23 @@ function LandingPage() {
               className="lp-pricing-card"
               initial={{ opacity: 0, y: 30 }}
               whileInView={{ opacity: 1, y: 0 }}
+              whileHover={{ y: -8, transition: { type: 'tween', duration: 0.25, ease: [0.16, 1, 0.3, 1] } }}
               viewport={{ once: true }}
               transition={{ duration: 0.6 }}
             >
               <h3 className="lp-pricing-plan-name">Starter</h3>
               <div className="lp-pricing-price">
                 <span className="lp-pricing-amount">$0</span>
-                <span className="lp-pricing-period">/forever</span>
               </div>
               <ul className="lp-pricing-features">
-                <li><CheckIcon /> Up to 50 tracked jobs</li>
-                <li><CheckIcon /> Basic resume tailoring</li>
-                <li><CheckIcon /> Standard templates</li>
-                <li><CheckIcon /> Email support</li>
+                <li><CheckIcon /> 2 resume uploads</li>
+                <li><CheckIcon /> 3 AI tailoring uses / month</li>
+                <li><CheckIcon /> 10 saved jobs</li>
+                <li><CheckIcon /> 10 application tracking slots</li>
+                <li><CheckIcon /> PDF export</li>
+                <li><CheckIcon /> Job search &amp; filters</li>
               </ul>
-              <button className="lp-pricing-btn-secondary" onClick={() => navigate('/register')}>
+              <button className="lp-pricing-btn-primary" onClick={() => navigate('/register')}>
                 Get started
               </button>
             </motion.div>
@@ -389,21 +398,25 @@ function LandingPage() {
               className="lp-pricing-card lp-pricing-card-pro"
               initial={{ opacity: 0, y: 30 }}
               whileInView={{ opacity: 1, y: 0 }}
+              whileHover={{ y: -8, transition: { type: 'tween', duration: 0.25, ease: [0.16, 1, 0.3, 1] } }}
               viewport={{ once: true }}
               transition={{ duration: 0.6, delay: 0.1 }}
             >
               <div className="lp-pricing-badge">Most popular</div>
               <h3 className="lp-pricing-plan-name">Pro</h3>
               <div className="lp-pricing-price">
-                <span className="lp-pricing-amount">${isYearly ? '23' : '29'}</span>
+                <span className="lp-pricing-amount">${isYearly ? '15' : '19'}</span>
                 <span className="lp-pricing-period">/month</span>
               </div>
               <ul className="lp-pricing-features">
-                <li><CheckIcon /> <strong>Unlimited</strong> tracked jobs</li>
-                <li><CheckIcon /> Advanced AI resume tailoring</li>
+                <li><CheckIcon /> Unlimited resume uploads</li>
+                <li><CheckIcon /> Unlimited AI tailoring</li>
                 <li><CheckIcon /> Cover letter generation</li>
-                <li><CheckIcon /> Priority support</li>
-                <li><CheckIcon /> Advanced analytics</li>
+                <li><CheckIcon /> Job match scoring</li>
+                <li><CheckIcon /> Long-term recommendations</li>
+                <li><CheckIcon /> Unlimited saved jobs &amp; tracking</li>
+                <li><CheckIcon /> Conversion stats &amp; Sankey diagram</li>
+                <li><CheckIcon /> Company insights</li>
               </ul>
               <button className="lp-pricing-btn-primary" onClick={() => navigate('/register')}>
                 Get started

@@ -1,5 +1,12 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import {
+  assertInEnum,
+  assertMaxLength,
+  assertNumberBounds,
+  OUTCOME_VALUES,
+  FEEDBACK_ACTIONS,
+} from "./lib/validators";
 
 export const record = mutation({
   args: {
@@ -9,6 +16,10 @@ export const record = mutation({
     scoreAtSubmission: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
+    // SECURITY: Input validation
+    assertInEnum(args.outcome, [...OUTCOME_VALUES], "outcome");
+    assertNumberBounds(args.scoreAtSubmission, 0, 100, "scoreAtSubmission");
+
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
 
@@ -67,6 +78,12 @@ export const recordFeedback = mutation({
     originalText: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    // SECURITY: Input validation
+    assertMaxLength(args.suggestionSection, 200, "suggestionSection");
+    assertMaxLength(args.suggestionText, 10_000, "suggestionText");
+    assertMaxLength(args.originalText, 10_000, "originalText");
+    assertInEnum(args.action, [...FEEDBACK_ACTIONS], "action");
+
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
 

@@ -5,6 +5,7 @@
   "private": true,
   "dependencies": {
     "@clerk/clerk-react": "^5.61.1",
+    "@convex-dev/rate-limiter": "^0.3.2",
     "axios": "^1.6.5",
     "convex": "^1.32.0",
     "framer-motion": "^12.34.3",
@@ -13,7 +14,8 @@
     "pdf-parse": "1.1.1",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "react-router-dom": "^6.21.1"
+    "react-router-dom": "^6.21.1",
+    "svix": "^1.86.0"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.2.1",

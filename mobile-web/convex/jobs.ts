@@ -1,6 +1,8 @@
 import { v } from "convex/values";
 import { mutation, query, action, internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
+import { assertMaxLength, assertNumberBounds } from "./lib/validators";
+import { rateLimiter } from "./lib/rateLimits";
 
 // ---- Queries ----
 
@@ -12,6 +14,10 @@ export const list = query({
   },
   returns: v.array(v.any()),
   handler: async (ctx, args) => {
+    // SECURITY: Input bounds validation
+    assertMaxLength(args.search, 200, "search");
+    assertNumberBounds(args.limit, 1, 100, "limit");
+
     let jobs;
 
     if (args.search) {
@@ -245,6 +251,15 @@ export const searchTheirStack = action({
   },
   returns: v.array(v.string()),
   handler: async (ctx, args) => {
+    // SECURITY: Input validation + rate limiting
+    assertMaxLength(args.query, 200, "query");
+    assertMaxLength(args.location, 200, "location");
+    assertNumberBounds(args.page, 0, 100, "page");
+
+    const identity = await ctx.auth.getUserIdentity();
+    const key = identity?.subject ?? "anonymous";
+    await rateLimiter.limit(ctx, "apiSearch", { key, throws: true });
+
     const apiKey = process.env.THEIRSTACK_API_KEY;
 
     // --- MOCK MODE: no API key set, return sample data for UI testing ---
@@ -393,6 +408,8 @@ export const getCompanyLogo = action({
   args: { company: v.string() },
   returns: v.object({ logoUrl: v.string() }),
   handler: async (ctx, args) => {
+    // SECURITY: Input length validation
+    assertMaxLength(args.company, 200, "company");
     // Try Clearbit logo API (free, no key needed)
     const domain = args.company
       .toLowerCase()
