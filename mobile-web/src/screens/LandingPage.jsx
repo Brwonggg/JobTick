@@ -22,6 +22,10 @@ const LayoutDashboardIcon = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
     <path d="M4 2h10l6 6v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/>
     <polyline points="14 2 14 8 20 8"/>
+    {/* scribble lines */}
+    <line x1="7" y1="11" x2="12" y2="11" strokeWidth="1.2" strokeLinecap="round"/>
+    <line x1="7" y1="14" x2="15" y2="14" strokeWidth="1.2" strokeLinecap="round"/>
+    <line x1="7" y1="17" x2="15" y2="17" strokeWidth="1.2" strokeLinecap="round"/>
   </svg>
 );
 
@@ -153,18 +157,20 @@ function LandingPage() {
       {/* Header */}
       <header className={`lp-header lp-header-animate${scrolled ? ' scrolled' : ''}`}>
         <div className="lp-header-inner">
-          <div className="lp-logo" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
-            <div className="lp-logo-icon">
-              <BriefcaseIcon />
+          <div className="lp-header-left">
+            <div className="lp-logo" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+              <div className="lp-logo-icon">
+                <BriefcaseIcon />
+              </div>
+              <span className="lp-logo-name">JobTailor</span>
             </div>
-            <span className="lp-logo-name">JobTailor</span>
-          </div>
 
-          <nav className="lp-nav">
-            <a href="#about">About</a>
-            <a href="#features">Features</a>
-            <a href="#pricing">Pricing</a>
-          </nav>
+            <nav className="lp-nav">
+              <button onClick={() => window.scrollTo({ top: document.getElementById('about').getBoundingClientRect().top + window.scrollY - 80, behavior: 'smooth' })}>About</button>
+              <button onClick={() => window.scrollTo({ top: document.getElementById('features').getBoundingClientRect().top + window.scrollY - 80, behavior: 'smooth' })}>Features</button>
+              <button onClick={() => window.scrollTo({ top: document.getElementById('pricing').getBoundingClientRect().top + window.scrollY - 80, behavior: 'smooth' })}>Pricing</button>
+            </nav>
+          </div>
 
           <div className="lp-header-actions">
             <button className="lp-btn-ghost" onClick={() => navigate('/login')}>
@@ -194,8 +200,8 @@ function LandingPage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.2, duration: 0.8, ease }}
             >
-              Land your next role <br />
-              <span className="lp-hero-title-gradient">beautifully.</span>
+              Land the Next Role <br />
+              <span className="lp-hero-title-gradient">You Want.</span>
             </motion.h1>
 
             <motion.p
@@ -204,8 +210,7 @@ function LandingPage() {
               animate={{ opacity: 1 }}
               transition={{ delay: 0.4, duration: 0.8 }}
             >
-              Track your job hunt, tailor your applications, and stay calm doing it.
-              A workspace designed for peace in progress.
+              Go from job description to tailored, ATS-optimised resume in seconds, not hours — injecting the right keywords, explaining every change, and keeping you in control. The <span className="lp-hero-sub-bold">AI-powered workspace</span> where every application is your best one.
             </motion.p>
 
             <motion.div
@@ -222,52 +227,8 @@ function LandingPage() {
           </motion.div>
         </section>
 
-        {/* Dashboard Preview */}
-        <section className="lp-preview-section">
-          <motion.div
-            className="lp-glass-card lp-preview-panel"
-            initial={{ opacity: 0, rotateX: 10, y: 100 }}
-            whileInView={{ opacity: 1, rotateX: 0, y: 0 }}
-            viewport={{ once: true, margin: '-100px' }}
-            transition={{ duration: 1, ease }}
-          >
-            <div className="lp-preview-inner">
-              {/* Sidebar */}
-              <div className="lp-preview-sidebar">
-                <div className="lp-preview-sidebar-title" />
-                {[...Array(5)].map((_, i) => (
-                  <div key={i} className="lp-preview-sidebar-item" />
-                ))}
-              </div>
-              {/* Main Content */}
-              <div className="lp-preview-main">
-                <div className="lp-preview-toolbar">
-                  <div className="lp-preview-toolbar-title" />
-                  <div className="lp-preview-toolbar-btn" />
-                </div>
-                <div className="lp-preview-kanban">
-                  {[...Array(3)].map((_, i) => (
-                    <div key={i} className="lp-preview-col">
-                      <div className="lp-preview-col-label" />
-                      <div className="lp-preview-card">
-                        <div className="lp-preview-card-line" style={{ width: '64px' }} />
-                      </div>
-                      {i === 0 && (
-                        <div className="lp-preview-card">
-                          <div className="lp-preview-card-line" style={{ width: '80px' }} />
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-            <div className="lp-preview-gradient" />
-          </motion.div>
-        </section>
-
         {/* Workflow Section */}
-        <section className="lp-workflow">
+        <section className="lp-workflow" id="about">
           <div className="lp-workflow-grid">
             <div className="lp-workflow-left">
               <p className="lp-workflow-eyebrow">Built to facilitate you</p>
