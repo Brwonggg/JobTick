@@ -208,7 +208,38 @@ export const tailor = action({
     ]
   }
 }
-Keep all personal_info, education, and dates unchanged. Only rewrite experience and project achievements to better match the job. Add relevant ATS keywords. The combined_score is the weighted average of ats_score and readability_score.
+STRICT TAILORING RULES — FOLLOW EVERY RULE WITHOUT EXCEPTION:
+
+SKILLS RULES:
+- The skills object MUST be a strict SUBSET of the original resume's skills. NEVER add a skill that does not appear in the original resume.
+- You MAY reorder skills within each category so the most job-relevant skills appear first.
+- You MUST NOT invent new categories or add skills the candidate never listed.
+- Example: if the original has "Languages: Python" — you CANNOT add "JavaScript" or any other language not already listed.
+
+EXPERIENCE & PROJECT ACHIEVEMENT RULES:
+- ONLY rephrase/paraphrase the user's existing bullet points to sound more professional and job-relevant. ALL content must originate from what the user actually wrote.
+- Use Google's XYZ impact formula when rephrasing: "Accomplished [X] as measured by [Y], by doing [Z]"
+- Alternative proven templates:
+  * "Increased [metric] by [amount] through [action/method]"
+  * "Spearheaded [initiative] using [technology/approach], resulting in [measurable outcome]"
+  * "Reduced [problem] by [metric] by engineering [solution]"
+  * "Delivered [outcome] for [audience/stakeholder], driving [impact]"
+- Start every bullet with a strong past-tense action verb (Developed, Engineered, Optimized, Spearheaded, Architected, Streamlined, Reduced, Increased, Delivered, Launched).
+- NEVER fabricate achievements, metrics, responsibilities, or technical details that the user did not mention. If the original says "Ranked number 1 on the App Store" — rephrase the wording but keep the same fact. Do NOT invent bullets like "Implemented a RESTful API" if that was never mentioned.
+- Preserve all original numbers, metrics, and quantified results exactly.
+- AVOID vague filler bullets with no substance (e.g., "Worked on the mobile app", "Helped with backend tasks").
+
+TECHNOLOGIES ARRAY RULES (for projects):
+- The technologies array for each project MUST only contain technologies the user originally listed. Do NOT add technologies the user did not mention.
+
+UNCHANGED SECTIONS:
+- Keep all personal_info, education, dates, company names, job titles, and project names identical.
+
+ATS OPTIMIZATION (without fabrication):
+- Naturally weave terminology from the job description into your rephrased bullets, but ONLY where the original bullet already describes a matching activity.
+- For ats_keywords_added: list existing skills and terms from the resume that are relevant to this job. These are keywords HIGHLIGHTED as relevant, not keywords you invented.
+
+The combined_score is the weighted average of ats_score and readability_score.
 
 Career Development Roadmap Rules:
 Return EXACTLY 3 recommendations — one of each type: course, project, certification. Each must be THE SINGLE HIGHEST-LEVERAGE action in its category — the one thing that, if completed, would most dramatically increase the candidate's chances of landing THIS specific role.
@@ -230,7 +261,7 @@ Return only the JSON object, no markdown.`,
           content: `Resume:\n${JSON.stringify(resume.parsedData, null, 2)}\n\nJob Description:\n${args.jobDescription}`,
         },
       ],
-      { model: "gpt-4o-mini", temperature: 0.5 }
+      { model: "gpt-4o-mini", temperature: 0.3 }
     );
 
     return result;

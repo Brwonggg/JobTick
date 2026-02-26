@@ -1,13 +1,15 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { useAuth, useSignIn, useSignUp } from '@clerk/clerk-react';
+import { useNavigate, useLocation, Navigate } from 'react-router-dom';
+import { useAuth, useSignIn, useSignUp, useClerk } from '@clerk/clerk-react';
 
 function AuthScreen() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn } = useAuth();
   const { signIn, setActive: setSignInActive, isLoaded: signInLoaded } = useSignIn();
   const { signUp, setActive: setSignUpActive, isLoaded: signUpLoaded } = useSignUp();
+  const { signOut } = useClerk();
+  const [signingOut, setSigningOut] = useState(false);
 
   const [activeTab, setActiveTab] = useState(
     location.pathname === '/register' ? 'register' : 'login'
@@ -29,11 +31,6 @@ function AuthScreen() {
   useEffect(() => {
     setActiveTab(location.pathname === '/register' ? 'register' : 'login');
   }, [location.pathname]);
-
-  // Redirect already signed-in users
-  useEffect(() => {
-    if (isSignedIn) navigate('/home', { replace: true });
-  }, [isSignedIn, navigate]);
 
   const switchTab = (tab) => {
     setActiveTab(tab);
@@ -85,6 +82,17 @@ function AuthScreen() {
       setRegisterLoading(false);
     }
   };
+
+  // If user is signed in and lands on /login or /register, sign them out
+  // so the auth form is accessible (explicitly visiting login = wanting to re-auth)
+  useEffect(() => {
+    if (isLoaded && isSignedIn && !signingOut) {
+      setSigningOut(true);
+      signOut().finally(() => setSigningOut(false));
+    }
+  }, [isLoaded, isSignedIn]);
+
+  if (!isLoaded || signingOut) return null;
 
   return (
     <div className="auth-split">

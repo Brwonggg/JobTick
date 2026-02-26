@@ -9,7 +9,9 @@
  */
 
 import type * as applications from "../applications.js";
+import type * as crons from "../crons.js";
 import type * as http from "../http.js";
+import type * as jobActions from "../jobActions.js";
 import type * as jobs from "../jobs.js";
 import type * as lib_openai from "../lib/openai.js";
 import type * as lib_rateLimits from "../lib/rateLimits.js";
@@ -17,6 +19,7 @@ import type * as lib_validators from "../lib/validators.js";
 import type * as outcomes from "../outcomes.js";
 import type * as resumeActions from "../resumeActions.js";
 import type * as resumes from "../resumes.js";
+import type * as simplifyJobs from "../simplifyJobs.js";
 import type * as users from "../users.js";
 
 import type {
@@ -27,7 +30,9 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   applications: typeof applications;
+  crons: typeof crons;
   http: typeof http;
+  jobActions: typeof jobActions;
   jobs: typeof jobs;
   "lib/openai": typeof lib_openai;
   "lib/rateLimits": typeof lib_rateLimits;
@@ -35,6 +40,7 @@ declare const fullApi: ApiFromModules<{
   outcomes: typeof outcomes;
   resumeActions: typeof resumeActions;
   resumes: typeof resumes;
+  simplifyJobs: typeof simplifyJobs;
   users: typeof users;
 }>;
 

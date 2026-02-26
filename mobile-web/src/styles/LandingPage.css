@@ -262,9 +262,9 @@
 }
 .lp-btn-start {
   position: relative;
-  background: #F4F4F5;
-  border: 1px solid #E4E4E7;
-  color: var(--lp-text);
+  background: #111;
+  border: 1px solid #111;
+  color: #fff;
   cursor: pointer;
   font-size: 15px;
   font-weight: 500;
@@ -278,7 +278,8 @@
   overflow: hidden;
 }
 .lp-btn-start:hover {
-  background: #fff;
+  background: #333;
+  color: #fff;
   box-shadow: 0 8px 32px rgba(138, 141, 255, 0.15);
   transform: translateY(-4px);
 }
@@ -450,13 +451,13 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 24px;
-  padding-top: 80px;
+  gap: 48px;
+  padding-top: 140px;
 }
 .lp-workflow-line {
   position: absolute;
   left: 27px;
-  top: 48px;
+  top: 108px;
   bottom: 48px;
   width: 1px;
   background: linear-gradient(to bottom, transparent, #E4E4E7, transparent);
@@ -624,11 +625,6 @@
   display: flex;
   flex-direction: column;
   box-shadow: 0 4px 24px rgba(0,0,0,0.10);
-  transition: box-shadow 0.3s ease, border-color 0.3s ease;
-}
-.lp-pricing-card:hover {
-  border-color: #111;
-  box-shadow: 0 20px 40px rgba(0,0,0,0.08);
 }
 .lp-pricing-card-pro {
   position: relative;
@@ -708,7 +704,7 @@
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
-  transition: background 0.2s ease, box-shadow 0.2s ease;
+  transition: background 0.5s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.5s cubic-bezier(0.22, 1, 0.36, 1), transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .lp-pricing-btn-secondary:hover {
   background: #fff;
@@ -729,7 +725,7 @@
   font-weight: 500;
   cursor: pointer;
   box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-  transition: background 0.2s ease, box-shadow 0.2s ease;
+  transition: background 0.5s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.5s cubic-bezier(0.22, 1, 0.36, 1), transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .lp-pricing-btn-primary:hover {
   background: #000;

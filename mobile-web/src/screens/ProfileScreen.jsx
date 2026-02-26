@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useAction } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import ScoreDisplay from '../components/ScoreDisplay';
@@ -7,7 +8,13 @@ import ResumeCreator from '../components/ResumeCreator';
 import ResumeViewer from '../components/ResumeViewer';
 
 function ProfileScreen() {
-  const [activeTab, setActiveTab] = useState('resumes');
+  const [searchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState(() => searchParams.get('tab') || 'resumes');
+
+  useEffect(() => {
+    const tab = searchParams.get('tab');
+    if (tab) setActiveTab(tab);
+  }, [searchParams]);
 
   // Upload state
   const [uploadFile, setUploadFile] = useState(null);
@@ -193,10 +200,10 @@ function ProfileScreen() {
     let tipIndex = 0;
     const tipInterval = setInterval(() => {
       tipIndex = (tipIndex + 1) % TAILOR_TIPS.length;
-      setTailorTipAnim('fade-out');
+      setTailorTipAnim('exiting');
       setTimeout(() => {
         setTailorTip(tipIndex);
-        setTailorTipAnim('fade-in');
+        setTailorTipAnim('entering');
       }, 300);
     }, 2500);
 
@@ -297,27 +304,6 @@ function ProfileScreen() {
 
   return (
     <div className="screen">
-      {/* Tab Navigation */}
-      <div className="tab-nav">
-        <button
-          className={`tab-btn ${activeTab === 'create' ? 'active' : ''}`}
-          onClick={() => setActiveTab('create')}
-        >
-          Create
-        </button>
-        <button
-          className={`tab-btn ${activeTab === 'tailor' ? 'active' : ''}`}
-          onClick={() => setActiveTab('tailor')}
-        >
-          Tailor
-        </button>
-        <button
-          className={`tab-btn ${activeTab === 'resumes' ? 'active' : ''}`}
-          onClick={() => setActiveTab('resumes')}
-        >
-          Resumes
-        </button>
-      </div>
 
       {/* Resumes Tab */}
       {activeTab === 'resumes' && (
@@ -414,18 +400,20 @@ function ProfileScreen() {
                             onChange={() => toggleSelect(resume._id)}
                           />
                           {renamingId === resume._id ? (
-                            <div style={{ flex: 1, display: 'flex', gap: '6px', alignItems: 'center' }}>
-                              <input
-                                type="text"
-                                className="form-input"
-                                value={renameValue}
-                                onChange={(e) => setRenameValue(e.target.value)}
-                                onKeyDown={(e) => { if (e.key === 'Enter') handleRename(resume._id); if (e.key === 'Escape') setRenamingId(null); }}
-                                autoFocus
-                                style={{ padding: '4px 8px', fontSize: '14px' }}
-                              />
-                              <button className="btn btn-sm btn-primary" style={{ padding: '4px 8px', fontSize: '12px' }} onClick={() => handleRename(resume._id)}>Save</button>
-                              <button className="btn btn-sm btn-outline" style={{ padding: '4px 8px', fontSize: '12px' }} onClick={() => setRenamingId(null)}>Cancel</button>
+                            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                              <div style={{ display: 'inline-grid', minWidth: '60px', maxWidth: '320px' }}>
+                                <span style={{ gridArea: '1/1', visibility: 'hidden', whiteSpace: 'pre', fontSize: '14px', fontFamily: 'inherit', padding: '0 10px', fontWeight: '600' }}>{renameValue || ' '}</span>
+                                <input
+                                  type="text"
+                                  value={renameValue}
+                                  onChange={(e) => setRenameValue(e.target.value)}
+                                  onKeyDown={(e) => { if (e.key === 'Enter') handleRename(resume._id); if (e.key === 'Escape') setRenamingId(null); }}
+                                  autoFocus
+                                  style={{ gridArea: '1/1', width: '100%', height: '32px', padding: '0 10px', fontSize: '14px', fontWeight: '600', border: '1.5px solid #CBD5E1', borderRadius: '8px', outline: 'none', background: '#fff', color: '#111', fontFamily: 'inherit' }}
+                                />
+                              </div>
+                              <button onClick={() => handleRename(resume._id)} style={{ height: '32px', padding: '0 14px', fontSize: '13px', fontWeight: '500', background: '#111', color: '#fff', border: 'none', borderRadius: '8px', cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' }}>Save</button>
+                              <button onClick={() => setRenamingId(null)} style={{ height: '32px', padding: '0 4px', fontSize: '13px', fontWeight: '400', background: 'none', color: '#94A3B8', border: 'none', cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' }}>Cancel</button>
                             </div>
                           ) : (
                             <>
@@ -684,9 +672,9 @@ function ProfileScreen() {
                 const typeLabels = { certification: 'Certification', course: 'Course', project: 'Project' };
                 return (
                   <div className="card">
-                    <div className="card-title">Recommendations</div>
+                    <div className="card-title">Career Gap Analysis</div>
                     <p style={{ fontSize: '13px', color: '#64748B', margin: '0 0 12px 0' }}>
-                      Career development roadmap to strengthen your candidacy:
+                      Skills and experience gaps to close for this role:
                     </p>
                     {recs.map((rec, i) => (
                       <div key={i} style={{ marginBottom: i < recs.length - 1 ? '16px' : 0 }}>
@@ -717,7 +705,7 @@ function ProfileScreen() {
               {/* ATS keywords added */}
               {tailorResult.insights?.ats_keywords_added && tailorResult.insights.ats_keywords_added.length > 0 && (
                 <div className="card">
-                  <div className="card-title">ATS Keywords Added</div>
+                  <div className="card-title">ATS Keywords Highlighted</div>
                   <div className="tailor-keywords">
                     {tailorResult.insights.ats_keywords_added.map((kw, i) => (
                       <span key={i} className="tailor-keyword-tag">
@@ -781,7 +769,7 @@ function ProfileScreen() {
                       <div className="preview-personal">
                         {tailorResult.tailored_resume.personal_info.name && <div className="preview-name">{tailorResult.tailored_resume.personal_info.name}</div>}
                         <div className="preview-contact-row">
-                          {[tailorResult.tailored_resume.personal_info.email, tailorResult.tailored_resume.personal_info.phone, tailorResult.tailored_resume.personal_info.location].filter(Boolean).join(' | ')}
+                          {[tailorResult.tailored_resume.personal_info.email, tailorResult.tailored_resume.personal_info.phone, tailorResult.tailored_resume.personal_info.location, tailorResult.tailored_resume.personal_info.linkedin, tailorResult.tailored_resume.personal_info.github].filter(Boolean).join(' | ')}
                         </div>
                       </div>
                     </div>
@@ -838,6 +826,22 @@ function ProfileScreen() {
                   )}
 
                   <div style={{ display: 'flex', gap: '12px', marginTop: '16px' }}>
+                    <button
+                      className="btn btn-primary"
+                      onClick={async () => {
+                        try {
+                          await createResume({
+                            title: `Tailored — ${new Date().toLocaleDateString()}`,
+                            parsedData: tailorResult.tailored_resume,
+                          });
+                          setActiveTab('resumes');
+                        } catch (e) {
+                          alert('Failed to save: ' + e.message);
+                        }
+                      }}
+                    >
+                      Save Tailored Resume
+                    </button>
                     <button
                       className="btn btn-outline"
                       onClick={() => { setTailorResult(null); setSuggestions([]); setOriginalResumeData(null); setSuggestionsReviewed(false); setSuggestionDecisions({}); }}

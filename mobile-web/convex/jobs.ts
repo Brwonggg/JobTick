@@ -230,6 +230,24 @@ export const markExpiredJobs = mutation({
   },
 });
 
+// One-off: fix jobType for existing jobs whose title contains "intern"
+export const fixInternJobTypes = mutation({
+  args: {},
+  returns: v.number(),
+  handler: async (ctx) => {
+    const jobs = await ctx.db.query("jobs").collect();
+    let count = 0;
+    const now = Date.now();
+    for (const job of jobs) {
+      if (/intern/i.test(job.title || "") && job.jobType !== "Internship") {
+        await ctx.db.patch(job._id, { jobType: "Internship", updatedAt: now });
+        count++;
+      }
+    }
+    return count;
+  },
+});
+
 // ---- Queries (by IDs) ----
 
 export const getByIds = query({
@@ -350,6 +368,7 @@ export const searchTheirStack = action({
       if (statuses.includes("part_time")) jobType = "Part-time";
       else if (statuses.includes("contract")) jobType = "Contract";
       else if (statuses.includes("internship")) jobType = "Internship";
+      if (/intern/i.test(job.job_title || job.title || "")) jobType = "Internship";
 
       // Build location string
       let location = job.location || job.short_location || "";

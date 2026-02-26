@@ -166,9 +166,9 @@ function LandingPage() {
             </div>
 
             <nav className="lp-nav">
-              <button onClick={() => window.scrollTo({ top: document.getElementById('about').getBoundingClientRect().top + window.scrollY - 80, behavior: 'smooth' })}>About</button>
-              <button onClick={() => window.scrollTo({ top: document.getElementById('features').getBoundingClientRect().top + window.scrollY - 80, behavior: 'smooth' })}>Features</button>
-              <button onClick={() => window.scrollTo({ top: document.getElementById('pricing').getBoundingClientRect().top + window.scrollY - 80, behavior: 'smooth' })}>Pricing</button>
+              <button onClick={() => window.scrollTo({ top: document.getElementById('about').getBoundingClientRect().top + window.scrollY + 20, behavior: 'smooth' })}>About</button>
+              <button onClick={() => window.scrollTo({ top: document.getElementById('features').getBoundingClientRect().top + window.scrollY - 200, behavior: 'smooth' })}>Features</button>
+              <button onClick={() => window.scrollTo({ top: document.getElementById('pricing').getBoundingClientRect().top + window.scrollY + 45, behavior: 'smooth' })}>Pricing</button>
             </nav>
           </div>
 
@@ -185,7 +185,7 @@ function LandingPage() {
 
       <main className="lp-main">
         {/* Hero */}
-        <section className="lp-hero" id="about">
+        <section className="lp-hero">
           <motion.div
             className="lp-glass-card lp-hero-card"
             initial={{ opacity: 0, y: 30 }}
@@ -342,7 +342,7 @@ function LandingPage() {
               whileInView={{ opacity: 1, y: 0 }}
               whileHover={{ y: -8, transition: { type: 'tween', duration: 0.25, ease: [0.16, 1, 0.3, 1] } }}
               viewport={{ once: true }}
-              transition={{ duration: 0.6 }}
+              transition={{ duration: 0.6, y: { duration: 0.35, ease: [0.22, 1, 0.36, 1] } }}
             >
               <h3 className="lp-pricing-plan-name">Starter</h3>
               <div className="lp-pricing-price">
@@ -368,7 +368,7 @@ function LandingPage() {
               whileInView={{ opacity: 1, y: 0 }}
               whileHover={{ y: -8, transition: { type: 'tween', duration: 0.25, ease: [0.16, 1, 0.3, 1] } }}
               viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: 0.1 }}
+              transition={{ duration: 0.6, delay: 0.1, y: { duration: 0.35, ease: [0.22, 1, 0.36, 1] } }}
             >
               <div className="lp-pricing-badge">Most popular</div>
               <h3 className="lp-pricing-plan-name">Pro</h3>
@@ -382,7 +382,7 @@ function LandingPage() {
                 <li><CheckIcon /> Unlimited AI tailoring</li>
                 <li><CheckIcon /> Cover letter generation</li>
                 <li><CheckIcon /> Job match scoring</li>
-                <li><CheckIcon /> Long-term recommendations</li>
+                <li><CheckIcon /> Career gap analysis</li>
                 <li><CheckIcon /> Unlimited saved jobs &amp; tracking</li>
                 <li><CheckIcon /> Conversion stats &amp; Sankey diagram</li>
                 <li><CheckIcon /> Company insights</li>

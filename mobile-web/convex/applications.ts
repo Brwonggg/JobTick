@@ -78,6 +78,7 @@ export const create = mutation({
     tailoredResumeId: v.optional(v.id("resumes")),
     notes: v.optional(v.string()),
     status: v.optional(v.string()),
+    appliedAt: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     // SECURITY: Input validation + rate limiting
@@ -100,6 +101,7 @@ export const create = mutation({
       jobId: args.jobId,
       tailoredResumeId: args.tailoredResumeId,
       status: args.status ?? "not_started",
+      appliedAt: args.appliedAt,
       notes: args.notes,
       createdAt: now,
       updatedAt: now,

@@ -207,6 +207,19 @@ function SearchScreen() {
         </button>
       </div>
 
+      <div style={{ padding: '4px 16px', fontSize: '13px', color: '#94A3B8' }}>
+        <a
+          href="https://wellfound.com/jobs"
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ color: '#64748B', textDecoration: 'none' }}
+          onMouseOver={(e) => e.target.style.color = '#3B82F6'}
+          onMouseOut={(e) => e.target.style.color = '#64748B'}
+        >
+          Browse startup jobs on Wellfound &rarr;
+        </a>
+      </div>
+
       {searchError && (
         <div style={{ padding: '8px 16px', color: '#EF4444', fontSize: '14px' }}>
           {searchError}

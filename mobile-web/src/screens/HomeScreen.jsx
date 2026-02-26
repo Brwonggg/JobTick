@@ -1,84 +1,210 @@
-import { useState } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQuery, useMutation } from 'convex/react';
+import { useQuery, useMutation, useAction } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import OutcomePrompt from '../components/OutcomePrompt';
-import JobDetailModal from '../components/JobDetailModal';
 
-// Helper: clean company name into a domain-like string for logo APIs
-const cleanCompanyDomain = (company) => {
-  if (!company) return '';
-  let name = company.toLowerCase();
-  const suffixes = ['pte ltd', 'pte. ltd.', 'pvt ltd', 'pvt. ltd.', 'inc.', 'inc', 'llc', 'ltd.', 'ltd', 'corp.', 'corp', 'co.', 'group', 'holdings', 'international', 'technologies', 'technology', 'solutions', 'services', 'consulting'];
-  for (const suffix of suffixes) {
-    name = name.replace(new RegExp(`[,\\s]+${suffix.replace(/\./g, '\\.')}\\s*$`, 'i'), '');
-  }
-  name = name.replace(/\s*&\s*\w+/g, '');
-  const regions = ['singapore', 'australia', 'asia', 'asia pacific', 'japan', 'china', 'india', 'europe', 'global', 'worldwide'];
-  for (const region of regions) {
-    name = name.replace(new RegExp(`[,\\s]+${region}\\s*$`, 'i'), '');
-  }
-  return name.trim().replace(/[^a-z0-9]/g, '');
-};
+const STATUS_OPTIONS = [
+  { value: 'not_started', label: 'Not Started', color: '#E2E2E2', textColor: '#555' },
+  { value: 'applied', label: 'Applied', color: '#D3E5FF', textColor: '#1A56DB' },
+  { value: 'interview_scheduled', label: 'Interview Scheduled', color: '#FFD4D4', textColor: '#C53030' },
+  { value: 'interviewed', label: 'Interviewed', color: '#FFEAB6', textColor: '#B45309' },
+  { value: 'accepted', label: 'Accepted', color: '#D1FAE5', textColor: '#065F46' },
+  { value: 'rejected', label: 'Rejected', color: '#FEE2E2', textColor: '#991B1B' },
+  { value: 'no_reply', label: 'No Reply', color: '#F0F0F0', textColor: '#777' },
+];
 
-const getFirstWordDomain = (company) => {
-  if (!company) return '';
-  return company.split(/[\s,&.-]/)[0].toLowerCase().replace(/[^a-z0-9]/g, '');
-};
+function TrackerRow({ app, job, index, onStatusChange, onNoteSave, onDeleteRequest }) {
+  const navigate = useNavigate();
+  const [showDropdown, setShowDropdown] = useState(false);
+  const [notes, setNotes] = useState(app.notes || '');
+  const [editingNotes, setEditingNotes] = useState(false);
+  const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
+  const badgeRef = useRef(null);
+  const dropdownRef = useRef(null);
 
-const getLogoUrl = (company) => {
-  const domain = cleanCompanyDomain(company);
-  return domain ? `https://logo.clearbit.com/${domain}.com` : '';
-};
+  const currentStatus = STATUS_OPTIONS.find(s => s.value === app.status) || STATUS_OPTIONS[0];
 
-const toTitleCase = (str) => {
-  if (!str) return '';
-  const smallWords = new Set(['a', 'an', 'and', 'as', 'at', 'but', 'by', 'for', 'in', 'of', 'on', 'or', 'the', 'to']);
-  return str.split(' ').map((word, i) => {
-    if (word === word.toUpperCase() && word.length > 1) return word;
-    if (i === 0 || !smallWords.has(word.toLowerCase())) {
-      return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+  const handleBadgeClick = () => {
+    if (!showDropdown && badgeRef.current) {
+      const rect = badgeRef.current.getBoundingClientRect();
+      setDropdownPos({ top: rect.bottom + 4, left: rect.left });
     }
-    return word.toLowerCase();
-  }).join(' ');
-};
+    setShowDropdown(!showDropdown);
+  };
+
+  const handleNoteBlur = () => {
+    setEditingNotes(false);
+    if (notes !== (app.notes || '')) {
+      onNoteSave(app._id, notes);
+    }
+  };
+
+  return (
+    <tr>
+      <td style={{ color: '#aaa', fontSize: '12px', textAlign: 'center', width: '36px' }}>{index}</td>
+      <td className="tracker-cell-company">
+        <span style={{ cursor: 'pointer' }} onClick={() => navigate(`/apply/${app.jobId}`, { state: { job } })}>
+          {job?.company || '-'}
+        </span>
+      </td>
+      <td>{job?.title || '-'}</td>
+      <td>{job?.salaryRange || '-'}</td>
+      <td className="tracker-cell-status">
+        <div className="status-badge-wrapper">
+          <span
+            ref={badgeRef}
+            className="status-badge"
+            style={{ background: currentStatus.color, color: currentStatus.textColor }}
+            onClick={handleBadgeClick}
+          >
+            {currentStatus.label} ▾
+          </span>
+          {showDropdown && (
+            <div
+              ref={dropdownRef}
+              className="status-dropdown"
+              style={{ position: 'fixed', top: dropdownPos.top, left: dropdownPos.left }}
+            >
+              {STATUS_OPTIONS.map(opt => (
+                <div
+                  key={opt.value}
+                  className="status-dropdown-item"
+                  style={{ background: opt.color, color: opt.textColor }}
+                  onClick={() => { onStatusChange(app._id, opt.value); setShowDropdown(false); }}
+                >
+                  {opt.label}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </td>
+      <td>{job?.location || '-'}</td>
+      <td>{app.appliedAt ? new Date(app.appliedAt).toLocaleDateString() : '-'}</td>
+      <td className="tracker-cell-notes">
+        {editingNotes ? (
+          <input
+            className="notes-input"
+            value={notes}
+            onChange={e => setNotes(e.target.value)}
+            onBlur={handleNoteBlur}
+            onKeyDown={e => e.key === 'Enter' && e.target.blur()}
+            autoFocus
+          />
+        ) : (
+          <span className="notes-display" onClick={() => setEditingNotes(true)}>
+            {notes || 'Click to add...'}
+          </span>
+        )}
+      </td>
+      <td style={{ textAlign: 'center' }}>
+        {job?.sourceUrl ? (
+          <a href={job.sourceUrl} target="_blank" rel="noopener noreferrer" title={job.sourceUrl} style={{ color: '#3B82F6' }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+              <polyline points="15 3 21 3 21 9"/>
+              <line x1="10" y1="14" x2="21" y2="3"/>
+            </svg>
+          </a>
+        ) : '-'}
+      </td>
+      <td className="tracker-cell-actions">
+        <button
+          className="delete-row-btn"
+          onClick={() => onDeleteRequest(app._id, job?.title || '', job?.company || '')}
+          title="Delete"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <polyline points="3 6 5 6 21 6"/>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+          </svg>
+        </button>
+      </td>
+    </tr>
+  );
+}
 
 function HomeScreen() {
   const navigate = useNavigate();
-  const [showSaved, setShowSaved] = useState(false);
-  const [selectedJob, setSelectedJob] = useState(null);
+  const [deleteConfirm, setDeleteConfirm] = useState({ show: false, appId: null, jobTitle: '', company: '' });
+  const [showConversionPopover, setShowConversionPopover] = useState(false);
+  const [linkUrl, setLinkUrl] = useState('');
+  const [addingJob, setAddingJob] = useState(false);
+  const [addJobError, setAddJobError] = useState('');
 
   // Convex reactive queries
-  const allJobs = useQuery(api.jobs.list, { limit: 50 }) ?? [];
-  const savedJobs = useQuery(api.jobs.getBookmarked) ?? [];
+  const allJobs = useQuery(api.jobs.list, { limit: 100 }) ?? [];
   const applications = useQuery(api.applications.list) ?? [];
   const followupApps = useQuery(api.applications.needsFollowup) ?? [];
 
   // Convex mutations
-  const bookmarkJob = useMutation(api.jobs.bookmark);
-  const unbookmarkJob = useMutation(api.jobs.unbookmark);
   const recordOutcome = useMutation(api.outcomes.record);
+  const updateApplication = useMutation(api.applications.update);
+  const removeApplication = useMutation(api.applications.remove);
+  const addFromUrl = useAction(api.jobActions.addFromUrl);
 
-  const loading = allJobs === undefined || savedJobs === undefined;
+  const loading = allJobs === undefined;
 
-  const bookmarkedIds = new Set(savedJobs.map(j => j._id));
-  const appliedJobIds = new Set(applications.filter(a => a.status !== 'saved').map(a => a.jobId));
+  // Map jobId → job for tracker
+  const jobMap = useMemo(() => {
+    const m = new Map();
+    allJobs.forEach(j => m.set(j._id, j));
+    return m;
+  }, [allJobs]);
 
-  // Filter and sort matching jobs
-  const matchingJobs = allJobs
-    .filter(job => job.company && job.company !== 'Unknown Company')
-    .slice(0, 10);
+  // Applied jobs tracker data
+  const appliedApps = applications.filter(a => a.status !== 'saved');
 
-  const toggleSaveJob = async (job) => {
-    const isBookmarked = bookmarkedIds.has(job._id);
+  const stats = useMemo(() => ({
+    applied: appliedApps.filter(a => a.status === 'applied').length,
+    interview: appliedApps.filter(a => ['interview_scheduled', 'interviewed'].includes(a.status)).length,
+    offer: appliedApps.filter(a => a.status === 'accepted').length,
+    rejected: appliedApps.filter(a => ['rejected', 'no_reply'].includes(a.status)).length,
+  }), [appliedApps]);
+
+  const total = stats.applied + stats.interview + stats.offer + stats.rejected;
+
+  const handleStatusChange = async (appId, newStatus) => {
     try {
-      if (isBookmarked) {
-        await unbookmarkJob({ jobId: job._id });
-      } else {
-        await bookmarkJob({ jobId: job._id });
-      }
+      await updateApplication({ id: appId, status: newStatus });
     } catch (err) {
-      console.error('Failed to toggle bookmark:', err);
+      console.error('Failed to update status:', err);
+    }
+  };
+
+  const handleNoteSave = async (appId, notes) => {
+    try {
+      await updateApplication({ id: appId, notes });
+    } catch (err) {
+      console.error('Failed to save notes:', err);
+    }
+  };
+
+  const handleDeleteRequest = (appId, jobTitle, company) => {
+    setDeleteConfirm({ show: true, appId, jobTitle, company });
+  };
+
+  const handleDeleteConfirm = async () => {
+    try {
+      await removeApplication({ id: deleteConfirm.appId });
+    } catch (err) {
+      console.error('Failed to delete application:', err);
+    }
+    setDeleteConfirm({ show: false, appId: null, jobTitle: '', company: '' });
+  };
+
+  const handleAddFromUrl = async () => {
+    if (!linkUrl.trim()) return;
+    setAddingJob(true);
+    setAddJobError('');
+    try {
+      await addFromUrl({ url: linkUrl.trim() });
+      setLinkUrl('');
+    } catch (err) {
+      setAddJobError(err.message || 'Failed to add job');
+    } finally {
+      setAddingJob(false);
     }
   };
 
@@ -93,41 +219,9 @@ function HomeScreen() {
     );
   }
 
-  const displayJobs = showSaved ? savedJobs : matchingJobs;
-
   return (
     <div className="screen">
-      {showSaved ? (
-        <div className="header-row">
-          <h1 className="page-header">Saved Jobs</h1>
-          <div className="header-icons">
-            <button className="bookmark-btn" onClick={() => setShowSaved(false)}>
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="#3B82F6" stroke="#3B82F6" strokeWidth="2">
-                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
-              </svg>
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="header-row">
-          <div></div>
-          <div className="header-icons">
-            <button className="bookmark-btn" onClick={() => setShowSaved(true)}>
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" strokeWidth="2">
-                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
-              </svg>
-            </button>
-          </div>
-        </div>
-      )}
-
-      {!showSaved && (
-        <div className="update-banner">
-          We found {matchingJobs.length} jobs matching your profile
-        </div>
-      )}
-
-      {!showSaved && followupApps.length > 0 && (
+      {followupApps.length > 0 && (
         <div className="followup-section">
           {followupApps.map((app) => (
             <OutcomePrompt
@@ -141,96 +235,118 @@ function HomeScreen() {
         </div>
       )}
 
-      {showSaved && savedJobs.length === 0 ? (
-        <div className="empty-state">
-          <div className="empty-icon"></div>
-          <div className="empty-title">No saved jobs yet</div>
-          <div className="empty-text">Tap the bookmark icon on jobs to save them for later</div>
-          <button className="btn btn-primary" onClick={() => setShowSaved(false)}>
-            Browse Jobs
-          </button>
-        </div>
-      ) : (
-        <div className="job-list">
-          {displayJobs.map((job) => (
-            <div key={job._id} className="job-card job-card-clickable" onClick={() => setSelectedJob(job)}>
-              {appliedJobIds.has(job._id) && <div className="applied-ribbon">Applied</div>}
-              <div className="job-header">
-                <div className="job-header-left">
-                  <div className="job-title">{toTitleCase(job.title)}</div>
-                  <div className="job-company">{toTitleCase(job.company)} • {job.location}</div>
-                </div>
-                <div className="job-logo">
-                  <img
-                    src={getLogoUrl(job.company)}
-                    alt=""
-                    className="job-logo-img"
-                    onError={(e) => {
-                      const firstWord = getFirstWordDomain(job.company);
-                      const fullDomain = cleanCompanyDomain(job.company);
-                      const fallbacks = [
-                        firstWord && firstWord !== fullDomain ? `https://logo.clearbit.com/${firstWord}.com` : null,
-                        firstWord ? `https://www.google.com/s2/favicons?domain=${firstWord}.com&sz=128` : null,
-                      ].filter(Boolean);
-                      const tried = e.target.dataset.tried ? parseInt(e.target.dataset.tried) : 0;
-                      if (tried < fallbacks.length) {
-                        e.target.dataset.tried = tried + 1;
-                        e.target.src = fallbacks[tried];
-                      } else {
-                        e.target.style.display = 'none';
-                        e.target.nextSibling.style.display = 'flex';
-                      }
-                    }}
-                  />
-                  <div className="job-logo-fallback" style={{ display: 'none' }}>
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                      <path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-3M9 9v.01M9 12v.01M9 15v.01M9 18v.01"/>
-                    </svg>
+      {/* Applied Jobs Tracker */}
+      <div className="card card-compact" style={{ marginTop: '16px' }}>
+        <div className="card-title" style={{ fontWeight: '600', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          Applied Jobs
+          <div
+            className="conversion-popover-trigger"
+            onMouseEnter={() => setShowConversionPopover(true)}
+            onMouseLeave={() => setShowConversionPopover(false)}
+          >
+            <span style={{ fontSize: '15px', fontWeight: '700', letterSpacing: '-0.5px' }}>%</span>
+            {showConversionPopover && (
+              <div className="conversion-popover">
+                <div className="conversion-popover-title">Conversion Rates</div>
+                <div className="metrics-list compact">
+                  <div className="metric-item">
+                    <div className="metric-label">App → Interview</div>
+                    <div className="metric-bar">
+                      <div className="metric-fill interview" style={{ width: `${total > 0 ? (stats.interview / total) * 100 : 0}%` }}></div>
+                    </div>
+                    <div className="metric-value">{total > 0 ? Math.round((stats.interview / total) * 100) : 0}%</div>
+                  </div>
+                  <div className="metric-item">
+                    <div className="metric-label">Interview → Offer</div>
+                    <div className="metric-bar">
+                      <div className="metric-fill offer" style={{ width: `${stats.interview > 0 ? (stats.offer / stats.interview) * 100 : 0}%` }}></div>
+                    </div>
+                    <div className="metric-value">{stats.interview > 0 ? Math.round((stats.offer / stats.interview) * 100) : 0}%</div>
+                  </div>
+                  <div className="metric-item">
+                    <div className="metric-label">Overall Success</div>
+                    <div className="metric-bar">
+                      <div className="metric-fill success" style={{ width: `${total > 0 ? (stats.offer / total) * 100 : 0}%` }}></div>
+                    </div>
+                    <div className="metric-value">{total > 0 ? Math.round((stats.offer / total) * 100) : 0}%</div>
                   </div>
                 </div>
-                <button className="save-btn" onClick={(e) => { e.stopPropagation(); toggleSaveJob(job); }}>
-                  {bookmarkedIds.has(job._id) ? (
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="#3B82F6" stroke="#3B82F6" strokeWidth="2">
-                      <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
-                    </svg>
-                  ) : (
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" strokeWidth="2">
-                      <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
-                    </svg>
+              </div>
+            )}
+          </div>
+        </div>
+        <div className="tracker-wrapper">
+          <table className="tracker-table">
+            <thead>
+              <tr>
+                <th>#</th><th>Name</th><th>Job Title</th><th>Salary</th>
+                <th>Status</th><th>Location</th><th>Date Applied</th><th>Notes</th><th>Link</th><th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {appliedApps.map((app, i) => (
+                <TrackerRow
+                  key={app._id}
+                  app={app}
+                  job={jobMap.get(app.jobId)}
+                  index={i + 1}
+                  onStatusChange={handleStatusChange}
+                  onNoteSave={handleNoteSave}
+                  onDeleteRequest={handleDeleteRequest}
+                />
+              ))}
+              <tr>
+                <td colSpan="10" style={{ padding: '0' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 12px' }}>
+                    <input
+                      type="url"
+                      value={linkUrl}
+                      onChange={e => { setLinkUrl(e.target.value); setAddJobError(''); }}
+                      onKeyDown={e => e.key === 'Enter' && handleAddFromUrl()}
+                      placeholder="Paste job URL to add..."
+                      disabled={addingJob}
+                      style={{
+                        flex: 1, padding: '8px 12px', border: '1px solid #ddd',
+                        borderRadius: '6px', fontSize: '13px', fontFamily: 'inherit',
+                        background: addingJob ? '#f9f9f9' : '#fff',
+                      }}
+                    />
+                    <button
+                      onClick={handleAddFromUrl}
+                      disabled={addingJob || !linkUrl.trim()}
+                      style={{
+                        padding: '8px 14px', borderRadius: '6px', border: 'none',
+                        background: addingJob || !linkUrl.trim() ? '#e2e2e2' : '#3B82F6',
+                        color: '#fff', cursor: addingJob || !linkUrl.trim() ? 'default' : 'pointer',
+                        fontSize: '13px', fontWeight: '500', whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {addingJob ? 'Adding...' : '+ Add'}
+                    </button>
+                  </div>
+                  {addJobError && (
+                    <div style={{ color: '#C53030', fontSize: '12px', padding: '0 12px 8px' }}>{addJobError}</div>
                   )}
-                </button>
-              </div>
-              <div className="job-meta">
-                <span className="job-type">
-                  {(job.jobType || '').split(/[-_]/).map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join('-')}
-                </span>
-                <span className="job-salary">{job.salaryRange}</span>
-              </div>
-              <p className="job-description">{job.brief || job.description?.slice(0, 150)}</p>
-              {job.applicants > 0 && (
-                <div className="job-applicants-row">
-                  <span className="applicants-badge">{job.applicants} applicants</span>
-                </div>
-              )}
-              {job.skills && job.skills.length > 0 && (
-                <div className="job-skills-preview skills-pyramid">
-                  {job.skills.map((skill, i) => (
-                    <span key={i} className="skill-chip">{skill}</span>
-                  ))}
-                </div>
-              )}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {deleteConfirm.show && (
+        <div className="confirm-overlay" onClick={() => setDeleteConfirm({ show: false, appId: null, jobTitle: '', company: '' })}>
+          <div className="confirm-dialog" onClick={e => e.stopPropagation()}>
+            <div className="confirm-title">Remove Application</div>
+            <div className="confirm-message">Remove "{deleteConfirm.jobTitle}" at {deleteConfirm.company} from tracker?</div>
+            <div className="confirm-actions">
+              <button className="confirm-btn confirm-btn-cancel" onClick={() => setDeleteConfirm({ show: false, appId: null, jobTitle: '', company: '' })}>Cancel</button>
+              <button className="confirm-btn confirm-btn-delete" onClick={handleDeleteConfirm}>Delete</button>
             </div>
-          ))}
+          </div>
         </div>
       )}
 
-      <JobDetailModal
-        job={selectedJob}
-        isOpen={selectedJob !== null}
-        onClose={() => setSelectedJob(null)}
-        isBookmarked={selectedJob ? bookmarkedIds.has(selectedJob._id) : false}
-        onBookmarkToggle={toggleSaveJob}
-      />
     </div>
   );
 }
