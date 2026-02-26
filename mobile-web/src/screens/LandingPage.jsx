@@ -51,6 +51,12 @@ const FocusIcon = () => (
 );
 
 const CheckIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#22c55e" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+    <polyline points="20 6 9 17 4 12"/>
+  </svg>
+);
+
+const ClipboardIcon = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
     <rect x="5" y="2" width="14" height="20" rx="2"/>
     <path d="M9 2v2h6V2"/>
@@ -272,7 +278,7 @@ function LandingPage() {
                 <li><div className="lp-workflow-feat-icon"><DashboardIcon /></div><span>Never miss an opportunity again</span></li>
                 <li><div className="lp-workflow-feat-icon"><BriefcaseIcon /></div><span>Job insights to find your match</span></li>
                 <li><div className="lp-workflow-feat-icon"><LayersIcon /></div><span>Smart ATS resume building</span></li>
-                <li><div className="lp-workflow-feat-icon"><CheckIcon /></div><span>Your entire pipeline here in one place</span></li>
+                <li><div className="lp-workflow-feat-icon"><ClipboardIcon /></div><span>Your entire pipeline here in one place</span></li>
               </ul>
             </div>
             <div className="lp-workflow-steps">
@@ -381,6 +387,7 @@ function LandingPage() {
               <div className="lp-pricing-price">
                 <span className="lp-pricing-amount">$0</span>
               </div>
+              <p className="lp-pricing-features-label">INCLUDED FEATURES</p>
               <ul className="lp-pricing-features">
                 <li><CheckIcon /> 2 resume uploads</li>
                 <li><CheckIcon /> 3 AI tailoring uses / month</li>
@@ -406,8 +413,9 @@ function LandingPage() {
               <h3 className="lp-pricing-plan-name">Pro</h3>
               <div className="lp-pricing-price">
                 <span className="lp-pricing-amount">${isYearly ? '15' : '19'}</span>
-                <span className="lp-pricing-period">/month</span>
+                <span className="lp-pricing-period">/mo</span>
               </div>
+              <p className="lp-pricing-features-label">INCLUDED FEATURES</p>
               <ul className="lp-pricing-features">
                 <li><CheckIcon /> Unlimited resume uploads</li>
                 <li><CheckIcon /> Unlimited AI tailoring</li>

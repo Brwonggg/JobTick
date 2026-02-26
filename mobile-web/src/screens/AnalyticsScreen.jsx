@@ -119,7 +119,7 @@ function AnalyticsScreen() {
 
   // Convex reactive queries
   const applications = useQuery(api.applications.list) ?? [];
-  const jobs = useQuery(api.jobs.list, { limit: 200 }) ?? [];
+  const jobs = useQuery(api.jobs.list, { limit: 100 }) ?? [];
 
   const updateApplication = useMutation(api.applications.update);
   const removeApplication = useMutation(api.applications.remove);

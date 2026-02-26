@@ -777,6 +777,14 @@
   color: #111;
   margin-bottom: 4px;
 }
+.lp-pricing-features-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: #999;
+  text-transform: uppercase;
+  margin: 0 0 12px;
+}
 .lp-pricing-features {
   list-style: none;
   padding: 0;
