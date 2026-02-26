@@ -90,7 +90,7 @@ Return only valid JSON. If a field cannot be determined, use empty string or emp
 
     await ctx.runMutation(api.applications.create, {
       jobId,
-      status: "applied",
+      status: "not_started",
       appliedAt: Date.now(),
     });
   },

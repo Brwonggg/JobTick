@@ -17,6 +17,7 @@ const MARGIN_LEFT = 36; // 0.5 inch
 const MARGIN_RIGHT = 36;
 const MARGIN_TOP = 22; // 0.3 inch
 const MARGIN_BOTTOM = 22;
+const CONTENT_INDENT = 8; // indent section content beneath headers
 const USABLE_W = PAGE_W - MARGIN_LEFT - MARGIN_RIGHT;
 const LEFT_COL = USABLE_W * 0.72;
 
@@ -102,14 +103,14 @@ function drawSectionHeader(doc, title, y) {
 function drawBullet(doc, text, y) {
   const fontSize = 11;
   const lineHeight = fontSize * 1.2;
-  const bulletIndent = MARGIN_LEFT + 18;
-  const maxWidth = USABLE_W - 18 - 4;
+  const bulletIndent = MARGIN_LEFT + CONTENT_INDENT + 18;
+  const maxWidth = USABLE_W - CONTENT_INDENT - 18 - 4;
 
   doc.setFont('times', 'normal');
   doc.setFontSize(fontSize);
 
   // Bullet character
-  doc.text('\u2022', MARGIN_LEFT + 10, y);
+  doc.text('\u2022', MARGIN_LEFT + CONTENT_INDENT + 10, y);
 
   // Wrap bullet text
   const lines = wrapText(doc, text, maxWidth);
@@ -181,7 +182,7 @@ export default function exportResumePdf(parsedData, title = 'resume') {
       // Row 1: Institution (bold) | Location (right)
       doc.setFont('times', 'bold');
       doc.setFontSize(11);
-      doc.text(edu.institution || '', MARGIN_LEFT, y);
+      doc.text(edu.institution || '', MARGIN_LEFT + CONTENT_INDENT, y);
       if (edu.location) {
         doc.setFont('times', 'normal');
         const lw = doc.getTextWidth(edu.location);
@@ -196,7 +197,7 @@ export default function exportResumePdf(parsedData, title = 'resume') {
       if (degreeStr || dates) {
         doc.setFont('times', 'italic');
         doc.setFontSize(11);
-        if (degreeStr) doc.text(degreeStr, MARGIN_LEFT, y);
+        if (degreeStr) doc.text(degreeStr, MARGIN_LEFT + CONTENT_INDENT, y);
         if (dates) {
           const dw = doc.getTextWidth(dates);
           doc.text(dates, PAGE_W - MARGIN_RIGHT - dw, y);
@@ -228,7 +229,7 @@ export default function exportResumePdf(parsedData, title = 'resume') {
       // Row 1: Title (bold) | Dates (right)
       doc.setFont('times', 'bold');
       doc.setFontSize(11);
-      doc.text(exp.title || '', MARGIN_LEFT, y);
+      doc.text(exp.title || '', MARGIN_LEFT + CONTENT_INDENT, y);
       const expDates = normalizeDate(exp.dates || '');
       if (expDates) {
         doc.setFont('times', 'normal');
@@ -241,7 +242,7 @@ export default function exportResumePdf(parsedData, title = 'resume') {
       if (exp.company || exp.location) {
         doc.setFont('times', 'italic');
         doc.setFontSize(11);
-        if (exp.company) doc.text(exp.company, MARGIN_LEFT, y);
+        if (exp.company) doc.text(exp.company, MARGIN_LEFT + CONTENT_INDENT, y);
         if (exp.location) {
           const lw = doc.getTextWidth(exp.location);
           doc.text(exp.location, PAGE_W - MARGIN_RIGHT - lw, y);
@@ -273,7 +274,7 @@ export default function exportResumePdf(parsedData, title = 'resume') {
       // Row: Name (bold) | Tech (italic) — Dates (right)
       doc.setFont('times', 'bold');
       doc.setFontSize(11);
-      let leftX = MARGIN_LEFT;
+      let leftX = MARGIN_LEFT + CONTENT_INDENT;
       doc.text(proj.name || '', leftX, y);
       leftX += doc.getTextWidth(proj.name || '') + 4;
 
@@ -328,17 +329,17 @@ export default function exportResumePdf(parsedData, title = 'resume') {
 
       doc.setFont('times', 'bold');
       doc.setFontSize(11);
-      doc.text(`${label}: `, MARGIN_LEFT, y);
+      doc.text(`${label}: `, MARGIN_LEFT + CONTENT_INDENT, y);
       const labelWidth = doc.getTextWidth(`${label}: `);
 
       doc.setFont('times', 'normal');
-      const valueLines = wrapText(doc, displayItems, USABLE_W - labelWidth);
+      const valueLines = wrapText(doc, displayItems, USABLE_W - CONTENT_INDENT - labelWidth);
       for (let j = 0; j < valueLines.length; j++) {
         if (j === 0) {
-          doc.text(valueLines[j], MARGIN_LEFT + labelWidth, y);
+          doc.text(valueLines[j], MARGIN_LEFT + CONTENT_INDENT + labelWidth, y);
         } else {
           y += 13;
-          doc.text(valueLines[j], MARGIN_LEFT + labelWidth, y);
+          doc.text(valueLines[j], MARGIN_LEFT + CONTENT_INDENT + labelWidth, y);
         }
       }
       y += 15;

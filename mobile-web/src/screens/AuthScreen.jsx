@@ -88,7 +88,7 @@ function AuthScreen() {
   useEffect(() => {
     if (isLoaded && isSignedIn && !signingOut) {
       setSigningOut(true);
-      signOut().finally(() => setSigningOut(false));
+      signOut({ redirectUrl: location.pathname }).finally(() => setSigningOut(false));
     }
   }, [isLoaded, isSignedIn]);
 

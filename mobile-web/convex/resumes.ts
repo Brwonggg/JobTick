@@ -190,10 +190,10 @@ export const tailor = action({
 {
   "tailored_resume": {
     "personal_info": { "name": "", "email": "", "phone": "", "location": "", "linkedin": "", "github": "" },
-    "experience": [{ "title": "", "company": "", "dates": "", "achievements": [] }],
+    "experience": [{ "title": "", "company": "", "location": "", "dates": "", "achievements": [] }],
     "projects": [{ "name": "", "technologies": [], "dates": "", "achievements": [] }],
     "skills": { "category_name": ["skill1", "skill2"] },
-    "education": [{ "degree": "", "institution": "", "dates": "", "gpa": "" }]
+    "education": [{ "degree": "", "institution": "", "location": "", "dates": "", "gpa": "" }]
   },
   "insights": {
     "combined_score": 85,
@@ -224,19 +224,33 @@ EXPERIENCE & PROJECT ACHIEVEMENT RULES:
   * "Spearheaded [initiative] using [technology/approach], resulting in [measurable outcome]"
   * "Reduced [problem] by [metric] by engineering [solution]"
   * "Delivered [outcome] for [audience/stakeholder], driving [impact]"
-- Start every bullet with a strong past-tense action verb (Developed, Engineered, Optimized, Spearheaded, Architected, Streamlined, Reduced, Increased, Delivered, Launched).
+- Start every bullet with a strong past-tense action verb. Choose verbs that match the job's industry/domain:
+  * Engineering/Tech: Architected, Engineered, Refactored, Automated, Containerized, Deployed, Scaled, Migrated, Optimized, Debugged, Integrated, Developed
+  * Finance/Business: Forecasted, Modeled, Analyzed, Audited, Reconciled, Negotiated, Consolidated, Projected, Budgeted, Evaluated
+  * Marketing/Growth: Launched, Grew, Positioned, A/B-tested, Segmented, Converted, Branded, Orchestrated, Amplified, Captured
+  * Consulting/PM: Facilitated, Scoped, Synthesized, Prioritized, Roadmapped, Aligned, Streamlined, Delivered, Drove, Led
+  * General strong verbs: Spearheaded, Reduced, Increased, Transformed, Accelerated, Pioneered, Championed
 - NEVER fabricate achievements, metrics, responsibilities, or technical details that the user did not mention. If the original says "Ranked number 1 on the App Store" — rephrase the wording but keep the same fact. Do NOT invent bullets like "Implemented a RESTful API" if that was never mentioned.
-- Preserve all original numbers, metrics, and quantified results exactly.
+- Preserve all original numbers, metrics, and quantified results exactly. Front-load metrics when possible (e.g., "Reduced latency by 40%" not "Worked on reducing latency, achieving 40% improvement").
 - AVOID vague filler bullets with no substance (e.g., "Worked on the mobile app", "Helped with backend tasks").
+- Each bullet should be concise — aim for 1–2 lines (under 150 characters when possible). Cut filler words.
+- Reorder bullets within each role so the most impressive and job-relevant achievement appears first.
+- Never start bullets with "I", "my", or articles like "the" or "a".
+- Every bullet must pass the "So what?" test: it should answer what you did, what the result was, and why it matters for THIS role. If a bullet reads like a job duty rather than an achievement, rewrite it to emphasize impact.
 
 TECHNOLOGIES ARRAY RULES (for projects):
 - The technologies array for each project MUST only contain technologies the user originally listed. Do NOT add technologies the user did not mention.
 
 UNCHANGED SECTIONS:
-- Keep all personal_info, education, dates, company names, job titles, and project names identical.
+- Keep all personal_info, education, dates, company names, job titles, project names, and locations identical.
+
+INDUSTRY-SPECIFIC PHRASING:
+- Mirror the job description's exact domain language. If the JD says "stakeholder management", use that exact phrase — not a generic synonym like "working with people". If it says "CI/CD pipelines", use that exact term when the original bullet describes a matching activity.
+- Match the tone and terminology of the target industry. A finance resume should say "financial modeling" not "number crunching"; a tech resume should say "microservices architecture" not "split up the backend".
 
 ATS OPTIMIZATION (without fabrication):
 - Naturally weave terminology from the job description into your rephrased bullets, but ONLY where the original bullet already describes a matching activity.
+- Use the EXACT phrasing from the job description, not synonyms. ATS systems perform literal string matching. If the JD says "cross-functional collaboration", use that exact phrase — not "working across teams".
 - For ats_keywords_added: list existing skills and terms from the resume that are relevant to this job. These are keywords HIGHLIGHTED as relevant, not keywords you invented.
 
 The combined_score is the weighted average of ats_score and readability_score.

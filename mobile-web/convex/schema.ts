@@ -131,4 +131,27 @@ export default defineSchema({
     region: v.optional(v.string()),
     createdAt: v.number(),
   }),
+
+  companyResources: defineTable({
+    companyKey: v.string(),
+    companyName: v.string(),
+    source: v.union(v.literal("curated"), v.literal("ai")),
+    engineeringBlog: v.optional(
+      v.object({ url: v.string(), description: v.string() })
+    ),
+    githubOrg: v.optional(
+      v.object({ url: v.string(), description: v.string() })
+    ),
+    openSourceRepos: v.optional(
+      v.array(
+        v.object({
+          name: v.string(),
+          url: v.string(),
+          description: v.string(),
+        })
+      )
+    ),
+    whyItHelps: v.optional(v.string()),
+    createdAt: v.number(),
+  }).index("by_companyKey", ["companyKey"]),
 });

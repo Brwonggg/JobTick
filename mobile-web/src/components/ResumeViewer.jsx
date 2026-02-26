@@ -208,6 +208,9 @@ function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
                   {exp.company && (
                     <span> — <EditableField section="experience" index={i} field="company" value={exp.company} /></span>
                   )}
+                  {exp.location && (
+                    <span className="preview-location"> — <EditableField section="experience" index={i} field="location" value={exp.location} /></span>
+                  )}
                 </div>
                 <div className="preview-dates">
                   <EditableField section="experience" index={i} field="dates" value={exp.dates} />

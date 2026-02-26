@@ -1,8 +1,15 @@
-import { useState, useMemo, useRef } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useAction } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import OutcomePrompt from '../components/OutcomePrompt';
+
+const TYPE_OPTIONS = [
+  { value: 'Full-time', label: 'Full-time', color: '#DBEAFE', textColor: '#1E40AF' },
+  { value: 'Part-time', label: 'Part-time', color: '#FEF3C7', textColor: '#92400E' },
+  { value: 'Internship', label: 'Internship', color: '#D1FAE5', textColor: '#065F46' },
+  { value: 'Contract', label: 'Contract', color: '#EDE9FE', textColor: '#5B21B6' },
+];
 
 const STATUS_OPTIONS = [
   { value: 'not_started', label: 'Not Started', color: '#E2E2E2', textColor: '#555' },
@@ -14,16 +21,45 @@ const STATUS_OPTIONS = [
   { value: 'no_reply', label: 'No Reply', color: '#F0F0F0', textColor: '#777' },
 ];
 
-function TrackerRow({ app, job, index, onStatusChange, onNoteSave, onDeleteRequest }) {
+function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryChange, onNoteSave, onDeleteRequest }) {
   const navigate = useNavigate();
   const [showDropdown, setShowDropdown] = useState(false);
+  const [showTypeDropdown, setShowTypeDropdown] = useState(false);
   const [notes, setNotes] = useState(app.notes || '');
   const [editingNotes, setEditingNotes] = useState(false);
+  const [salary, setSalary] = useState(job?.salaryRange || '');
+  const [editingSalary, setEditingSalary] = useState(false);
   const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
+  const [typeDropdownPos, setTypeDropdownPos] = useState({ top: 0, left: 0 });
   const badgeRef = useRef(null);
   const dropdownRef = useRef(null);
+  const typeBadgeRef = useRef(null);
+  const typeDropdownRef = useRef(null);
+  const [optimisticStatus, setOptimisticStatus] = useState(null);
+  const [optimisticType, setOptimisticType] = useState(null);
 
-  const currentStatus = STATUS_OPTIONS.find(s => s.value === app.status) || STATUS_OPTIONS[0];
+  const currentStatus = STATUS_OPTIONS.find(s => s.value === (optimisticStatus || app.status)) || STATUS_OPTIONS[0];
+  const currentType = TYPE_OPTIONS.find(t => t.value === (optimisticType || job?.jobType)) || TYPE_OPTIONS[0];
+
+  // Clear optimistic state when server data catches up
+  useEffect(() => { setOptimisticStatus(null); }, [app.status]);
+  useEffect(() => { setOptimisticType(null); }, [job?.jobType]);
+
+  // Close dropdowns on outside click
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (showDropdown && dropdownRef.current && !dropdownRef.current.contains(e.target) &&
+          badgeRef.current && !badgeRef.current.contains(e.target)) {
+        setShowDropdown(false);
+      }
+      if (showTypeDropdown && typeDropdownRef.current && !typeDropdownRef.current.contains(e.target) &&
+          typeBadgeRef.current && !typeBadgeRef.current.contains(e.target)) {
+        setShowTypeDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [showDropdown, showTypeDropdown]);
 
   const handleBadgeClick = () => {
     if (!showDropdown && badgeRef.current) {
@@ -31,6 +67,16 @@ function TrackerRow({ app, job, index, onStatusChange, onNoteSave, onDeleteReque
       setDropdownPos({ top: rect.bottom + 4, left: rect.left });
     }
     setShowDropdown(!showDropdown);
+    setShowTypeDropdown(false);
+  };
+
+  const handleTypeBadgeClick = () => {
+    if (!showTypeDropdown && typeBadgeRef.current) {
+      const rect = typeBadgeRef.current.getBoundingClientRect();
+      setTypeDropdownPos({ top: rect.bottom + 4, left: rect.left });
+    }
+    setShowTypeDropdown(!showTypeDropdown);
+    setShowDropdown(false);
   };
 
   const handleNoteBlur = () => {
@@ -40,16 +86,68 @@ function TrackerRow({ app, job, index, onStatusChange, onNoteSave, onDeleteReque
     }
   };
 
+  const handleSalaryBlur = () => {
+    setEditingSalary(false);
+    if (salary !== (job?.salaryRange || '')) {
+      onSalaryChange(app.jobId, salary);
+    }
+  };
+
   return (
     <tr>
-      <td style={{ color: '#aaa', fontSize: '12px', textAlign: 'center', width: '36px' }}>{index}</td>
+      <td style={{ color: '#aaa', fontSize: '12px', textAlign: 'center' }}>{index}</td>
+      <td className="tracker-cell-type">
+        <div className="status-badge-wrapper">
+          <span
+            ref={typeBadgeRef}
+            className="status-badge"
+            style={{ background: currentType.color, color: currentType.textColor }}
+            onClick={handleTypeBadgeClick}
+          >
+            {currentType.label} ▾
+          </span>
+          {showTypeDropdown && (
+            <div
+              ref={typeDropdownRef}
+              className="status-dropdown"
+              style={{ position: 'fixed', top: typeDropdownPos.top, left: typeDropdownPos.left }}
+            >
+              {TYPE_OPTIONS.map(opt => (
+                <div
+                  key={opt.value}
+                  className="status-dropdown-item"
+                  style={{ background: opt.color, color: opt.textColor }}
+                  onClick={() => { setOptimisticType(opt.value); onTypeChange(app.jobId, opt.value); setShowTypeDropdown(false); }}
+                >
+                  {opt.label}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </td>
       <td className="tracker-cell-company">
         <span style={{ cursor: 'pointer' }} onClick={() => navigate(`/apply/${app.jobId}`, { state: { job } })}>
           {job?.company || '-'}
         </span>
       </td>
       <td>{job?.title || '-'}</td>
-      <td>{job?.salaryRange || '-'}</td>
+      <td className="tracker-cell-salary">
+        {editingSalary ? (
+          <input
+            className="notes-input"
+            value={salary}
+            onChange={e => setSalary(e.target.value)}
+            onBlur={handleSalaryBlur}
+            onKeyDown={e => e.key === 'Enter' && e.target.blur()}
+            autoFocus
+          />
+        ) : (
+          <span className="notes-display" onClick={() => setEditingSalary(true)}>
+            {salary || '-'}
+          </span>
+        )}
+      </td>
       <td className="tracker-cell-status">
         <div className="status-badge-wrapper">
           <span
@@ -71,7 +169,7 @@ function TrackerRow({ app, job, index, onStatusChange, onNoteSave, onDeleteReque
                   key={opt.value}
                   className="status-dropdown-item"
                   style={{ background: opt.color, color: opt.textColor }}
-                  onClick={() => { onStatusChange(app._id, opt.value); setShowDropdown(false); }}
+                  onClick={() => { setOptimisticStatus(opt.value); onStatusChange(app._id, opt.value); setShowDropdown(false); }}
                 >
                   {opt.label}
                 </div>
@@ -142,6 +240,7 @@ function HomeScreen() {
   const recordOutcome = useMutation(api.outcomes.record);
   const updateApplication = useMutation(api.applications.update);
   const removeApplication = useMutation(api.applications.remove);
+  const updateJob = useMutation(api.jobs.updateJob);
   const addFromUrl = useAction(api.jobActions.addFromUrl);
 
   const loading = allJobs === undefined;
@@ -178,6 +277,22 @@ function HomeScreen() {
       await updateApplication({ id: appId, notes });
     } catch (err) {
       console.error('Failed to save notes:', err);
+    }
+  };
+
+  const handleTypeChange = async (jobId, newType) => {
+    try {
+      await updateJob({ id: jobId, jobType: newType });
+    } catch (err) {
+      console.error('Failed to update type:', err);
+    }
+  };
+
+  const handleSalaryChange = async (jobId, salaryRange) => {
+    try {
+      await updateJob({ id: jobId, salaryRange });
+    } catch (err) {
+      console.error('Failed to update salary:', err);
     }
   };
 
@@ -279,8 +394,8 @@ function HomeScreen() {
           <table className="tracker-table">
             <thead>
               <tr>
-                <th>#</th><th>Name</th><th>Job Title</th><th>Salary</th>
-                <th>Status</th><th>Location</th><th>Date Applied</th><th>Notes</th><th>Link</th><th></th>
+                <th style={{width:'30px'}}>#</th><th style={{width:'90px'}}>Type</th><th style={{width:'100px'}}>Name</th><th>Job Title</th><th style={{width:'80px'}}>Salary</th>
+                <th style={{width:'145px'}}>Status</th><th style={{width:'90px'}}>Location</th><th style={{width:'90px'}}>Date</th><th style={{width:'100px'}}>Notes</th><th style={{width:'40px'}}>Link</th><th style={{width:'50px'}}>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -291,12 +406,14 @@ function HomeScreen() {
                   job={jobMap.get(app.jobId)}
                   index={i + 1}
                   onStatusChange={handleStatusChange}
+                  onTypeChange={handleTypeChange}
+                  onSalaryChange={handleSalaryChange}
                   onNoteSave={handleNoteSave}
                   onDeleteRequest={handleDeleteRequest}
                 />
               ))}
               <tr>
-                <td colSpan="10" style={{ padding: '0' }}>
+                <td colSpan="11" style={{ padding: '0' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 12px' }}>
                     <input
                       type="url"

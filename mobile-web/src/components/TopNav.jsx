@@ -17,13 +17,6 @@ const DashboardIcon = () => (
   </svg>
 );
 
-const SearchIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-    <circle cx="11" cy="11" r="8"/>
-    <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-  </svg>
-);
-
 const AnalyticsIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     <line x1="18" y1="20" x2="18" y2="10"/>
@@ -56,6 +49,20 @@ const ResumeIcon = () => (
     <line x1="16" y1="13" x2="8" y2="13"/>
     <line x1="16" y1="17" x2="8" y2="17"/>
     <polyline points="10 9 9 9 8 9"/>
+  </svg>
+);
+
+const TemplatesIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+    <polyline points="22,6 12,13 2,6"/>
+  </svg>
+);
+
+const ResourcesIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
   </svg>
 );
 
@@ -111,14 +118,6 @@ function TopNav() {
         </button>
 
         <button
-          className={`sidebar-link ${location.pathname === '/search' ? 'active' : ''}`}
-          onClick={() => navigate('/search')}
-        >
-          <SearchIcon />
-          <span>Search</span>
-        </button>
-
-        <button
           className={`sidebar-link ${location.pathname === '/analytics' ? 'active' : ''}`}
           onClick={() => navigate('/analytics')}
         >
@@ -152,6 +151,27 @@ function TopNav() {
           >
             <ResumeIcon />
             <span>Resumes</span>
+          </button>
+        </div>
+
+        {/* Resources section */}
+        <div className="sidebar-section">
+          <span className="sidebar-section-label">Resources</span>
+
+          <button
+            className={`sidebar-sublink ${location.pathname === '/templates' ? 'active' : ''}`}
+            onClick={() => navigate('/templates')}
+          >
+            <TemplatesIcon />
+            <span>Email Templates</span>
+          </button>
+
+          <button
+            className={`sidebar-sublink ${location.pathname === '/resources' ? 'active' : ''}`}
+            onClick={() => navigate('/resources')}
+          >
+            <ResourcesIcon />
+            <span>Engineering Blogs</span>
           </button>
         </div>
       </div>
