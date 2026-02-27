@@ -1,0 +1,121 @@
+import { useState } from 'react';
+
+const TASK_POOL = [
+  { id: 1, title: 'Ask for a referral', description: 'Reach out to a connection at a target company. Referrals make you 4x more likely to get hired.', emoji: '🤝' },
+  { id: 2, title: 'Cold email 3 hiring managers', description: '70% of jobs are never posted. A well-crafted cold email gets a 15–25% reply rate.', emoji: '📧' },
+  { id: 3, title: 'Follow up on a pending application', description: "Most candidates never follow up. A polite nudge after 5–7 days dramatically boosts your response rate.", emoji: '📬' },
+  { id: 4, title: 'Message a recruiter on LinkedIn', description: 'Find a recruiter at a target company and send a short, specific message about a role. Direct outreach gets noticed.', emoji: '📝' },
+  { id: 5, title: 'Engage on LinkedIn', description: 'Comment thoughtfully on 3 posts in your industry. Builds visibility with recruiters and hiring managers.', emoji: '💬' },
+  { id: 6, title: 'Send a thank-you note', description: 'Only 57% of candidates send post-interview thank-yous. Stand out by sending one within 24 hours.', emoji: '🙏' },
+  { id: 7, title: 'Research a target company deeply', description: 'Reference specific company achievements in your outreach. Shows genuine interest and stands out.', emoji: '🔍' },
+  { id: 8, title: 'Practice a behavioral interview question', description: 'Pick one STAR-format question and answer it out loud. Consistent practice compounds over time.', emoji: '🎤' },
+  { id: 9, title: 'Reach out to an alumni', description: 'Shared educational background doubles your response rate on cold outreach.', emoji: '🎓' },
+  { id: 10, title: 'Update your LinkedIn headline', description: "Recruiters search by keywords. Make sure your headline reflects the roles you're targeting.", emoji: '✏️' },
+  { id: 11, title: 'Attend a virtual networking event', description: 'Join a webinar or meetup in your industry. One new connection can change your entire search.', emoji: '🌐' },
+  { id: 12, title: "Send a 'keep warm' message", description: "Message a connection you haven't spoken to recently. Maintaining your network pays dividends.", emoji: '👋' },
+  { id: 13, title: 'Post something on LinkedIn', description: 'Share a project, insight, or lesson learned. Original posts get 3x more profile views than passive browsing.', emoji: '📊' },
+  { id: 14, title: 'Apply to 2–3 targeted jobs', description: 'Quality over quantity. Tailored applications to fewer roles consistently outperform mass applying.', emoji: '🎯' },
+  { id: 15, title: 'Do a mock interview', description: 'Practice with a friend or AI tool. Even 15 minutes of practice significantly reduces interview anxiety.', emoji: '🗣️' },
+];
+
+function getDailyTasks(pool, count = 3) {
+  const dateStr = new Date().toLocaleDateString('en-CA');
+  let seed = 0;
+  for (let i = 0; i < dateStr.length; i++) {
+    seed = ((seed << 5) - seed) + dateStr.charCodeAt(i);
+    seed = seed & seed;
+  }
+  const indices = pool.map((_, i) => i);
+  let m = indices.length;
+  while (m > 0) {
+    seed = (seed * 1664525 + 1013904223) & 0x7fffffff;
+    const i = seed % m;
+    m--;
+    [indices[m], indices[i]] = [indices[i], indices[m]];
+  }
+  return indices.slice(0, count).map(i => pool[i]);
+}
+
+function DailyActionsScreen() {
+  const todayKey = new Date().toLocaleDateString('en-CA');
+  const storageKey = `jobtailor-daily-${todayKey}`;
+
+  const [tasks] = useState(() => getDailyTasks(TASK_POOL, 3));
+  const [completed, setCompleted] = useState(() => {
+    try {
+      const saved = localStorage.getItem(storageKey);
+      return saved ? JSON.parse(saved) : {};
+    } catch { return {}; }
+  });
+
+  const toggleTask = (taskId) => {
+    setCompleted(prev => {
+      const next = { ...prev, [taskId]: !prev[taskId] };
+      try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
+
+  const completedCount = tasks.filter(t => completed[t.id]).length;
+  const allDone = completedCount === 3;
+
+  return (
+    <div className="screen">
+      <h1 className="page-title">Daily Actions</h1>
+      <p className="page-subtitle">
+        3 high-impact tasks to move your job search forward today.
+      </p>
+
+      <div className="daily-progress">
+        <div className="daily-progress-bar">
+          <div
+            className="daily-progress-fill"
+            style={{ width: `${(completedCount / 3) * 100}%` }}
+          />
+        </div>
+        <span className="daily-progress-label">{completedCount}/3</span>
+      </div>
+
+      <div className="daily-tasks">
+        {tasks.map((task, i) => {
+          const done = !!completed[task.id];
+          return (
+            <div
+              key={task.id}
+              className={`daily-task-card${done ? ' daily-task-done' : ''}`}
+              onClick={() => toggleTask(task.id)}
+              style={{ animationDelay: `${i * 80}ms` }}
+            >
+              <div className="daily-task-check">
+                {done ? (
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <rect x="2" y="2" width="20" height="20" rx="6" fill="var(--accent)" />
+                    <path d="M7.5 12.5L10.5 15.5L16.5 9.5" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                ) : (
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <rect x="2.5" y="2.5" width="19" height="19" rx="5.5" stroke="var(--silver)" strokeWidth="1.5" />
+                  </svg>
+                )}
+              </div>
+              <span className="daily-task-emoji">{task.emoji}</span>
+              <div className="daily-task-body">
+                <span className={`daily-task-title${done ? ' struck' : ''}`}>{task.title}</span>
+                <span className="daily-task-desc">{task.description}</span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {allDone && (
+        <div className="daily-done-banner">
+          <span className="daily-done-icon">✓</span>
+          You crushed it today — come back tomorrow for 3 new actions.
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default DailyActionsScreen;

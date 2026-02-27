@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import DailyInsight from '../components/DailyInsight';
 
 const TEMPLATES = [
   {
@@ -153,24 +152,6 @@ Best regards,
 
 const CATEGORIES = ['All', 'Application', 'Outreach'];
 
-const EMAIL_TIPS = [
-  "Personalized subject lines get 26% more opens — mention the role by name.",
-  "Follow up 5–7 days after applying — most candidates never do.",
-  "Reaching out to a hiring manager directly can bypass the 300+ applicant pile.",
-  "A referral makes you 4x more likely to get hired — ask someone inside today.",
-  "Start cold emails with something specific about the company — generic intros get ignored.",
-  "Keep outreach emails under 150 words — short emails get 50% more replies.",
-  "The best time to send job-related emails is Tuesday through Thursday, 8–10 AM.",
-  "Mention a mutual connection or shared interest — it doubles your response rate.",
-  "End with a clear ask: 'Are you open to a 15-minute call?' beats vague closes.",
-  "Proofread twice. A single typo in a cold email can cost you the opportunity.",
-  "Use the hiring manager's name, not 'Dear Sir/Madam' — it shows you did your homework.",
-  "Send a thank-you email within 24 hours of every interview — only 57% of candidates do.",
-  "Attach your resume as a PDF, never a .doc — formatting stays consistent.",
-  "Reference a recent company achievement in your email — it proves genuine interest.",
-  "If you don't hear back, follow up once more after two weeks — persistence pays off.",
-  "No reply after a week? Follow up. Got a reply? Keep the conversation warm every 2–3 weeks.",
-];
 
 function TemplatesScreen() {
   const [activeCategory, setActiveCategory] = useState('All');
@@ -217,9 +198,7 @@ function TemplatesScreen() {
         <p className="templates-subtitle">Copy, personalize, and send. Replace the [bracketed] placeholders with your details.</p>
       </div>
 
-      <div className="templates-with-insight">
-        <DailyInsight tips={EMAIL_TIPS} />
-        <div className="templates-main">
+      <div className="templates-main">
           <div className="templates-filter-tabs">
             {CATEGORIES.map(cat => (
               <button
@@ -266,7 +245,6 @@ function TemplatesScreen() {
               </div>
             ))}
           </div>
-        </div>
       </div>
 
       {selectedTemplate && (

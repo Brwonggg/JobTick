@@ -4,6 +4,7 @@ import { api } from "./_generated/api";
 import { chatCompletionJSON } from "./lib/openai";
 import { assertMaxLength, assertMaxJsonSize } from "./lib/validators";
 import { rateLimiter } from "./lib/rateLimits";
+import { toPublicUrl } from "./jobActions";
 
 // ---- Queries ----
 
@@ -159,19 +160,28 @@ export const generateUploadUrl = mutation({
 export const tailor = action({
   args: {
     resumeId: v.id("resumes"),
-    jobDescription: v.string(),
+    jobUrl: v.string(),
     tailoringLevel: v.string(),
     saveVersion: v.optional(v.boolean()),
   },
   returns: v.any(),
   handler: async (ctx, args) => {
     // SECURITY: Input validation + rate limiting
-    assertMaxLength(args.jobDescription, 15_000, "jobDescription");
+    assertMaxLength(args.jobUrl, 2_000, "jobUrl");
     assertMaxLength(args.tailoringLevel, 50, "tailoringLevel");
 
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
     await rateLimiter.limit(ctx, "aiCall", { key: identity.subject, throws: true });
+
+    // Scrape job description from URL
+    const fetchUrl = toPublicUrl(args.jobUrl);
+    const response = await fetch(`https://r.jina.ai/${fetchUrl}`, {
+      headers: { "Accept": "text/plain" },
+    });
+    if (!response.ok) throw new Error(`Failed to fetch job URL (${response.status})`);
+    const jobDescription = (await response.text()).slice(0, 15_000);
+    if (jobDescription.length < 50) throw new Error("Could not extract content from this URL");
 
     const resume = await ctx.runQuery(api.resumes.get, { id: args.resumeId });
     if (!resume) throw new Error("Resume not found");
@@ -272,7 +282,7 @@ Return only the JSON object, no markdown.`,
         },
         {
           role: "user",
-          content: `Resume:\n${JSON.stringify(resume.parsedData, null, 2)}\n\nJob Description:\n${args.jobDescription}`,
+          content: `Resume:\n${JSON.stringify(resume.parsedData, null, 2)}\n\nJob Description:\n${jobDescription}`,
         },
       ],
       { model: "gpt-4o-mini", temperature: 0.3 }

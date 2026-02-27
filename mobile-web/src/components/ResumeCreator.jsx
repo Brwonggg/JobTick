@@ -10,9 +10,9 @@ const STEPS = [
     fields: [
       { key: 'fullName', label: 'Full Name', type: 'text', required: true, placeholder: 'e.g. John Smith' },
       { key: 'email', label: 'Email', type: 'text', required: true, placeholder: 'e.g. john.smith@email.com' },
-      { key: 'phone', label: 'Phone Number', type: 'text', required: true, placeholder: 'e.g. +1 (555) 123-4567' },
-      { key: 'linkedin', label: 'LinkedIn Profile (optional)', type: 'text', required: false, placeholder: 'e.g. linkedin.com/in/johnsmith' },
-      { key: 'github', label: 'GitHub Profile (optional)', type: 'text', required: false, placeholder: 'e.g. github.com/johnsmith' },
+      { key: 'phone', label: 'Phone Number', type: 'text', required: true, placeholder: 'e.g. +65 9123 4567' },
+      { key: 'linkedin', label: 'LinkedIn Profile (optional)', type: 'text', required: false, prefix: 'linkedin.com/in/', placeholder: 'johnsmith' },
+      { key: 'github', label: 'GitHub Profile (optional)', type: 'text', required: false, prefix: 'github.com/', placeholder: 'johnsmith' },
     ],
   },
   {
@@ -228,7 +228,7 @@ function ResumeCreator({ onComplete }) {
       // Format personal details with labels for AI parsing
       const personalText = `Name: ${formData.personal.fullName}
 Email: ${formData.personal.email}
-Phone: ${formData.personal.phone}${formData.personal.linkedin ? `\nLinkedIn: ${formData.personal.linkedin}` : ''}${formData.personal.github ? `\nGitHub: ${formData.personal.github}` : ''}`;
+Phone: ${formData.personal.phone}${formData.personal.linkedin ? `\nLinkedIn: linkedin.com/in/${formData.personal.linkedin}` : ''}${formData.personal.github ? `\nGitHub: github.com/${formData.personal.github}` : ''}`;
 
       // Format multiple education entries
       const educationText = formData.education.map(edu =>
@@ -409,6 +409,17 @@ Tools: ${formData.skills.tools}${formData.skills.databases ? `\nDatabases: ${for
             placeholder={field.placeholder}
             rows={field.rows || 4}
           />
+        ) : field.prefix ? (
+          <div className="input-with-prefix">
+            <span className="input-prefix">{field.prefix}</span>
+            <input
+              type="text"
+              className="form-input input-no-left-radius"
+              value={value}
+              onChange={handleChange}
+              placeholder={field.placeholder}
+            />
+          </div>
         ) : (
           <input
             type="text"

@@ -1,37 +1,25 @@
 import { useState } from 'react';
 import { useQuery, useAction } from 'convex/react';
 import { api } from '../../convex/_generated/api';
-import DailyInsight from '../components/DailyInsight';
 
 const TOP_BLOGS = [
-  { label: 'Netflix TechBlog', url: 'https://netflixtechblog.com/', logo: 'https://logo.clearbit.com/netflix.com' },
-  { label: 'Uber Blog', url: 'https://www.uber.com/en-US/blog/engineering/', logo: 'https://logo.clearbit.com/uber.com' },
-  { label: 'Cloudflare Blog', url: 'https://blog.cloudflare.com/', logo: 'https://logo.clearbit.com/cloudflare.com' },
-  { label: 'Engineering at Meta', url: 'https://engineering.fb.com/', logo: 'https://logo.clearbit.com/meta.com' },
-  { label: 'LinkedIn Engineering', url: 'https://engineering.linkedin.com/blog', logo: 'https://logo.clearbit.com/linkedin.com' },
-  { label: 'Discord Blog', url: 'https://discord.com/category/engineering', logo: 'https://logo.clearbit.com/discord.com' },
-  { label: 'AWS Architecture', url: 'https://aws.amazon.com/blogs/architecture/', logo: 'https://logo.clearbit.com/aws.amazon.com' },
-  { label: 'Slack Engineering', url: 'https://slack.engineering/', logo: 'https://logo.clearbit.com/slack.com' },
-  { label: 'Stripe Blog', url: 'https://stripe.com/blog/engineering', logo: 'https://logo.clearbit.com/stripe.com' },
+  { label: 'Netflix TechBlog', url: 'https://netflixtechblog.com/', logo: 'https://www.google.com/s2/favicons?domain=netflix.com&sz=128' },
+  { label: 'Uber Blog', url: 'https://www.uber.com/en-US/blog/engineering/', logo: 'https://www.google.com/s2/favicons?domain=uber.com&sz=128' },
+  { label: 'Cloudflare Blog', url: 'https://blog.cloudflare.com/', logo: 'https://www.google.com/s2/favicons?domain=cloudflare.com&sz=128' },
+  { label: 'Engineering at Meta', url: 'https://engineering.fb.com/', logo: 'https://www.google.com/s2/favicons?domain=meta.com&sz=128' },
+  { label: 'LinkedIn Engineering', url: 'https://engineering.linkedin.com/blog', logo: 'https://www.google.com/s2/favicons?domain=linkedin.com&sz=128' },
+  { label: 'Discord Blog', url: 'https://discord.com/category/engineering', logo: 'https://www.google.com/s2/favicons?domain=discord.com&sz=128' },
+  { label: 'AWS Architecture', url: 'https://aws.amazon.com/blogs/architecture/', logo: 'https://www.google.com/s2/favicons?domain=aws.amazon.com&sz=128' },
+  { label: 'Slack Engineering', url: 'https://slack.engineering/', logo: 'https://www.google.com/s2/favicons?domain=slack.com&sz=128' },
+  { label: 'Stripe Blog', url: 'https://stripe.com/blog/engineering', logo: 'https://www.google.com/s2/favicons?domain=stripe.com&sz=128' },
+  { label: 'Google Engineering', url: 'https://research.google/blog/', logo: 'https://www.google.com/s2/favicons?domain=google.com&sz=128' },
+  { label: 'Spotify Engineering', url: 'https://engineering.atspotify.com/', logo: 'https://www.google.com/s2/favicons?domain=spotify.com&sz=128' },
+  { label: 'Airbnb Tech Blog', url: 'https://medium.com/airbnb-engineering', logo: 'https://www.google.com/s2/favicons?domain=airbnb.com&sz=128' },
+  { label: 'Shopify Engineering', url: 'https://shopify.engineering/', logo: 'https://www.google.com/s2/favicons?domain=shopify.com&sz=128' },
+  { label: 'GitHub Engineering', url: 'https://github.blog/engineering/', logo: 'https://www.google.com/s2/favicons?domain=github.com&sz=128' },
+  { label: 'Dropbox Tech', url: 'https://dropbox.tech/', logo: 'https://www.google.com/s2/favicons?domain=dropbox.com&sz=128' },
 ];
 
-const BLOG_TIPS = [
-  "68% of senior devs said reading a company's eng blog influenced them to apply.",
-  "Mention a company's recent blog post in your interview — it shows genuine interest.",
-  "Open-source contributions get you noticed before you even apply.",
-  "Reading how a company solves problems tells you if you'd enjoy working there.",
-  "Reference a company's tech stack in your cover letter — it shows you've done homework.",
-  "Engineering blogs reveal team culture better than any 'About Us' page.",
-  "Companies that blog about failures are usually healthier engineering orgs.",
-  "If a company open-sources tools, check the issues tab — it shows how they collaborate.",
-  "Read the comments on eng blog posts — they reveal what the team actually debates.",
-  "Star a few repos from companies you're targeting — recruiters sometimes check this.",
-  "Understanding a company's architecture choices helps you ace system design interviews.",
-  "Blogs about on-call and incident response tell you what work-life balance really looks like.",
-  "Look for posts by the team you'd join — it shows what problems you'd actually work on.",
-  "A company that invests in blogging usually invests in developer growth too.",
-  "Reading one eng blog post a day for a week makes you more prepared than 90% of applicants.",
-];
 
 function ResourcesScreen() {
   const companies = useQuery(api.resources.getCompanies);
@@ -74,9 +62,7 @@ function ResourcesScreen() {
       {showBlogs && (
         <div className="top-blogs-section">
           <div className="resources-section-label" style={{ marginBottom: '12px' }}>Must-Read Engineering Blogs</div>
-          <div className="blogs-with-insight">
-            <DailyInsight tips={BLOG_TIPS} />
-            <div className="top-blogs-grid">
+          <div className="top-blogs-grid">
               {TOP_BLOGS.map((blog) => (
                 <a
                   key={blog.label}
@@ -91,7 +77,6 @@ function ResourcesScreen() {
                   <span className="top-blog-label">{blog.label}</span>
                 </a>
               ))}
-            </div>
           </div>
         </div>
       )}

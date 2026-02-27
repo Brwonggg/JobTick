@@ -59,9 +59,9 @@
   --radius-pill: 9999px;
 
   /* Layout */
-  --max-width: 1140px;
+  --max-width: 1400px;
   --nav-height: 64px;
-  --sidebar-width: 220px;
+  --sidebar-width: 250px;
   --font: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', 'Roboto', 'Helvetica Neue', sans-serif;
 
   /* Transitions */
@@ -105,14 +105,14 @@
 .sidebar-header {
   display: flex;
   align-items: center;
-  padding: 20px 16px 16px;
+  padding: 20px 20px 16px;
   min-height: 60px;
 }
 
 .sidebar-logo {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   cursor: pointer;
   text-decoration: none;
 }
@@ -122,8 +122,8 @@
 }
 
 .sidebar-logo-icon {
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   background: #2E2E2E;
   color: #F9FAFB;
   border-radius: 8px;
@@ -136,7 +136,7 @@
 }
 
 .sidebar-logo-text {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 500;
   color: #2E2E2E;
   letter-spacing: -0.02em;
@@ -148,16 +148,16 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 8px 10px;
+  padding: 8px 14px;
 }
 
 .sidebar-link {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
   padding: 10px 12px;
   border-radius: 8px;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 500;
   color: var(--text-secondary);
   cursor: pointer;
@@ -195,7 +195,7 @@
 }
 
 .sidebar-section-label {
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -207,10 +207,10 @@
 .sidebar-sublink {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
   padding: 10px 12px;
   border-radius: 8px;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 500;
   color: var(--text-secondary);
   cursor: pointer;
@@ -244,7 +244,7 @@
 
 /* Bottom section */
 .sidebar-bottom {
-  padding: 10px;
+  padding: 10px 14px;
   border-top: 1px solid var(--border);
 }
 
@@ -2492,6 +2492,29 @@
   border-color: var(--accent);
 }
 
+.input-with-prefix {
+  display: flex;
+  align-items: stretch;
+}
+
+.input-prefix {
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  background: var(--bg-subtle);
+  border: 1.5px solid var(--border);
+  border-right: none;
+  border-radius: var(--radius) 0 0 var(--radius);
+  font-size: 13px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.input-no-left-radius {
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
 .form-textarea {
   width: 100%;
   padding: 10px 12px;
@@ -4307,7 +4330,7 @@
   table-layout: fixed;
   border-collapse: collapse;
   font-size: 14px;
-  min-width: 900px;
+  min-width: 0;
 }
 
 .tracker-table th {
@@ -5005,85 +5028,146 @@
   }
 }
 
-/* ===== Daily Insight Sticky Notes ===== */
+/* ============================================
+   DAILY ACTIONS
+   ============================================ */
 
-.daily-insight-note {
-  width: 200px;
-  min-width: 200px;
-  padding: 20px 16px 16px;
-  background: linear-gradient(135deg, #FEF3C7, #FDE68A);
-  border-radius: 4px;
-  box-shadow:
-    2px 3px 12px rgba(0, 0, 0, 0.10),
-    inset 0 -2px 4px rgba(0, 0, 0, 0.04);
-  align-self: flex-start;
-  position: sticky;
-  top: 100px;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+.daily-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 28px;
 }
 
-.daily-insight-pin {
-  position: absolute;
-  top: -8px;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 16px;
-  line-height: 1;
+.daily-progress-bar {
+  flex: 1;
+  height: 6px;
+  background: var(--cloud);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
 }
 
-.daily-insight-text {
+.daily-progress-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: var(--radius-pill);
+  transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.daily-progress-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  min-width: 28px;
+  text-align: right;
+}
+
+.daily-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.daily-task-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  background: var(--bg-white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+  cursor: pointer;
+  box-shadow: var(--card-shadow);
+  transition: box-shadow var(--transition-smooth),
+              transform var(--transition-smooth),
+              opacity var(--transition-smooth);
+  animation: dailyFadeIn 0.35s ease both;
+}
+
+.daily-task-card:hover {
+  box-shadow: var(--card-shadow-hover);
+  transform: translateY(-1px);
+}
+
+.daily-task-done {
+  opacity: 0.55;
+}
+
+.daily-task-done:hover {
+  transform: none;
+  box-shadow: var(--card-shadow);
+}
+
+.daily-task-check {
+  flex-shrink: 0;
+  margin-top: 1px;
+  line-height: 0;
+}
+
+.daily-task-emoji {
+  font-size: 22px;
+  flex-shrink: 0;
+  line-height: 1.2;
+}
+
+.daily-task-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+
+.daily-task-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  transition: color var(--transition-smooth);
+}
+
+.daily-task-title.struck {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.daily-task-desc {
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.daily-done-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 24px;
+  padding: 14px 20px;
+  background: var(--accent-bg);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-lg);
   font-size: 14px;
-  line-height: 1.55;
-  color: #78350F;
-  margin: 0 0 12px 0;
   font-weight: 500;
+  color: var(--accent);
+  animation: dailyFadeIn 0.4s ease both;
 }
 
-.daily-insight-label {
-  font-size: 10px;
+.daily-done-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-size: 12px;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: #92400E;
-  opacity: 0.6;
+  flex-shrink: 0;
 }
 
-/* Flex layouts: sticky note + content side by side */
-
-.templates-with-insight {
-  display: flex;
-  gap: 24px;
-  align-items: flex-start;
+@keyframes dailyFadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
-.templates-main {
-  flex: 1;
-  min-width: 0;
-}
-
-.blogs-with-insight {
-  display: flex;
-  gap: 24px;
-  align-items: flex-start;
-}
-
-.blogs-with-insight .top-blogs-grid {
-  flex: 1;
-  min-width: 0;
-}
-
-/* Mobile: stack sticky note above content */
-@media (max-width: 768px) {
-  .templates-with-insight,
-  .blogs-with-insight {
-    flex-direction: column;
-    gap: 16px;
-  }
-
-  .daily-insight-note {
-    width: 100%;
-    min-width: unset;
-    position: static;
-  }
-}

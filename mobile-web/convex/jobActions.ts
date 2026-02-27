@@ -8,7 +8,7 @@ import { assertMaxLength } from "./lib/validators";
 import { rateLimiter } from "./lib/rateLimits";
 
 // Rewrite LinkedIn authenticated URLs to public job view URLs
-function toPublicUrl(url: string): string {
+export function toPublicUrl(url: string): string {
   try {
     const u = new URL(url);
     if (u.hostname.includes("linkedin.com")) {

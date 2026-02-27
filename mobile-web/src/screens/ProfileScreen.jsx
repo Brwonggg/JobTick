@@ -35,7 +35,7 @@ function ProfileScreen() {
 
   // Tailor state
   const [selectedResume, setSelectedResume] = useState('');
-  const [jobDescription, setJobDescription] = useState('');
+  const [jobUrl, setJobUrl] = useState('');
   const [tailoring, setTailoring] = useState(false);
   const [tailorResult, setTailorResult] = useState(null);
   const [originalResumeData, setOriginalResumeData] = useState(null);
@@ -190,7 +190,7 @@ function ProfileScreen() {
 
   const handleTailor = async (e) => {
     e.preventDefault();
-    if (!selectedResume || !jobDescription) return;
+    if (!selectedResume || !jobUrl.trim()) return;
 
     const resume = resumes.find((r) => r._id === selectedResume);
     setOriginalResumeData(resume?.parsedData || null);
@@ -210,7 +210,7 @@ function ProfileScreen() {
     try {
       const result = await tailorResume({
         resumeId: selectedResume,
-        jobDescription,
+        jobUrl: jobUrl.trim(),
         tailoringLevel: 'rewrite',
       });
       setTailorResult(result);
@@ -887,14 +887,15 @@ function ProfileScreen() {
                   </div>
 
                   <div className="card">
-                    <div className="card-title">Job Description</div>
-                    <textarea
-                      className="form-textarea"
-                      placeholder="Paste the job description here... (Ctrl+Enter to submit)"
-                      value={jobDescription}
-                      onChange={(e) => setJobDescription(e.target.value)}
+                    <div className="card-title">Job URL</div>
+                    <input
+                      type="url"
+                      className="form-input"
+                      placeholder="Paste job posting URL (e.g. LinkedIn, Indeed)..."
+                      value={jobUrl}
+                      onChange={(e) => setJobUrl(e.target.value)}
                       onKeyDown={(e) => {
-                        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && selectedResume && jobDescription) {
+                        if (e.key === 'Enter' && selectedResume && jobUrl.trim()) {
                           e.preventDefault();
                           e.target.form.requestSubmit();
                         }

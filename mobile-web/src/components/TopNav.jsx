@@ -17,6 +17,14 @@ const DashboardIcon = () => (
   </svg>
 );
 
+const DailyActionsIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+    <rect x="9" y="3" width="6" height="4" rx="1"/>
+    <path d="M9 14l2 2 4-4"/>
+  </svg>
+);
+
 const AnalyticsIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     <line x1="18" y1="20" x2="18" y2="10"/>
@@ -115,6 +123,14 @@ function TopNav() {
         >
           <DashboardIcon />
           <span>Dashboard</span>
+        </button>
+
+        <button
+          className={`sidebar-link ${location.pathname === '/daily' ? 'active' : ''}`}
+          onClick={() => navigate('/daily')}
+        >
+          <DailyActionsIcon />
+          <span>Daily Actions</span>
         </button>
 
         <button
