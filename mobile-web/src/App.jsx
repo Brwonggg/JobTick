@@ -17,33 +17,69 @@ import AuthGuard from './components/AuthGuard';
 import './styles/App.css';
 
 export const TailoringContext = createContext(null);
+export const JobAddingContext = createContext(null);
 
 function TailoringProvider({ children }) {
   const tailorResume = useAction(api.resumes.tailor);
   const [tailoring, setTailoring] = useState(false);
   const [tailorResult, setTailorResult] = useState(null);
+  const [tailorError, setTailorError] = useState(null);
   const [originalResumeData, setOriginalResumeData] = useState(null);
 
   const startTailor = async (resumeId, jobUrl, resumeData) => {
     setOriginalResumeData(resumeData);
     setTailoring(true);
     setTailorResult(null);
+    setTailorError(null);
     try {
       const result = await tailorResume({ resumeId, jobUrl, tailoringLevel: 'rewrite' });
       setTailorResult(result);
     } catch (err) {
-      alert(err.message || 'Tailoring failed. Please try again.');
+      const msg = err.message || 'Tailoring failed. Please try again.';
+      setTailorError(msg.toLowerCase().includes('rate') || msg.toLowerCase().includes('too many')
+        ? 'You\'re tailoring too quickly. Please wait a moment and try again.'
+        : msg);
     } finally {
       setTailoring(false);
     }
   };
 
-  const clearTailorResult = () => { setTailorResult(null); setOriginalResumeData(null); };
+  const clearTailorResult = () => { setTailorResult(null); setOriginalResumeData(null); setTailorError(null); };
 
   return (
-    <TailoringContext.Provider value={{ tailoring, tailorResult, originalResumeData, startTailor, clearTailorResult }}>
+    <TailoringContext.Provider value={{ tailoring, tailorResult, tailorError, originalResumeData, startTailor, clearTailorResult }}>
       {children}
     </TailoringContext.Provider>
+  );
+}
+
+function JobAddingProvider({ children }) {
+  const addFromUrl = useAction(api.jobActions.addFromUrl);
+  const [addingJob, setAddingJob] = useState(false);
+  const [addJobError, setAddJobError] = useState('');
+  const [linkUrl, setLinkUrl] = useState('');
+
+  const handleAddFromUrl = async () => {
+    if (!linkUrl.trim()) return;
+    setAddingJob(true);
+    setAddJobError('');
+    try {
+      await addFromUrl({ url: linkUrl.trim() });
+      setLinkUrl('');
+    } catch (err) {
+      const msg = err.message || 'Failed to add job';
+      setAddJobError(msg.toLowerCase().includes('rate') || msg.toLowerCase().includes('too many')
+        ? 'You\'re adding jobs too quickly. Please wait a moment and try again.'
+        : msg);
+    } finally {
+      setAddingJob(false);
+    }
+  };
+
+  return (
+    <JobAddingContext.Provider value={{ addingJob, addJobError, setAddJobError, linkUrl, setLinkUrl, handleAddFromUrl }}>
+      {children}
+    </JobAddingContext.Provider>
   );
 }
 
@@ -77,7 +113,9 @@ function App() {
   return (
     <Router>
       <TailoringProvider>
-        <AppLayout />
+        <JobAddingProvider>
+          <AppLayout />
+        </JobAddingProvider>
       </TailoringProvider>
     </Router>
   );

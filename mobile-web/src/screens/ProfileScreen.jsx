@@ -21,6 +21,7 @@ function ProfileScreen() {
   const [uploadFile, setUploadFile] = useState(null);
   const [uploadTitle, setUploadTitle] = useState('');
   const [uploading, setUploading] = useState(false);
+  const [parsing, setParsing] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [dragover, setDragover] = useState(false);
 
@@ -35,7 +36,7 @@ function ProfileScreen() {
   const [masterResumeId, setMasterResumeId] = useState(() => localStorage.getItem('masterResumeId') || null);
 
   // Tailor state (tailoring/tailorResult/originalResumeData live in TailoringContext)
-  const { tailoring, tailorResult, originalResumeData, startTailor, clearTailorResult } = useContext(TailoringContext);
+  const { tailoring, tailorResult, tailorError, originalResumeData, startTailor, clearTailorResult } = useContext(TailoringContext);
   const [selectedResume, setSelectedResume] = useState('');
   const [jobUrl, setJobUrl] = useState('');
   const [suggestions, setSuggestions] = useState([]);
@@ -109,6 +110,7 @@ function ProfileScreen() {
       const { storageId } = await result.json();
 
       // 3. Parse the PDF and create resume with structured data
+      setParsing(true);
       await uploadAndParseResume({
         storageId,
         title: uploadTitle || uploadFile.name.replace(/\.[^/.]+$/, ''),
@@ -124,6 +126,7 @@ function ProfileScreen() {
       setUploadFile(null);
     } finally {
       setUploading(false);
+      setParsing(false);
     }
   };
 
@@ -135,6 +138,7 @@ function ProfileScreen() {
       setRenameValue('');
     } catch (err) {
       console.error('Rename failed:', err);
+      showToast('Rename failed. Please try again.');
     }
   };
 
@@ -145,6 +149,7 @@ function ProfileScreen() {
       setDeleteConfirm(null);
     } catch (err) {
       console.error('Delete failed:', err);
+      showToast('Delete failed. Please try again.');
     }
   };
 
@@ -155,6 +160,7 @@ function ProfileScreen() {
       setDeleteConfirm(null);
     } catch (err) {
       console.error('Bulk delete failed:', err);
+      showToast('Delete failed. Please try again.');
     }
   };
 
@@ -166,13 +172,22 @@ function ProfileScreen() {
     setSelectedIds(prev => prev.length === resumes.length ? [] : resumes.map(r => r._id));
   };
 
-  const setAsMasterResume = (resumeId) => {
-    const newMasterId = masterResumeId === resumeId ? null : resumeId;
-    setMasterResumeId(newMasterId);
-    if (newMasterId) {
-      localStorage.setItem('masterResumeId', newMasterId);
-    } else {
+  const setAsMasterResume = async (resumeId) => {
+    const isToggleOff = masterResumeId === resumeId;
+    // Unset previous master
+    if (masterResumeId && masterResumeId !== resumeId) {
+      await updateResume({ id: masterResumeId, isMaster: false });
+    }
+    if (isToggleOff) {
+      // Toggling off
+      setMasterResumeId(null);
       localStorage.removeItem('masterResumeId');
+      await updateResume({ id: resumeId, isMaster: false });
+    } else {
+      // Setting new master
+      setMasterResumeId(resumeId);
+      localStorage.setItem('masterResumeId', resumeId);
+      await updateResume({ id: resumeId, isMaster: true });
     }
   };
 
@@ -318,13 +333,13 @@ function ProfileScreen() {
                   {uploadFile ? (
                     <>{uploadFile.name}</>
                   ) : (
-                    <>Drag & drop your resume here, or click to browse (PDF, DOCX)</>
+                    <>Drag & drop your resume here, or click to browse (PDF)</>
                   )}
                 </div>
                 <input
                   id="resume-file"
                   type="file"
-                  accept=".pdf,.doc,.docx"
+                  accept=".pdf"
                   onChange={handleFileChange}
                   style={{ display: 'none' }}
                 />
@@ -699,48 +714,8 @@ function ProfileScreen() {
                 </div>
               )}
 
-              {/* Section Suggestions - review phase */}
-              {!suggestionsReviewed && (
-                <>
-                  {loadingSuggestions && (
-                    <div className="card" style={{ textAlign: 'center', color: '#64748B' }}>
-                      Loading suggestions...
-                    </div>
-                  )}
-                  {suggestions.length > 0 && (
-                    <div className="card">
-                      <div className="card-title">Review Suggestions ({suggestions.length - Object.keys(suggestionDecisions).length} remaining)</div>
-                      <p style={{ color: '#64748B', fontSize: '13px', margin: '0 0 12px 0' }}>
-                        Accept or reject each suggestion. Your final resume will update after all decisions.
-                      </p>
-                      {suggestions.map((s) => (
-                        <SuggestionCard
-                          key={s.section}
-                          suggestion={s}
-                          onAccept={handleAcceptSuggestion}
-                          onReject={handleRejectSuggestion}
-                          decision={suggestionDecisions[s.section] || null}
-                        />
-                      ))}
-                    </div>
-                  )}
-                  {!loadingSuggestions && suggestions.length === 0 && (
-                    <div className="card" style={{ textAlign: 'center' }}>
-                      <p style={{ color: '#64748B' }}>No additional suggestions.</p>
-                      <button
-                        className="btn btn-primary"
-                        onClick={() => setSuggestionsReviewed(true)}
-                        style={{ marginTop: '8px' }}
-                      >
-                        View Final Resume
-                      </button>
-                    </div>
-                  )}
-                </>
-              )}
-
               {/* Final resume view */}
-              {suggestionsReviewed && tailorResult.tailored_resume && (
+              {tailorResult.tailored_resume && (
                 <div className="card">
                   <div className="card-title">Your Tailored Resume</div>
                   <p style={{ color: '#059669', fontSize: '14px', margin: '0 0 16px 0' }}>
@@ -755,6 +730,28 @@ function ProfileScreen() {
                           {[tailorResult.tailored_resume.personal_info.email, tailorResult.tailored_resume.personal_info.phone, tailorResult.tailored_resume.personal_info.location, tailorResult.tailored_resume.personal_info.linkedin, tailorResult.tailored_resume.personal_info.github].filter(Boolean).join(' | ')}
                         </div>
                       </div>
+                    </div>
+                  )}
+
+                  {tailorResult.tailored_resume.education?.length > 0 && (
+                    <div className="preview-section">
+                      <div className="preview-section-title">Education</div>
+                      {tailorResult.tailored_resume.education.map((edu, i) => (
+                        <div key={i} className="preview-item">
+                          <div className="preview-item-header">
+                            <div><strong>{edu.institution}</strong>{edu.location ? ` — ${edu.location}` : ''}</div>
+                            {edu.dates && <div className="preview-dates">{edu.dates}</div>}
+                          </div>
+                          <div className="preview-item-sub">
+                            <em>{edu.degree}{edu.field ? ` in ${edu.field}` : ''}</em>
+                          </div>
+                          {edu.achievements?.length > 0 && (
+                            <ul className="preview-bullets">
+                              {edu.achievements.map((a, j) => <li key={j}>{a}</li>)}
+                            </ul>
+                          )}
+                        </div>
+                      ))}
                     </div>
                   )}
 
@@ -837,6 +834,13 @@ function ProfileScreen() {
             </div>
           )}
 
+          {/* Tailor error */}
+          {tailorError && !tailoring && (
+            <div className="card" style={{ borderLeft: '3px solid #EF4444', marginBottom: '16px' }}>
+              <p style={{ color: '#EF4444', margin: 0, fontSize: '14px' }}>{tailorError}</p>
+            </div>
+          )}
+
           {/* Input form */}
           {!tailoring && !tailorResult && (
             <>
@@ -906,8 +910,8 @@ function ProfileScreen() {
         <div className="upload-loading-overlay">
           <div className="upload-loading-content">
             <div className="spinner" style={{ width: '40px', height: '40px' }}></div>
-            <p className="upload-loading-title">Uploading Resume</p>
-            <p className="upload-loading-sub">Storing your file...</p>
+            <p className="upload-loading-title">{parsing ? 'Parsing Resume' : 'Uploading Resume'}</p>
+            <p className="upload-loading-sub">{parsing ? 'Extracting your info with AI...' : 'Storing your file...'}</p>
           </div>
         </div>
       )}

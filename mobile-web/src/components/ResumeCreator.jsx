@@ -275,11 +275,6 @@ Tools: ${formData.skills.tools}${formData.skills.databases ? `\nDatabases: ${for
     }
   };
 
-  const handleEditStart = (section, index, text) => {
-    setEditing({ section, index });
-    setEditValue(text);
-  };
-
   const startEdit = (section, index, field, currentValue) => {
     setEditing({ section, index, field });
     setEditValue(Array.isArray(currentValue) ? currentValue.join(', ') : (currentValue || ''));
@@ -380,7 +375,12 @@ Tools: ${formData.skills.tools}${formData.skills.databases ? `\nDatabases: ${for
 
   const handleExportPdf = () => {
     if (!preview?.parsed_data) return;
-    exportResumePdf(preview.parsed_data, title || 'resume');
+    try {
+      exportResumePdf(preview.parsed_data, title || 'resume');
+    } catch (err) {
+      console.error('PDF export failed:', err);
+      alert('PDF export failed. Please try again.');
+    }
   };
 
   const renderField = (field, stepKey) => {
@@ -1188,7 +1188,7 @@ Tools: ${formData.skills.tools}${formData.skills.databases ? `\nDatabases: ${for
                 if (!items || (Array.isArray(items) && items.length === 0)) return null;
                 const displayItems = Array.isArray(items) ? items.join(', ') : items;
                 if (!displayItems) return null;
-                const label = category.charAt(0).toUpperCase() + category.slice(1).replace('_', ' ');
+                const label = category.charAt(0).toUpperCase() + category.slice(1).replace(/_/g, ' ');
                 return (
                   <div key={category} className="preview-skill-row">
                     <strong>{label}:</strong>{' '}

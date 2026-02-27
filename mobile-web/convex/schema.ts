@@ -51,6 +51,13 @@ export default defineSchema({
     brief: v.optional(v.string()),
     aiDescription: v.optional(v.string()),
     applicants: v.optional(v.number()),
+    companyBriefing: v.optional(v.object({
+      companyValues: v.string(),
+      teamPriorities: v.string(),
+      roleFit: v.string(),
+      recentNews: v.string(),
+      generatedAt: v.number(),
+    })),
     createdAt: v.number(),
     updatedAt: v.number(),
   })

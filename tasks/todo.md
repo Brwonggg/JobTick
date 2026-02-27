@@ -1,56 +1,76 @@
-# Security Hardening Implementation
+# Core 3 Features — Polish & Bug Fix Audit
 
 ## Tasks
-- [x] Install packages (@convex-dev/rate-limiter, svix)
-- [x] Fix Clerk webhook signature verification (http.ts) - CRITICAL
-- [x] Create validators helper (lib/validators.ts)
-- [x] Update schema.ts with enum unions
-- [x] Create rate limiter setup (convex.config.ts + lib/rateLimits.ts)
-- [x] Add validation + rate limiting to users.ts
-- [x] Add validation + rate limiting to resumes.ts
-- [x] Add rate limiting to resumeActions.ts
-- [x] Add validation + rate limiting to applications.ts
-- [x] Add validation to outcomes.ts
-- [x] Add validation + rate limiting to jobs.ts
-- [x] Verify build (convex + vite)
+- [x] Fix React Hooks violation in ResumeViewer (hooks after early return)
+- [x] Fix OutcomePrompt application.id → application._id (outcome recording broken)
+- [x] Remove DOCX from file picker (backend only supports PDF)
+- [x] Fix Interview Prep loading spinner never showing
+- [x] Sync masterResumeId to DB instead of localStorage only
+- [x] Fix duplicate jobs on re-paste (stable URL-based externalId)
+- [x] Fix appliedAt set at creation instead of on status change to "applied"
+- [x] Fix STAR draft localStorage key collisions on regenerate
+- [x] Include interviewed status in Interview Prep job selector
+- [x] Remove dead suggestion interstitial blocking resume save
+- [x] Add education section to tailored resume preview
+- [x] Fix HomeScreen loading check to include applications
+- [x] Fix upload overlay text during AI parse phase
+- [x] Replace tailor failure alert() with inline error + rate limit message
+- [x] Friendly rate limit error messages (HomeScreen + InterviewPrep)
+- [x] Fix silent rename/delete failures (now shows toast)
+- [x] Add try/catch to PDF export calls
+- [x] Fix underscore replacement regex (only replaced first occurrence)
+- [x] Fix dropdown drift on scroll (close on scroll)
+- [x] Fix conversion popover for mobile/touch (click-to-toggle)
+- [x] Add box-sizing to STAR textarea (was overflowing card)
+- [x] Add missing .outcome-btn-no_response CSS class
+- [x] Dead code cleanup (handleEditStart, Phase 5 stubs)
 
 ## Review
 
 ### What was done
-Three security hardening areas implemented across the Convex backend:
+Comprehensive audit and 23 surgical fixes across the 3 core features (Resume Tailoring, Job Tracker, Interview Prep). All changes are minimal and targeted — no refactors, no new features.
 
-**1. Rate Limiting** — Added `@convex-dev/rate-limiter` with 4 rules:
-- `aiCall`: 10/min token bucket (OpenAI calls in tailor, formatFromForm, uploadAndParse)
-- `apiSearch`: 30/min token bucket (TheirStack job search)
-- `fileUpload`: 5/min fixed window (resume uploads)
-- `createApplication`: 20/min fixed window (application creation)
+### Phase 1 — Critical Bugs (5 fixes)
+- **ResumeViewer.jsx**: Moved useState/useMutation above early return to fix React Hooks violation that crashed when switching between resumes with/without parsedData
+- **OutcomePrompt.jsx**: Changed `application.id` → `application._id` — outcome recording was completely broken
+- **ProfileScreen.jsx**: Removed `.doc,.docx` from file input accept (backend only supports PDF via pdf-parse)
+- **InterviewPrepScreen.jsx**: Separated query result from `?? []` fallback so loading spinner actually fires
+- **ProfileScreen.jsx**: Master resume star now writes `isMaster: true/false` to DB via mutation (was localStorage-only, invisible to InterviewPrep and other devices)
 
-**2. Input Validation** — Created `lib/validators.ts` with runtime helpers:
-- String length limits on all user inputs (titles, descriptions, notes, queries)
-- JSON payload size limits on `parsedData` (500KB) and `preferences` (50KB)
-- Enum validation via schema unions for `status`, `outcome`, `action` fields
-- Number bounds checking on `limit`, `page`, `scoreAtSubmission`
+### Phase 2 — Data Integrity (4 fixes)
+- **jobActions.ts**: Derive `externalId` from URL instead of `Date.now()` — prevents duplicate jobs when same URL is pasted twice
+- **jobActions.ts + HomeScreen.jsx**: `appliedAt` no longer set at creation; now set when status changes to "applied"
+- **InterviewPrepScreen.jsx**: STAR draft localStorage keys now based on question text instead of array index — drafts survive regeneration
+- **InterviewPrepScreen.jsx**: Job selector now includes both `interview_scheduled` and `interviewed` status jobs
 
-**3. Secure API Keys + Webhook Verification**:
-- Rewrote `http.ts` to verify Clerk webhook signatures via Svix (was completely unprotected)
-- All env vars confirmed server-side only; no secrets exposed client-side
-- `.gitignore` correctly excludes all `.env` files
+### Phase 3 — Workflow Blockers (4 fixes)
+- **ProfileScreen.jsx**: Removed dead suggestion review interstitial (suggestions were never populated, forcing an extra click to see the tailored resume)
+- **ProfileScreen.jsx**: Added education section to tailored resume preview (was missing between personal info and experience)
+- **HomeScreen.jsx**: Loading check now waits for both jobs AND applications queries (was showing empty table flash)
+- **ProfileScreen.jsx**: Upload overlay now shows "Extracting your info with AI..." during parse phase instead of "Storing your file..."
 
-### Files created (3)
-- `convex/convex.config.ts` — Rate limiter component registration
-- `convex/lib/rateLimits.ts` — Central rate limit rules
-- `convex/lib/validators.ts` — Runtime validation helpers + enum constants
+### Phase 4 — Error Handling (4 fixes)
+- **App.jsx + ProfileScreen.jsx**: Replaced browser `alert()` with `tailorError` state in context, shown as inline card with red border
+- **HomeScreen.jsx + InterviewPrepScreen.jsx + App.jsx**: Rate limit errors now show friendly messages instead of raw "Rate limit exceeded for aiCall"
+- **ProfileScreen.jsx**: Rename/delete failures now show toast notifications instead of being silently swallowed
+- **ResumeViewer.jsx + ResumeCreator.jsx**: PDF export calls wrapped in try/catch with alert on failure
 
-### Files modified (8)
-- `convex/http.ts` — Svix webhook signature verification
-- `convex/schema.ts` — Enum unions for status/outcome/action
-- `convex/users.ts` — Length + size validation
-- `convex/resumes.ts` — Length + size validation + rate limiting
-- `convex/resumeActions.ts` — Rate limiting + title validation
-- `convex/applications.ts` — Length + enum validation + rate limiting
-- `convex/outcomes.ts` — Enum + bounds + length validation
-- `convex/jobs.ts` — Bounds + length validation + rate limiting
+### Phase 5 — Polish (6 fixes)
+- **ResumeViewer.jsx + ResumeCreator.jsx**: `.replace('_', ' ')` → `.replace(/_/g, ' ')` so all underscores are replaced (e.g. "machine_learning_tools" → "Machine Learning Tools")
+- **HomeScreen.jsx**: Dropdowns now close on scroll (were using position:fixed and drifting away from anchor)
+- **HomeScreen.jsx**: Conversion rate popover now click-to-toggle instead of hover-only (was broken on mobile/touch)
+- **App.css**: Added `box-sizing: border-box` to `.prep-star-textarea` (was overflowing card by padding width)
+- **App.css**: Added missing `.outcome-btn-no_response` CSS class (button was unstyled)
+- **ResumeCreator.jsx + resumes.ts**: Removed dead `handleEditStart` function and Phase 5 stub actions (`score`/`editor`) that threw errors
 
-### Manual action required
-1. Set `CLERK_WEBHOOK_SECRET` in Convex dashboard (from Clerk Dashboard > Webhooks > Signing Secret)
-2. Rotate the OpenAI API key in `backend/.env` (legacy backend, no longer used)
+### Files modified (10)
+- `mobile-web/src/App.jsx` — TailoringContext: added tailorError state, removed alert()
+- `mobile-web/src/screens/ProfileScreen.jsx` — DOCX removal, master resume DB sync, suggestion interstitial removal, education preview, upload overlay text, tailor error display, rename/delete toasts, parsing state
+- `mobile-web/src/screens/HomeScreen.jsx` — Loading check, appliedAt on status change, rate limit messages, dropdown scroll close, conversion popover click-to-toggle
+- `mobile-web/src/screens/InterviewPrepScreen.jsx` — Loading spinner fix, STAR key collision fix, interviewed status, rate limit messages
+- `mobile-web/src/components/ResumeViewer.jsx` — Hooks violation fix, underscore regex, PDF try/catch
+- `mobile-web/src/components/ResumeCreator.jsx` — Dead code removal, underscore regex, PDF try/catch
+- `mobile-web/src/components/OutcomePrompt.jsx` — application.id → application._id
+- `mobile-web/convex/jobActions.ts` — Stable URL-based externalId, removed appliedAt from creation
+- `mobile-web/convex/resumes.ts` — Removed Phase 5 stub actions
+- `mobile-web/src/styles/App.css` — box-sizing on textarea, outcome button CSS

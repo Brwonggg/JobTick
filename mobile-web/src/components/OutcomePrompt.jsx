@@ -20,7 +20,7 @@ function OutcomePrompt({ application, onRecord }) {
   const handleOutcome = async (outcomeId) => {
     setRecording(true);
     try {
-      await onRecord(application.id, outcomeId);
+      await onRecord(application._id, outcomeId);
       setDismissed(true);
     } catch (err) {
       console.error('Failed to record outcome:', err);

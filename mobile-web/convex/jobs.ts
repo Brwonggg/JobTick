@@ -265,6 +265,42 @@ export const fixInternJobTypes = mutation({
   },
 });
 
+// One-off: normalize job locations to "Country, City", "Remote", or "Hybrid"
+export const fixLocations = mutation({
+  args: {},
+  returns: v.number(),
+  handler: async (ctx) => {
+    const jobs = await ctx.db.query("jobs").collect();
+    let count = 0;
+    const now = Date.now();
+    for (const job of jobs) {
+      const loc = job.location;
+      if (!loc) continue;
+
+      let newLoc = loc;
+      // Detect hybrid first, then remote
+      if (/\bhybrid\b/i.test(loc)) {
+        newLoc = "Hybrid";
+      } else if (/work from home|wfh|\bremote\b/i.test(loc)) {
+        newLoc = "Remote";
+      } else {
+        // Strip "Islandwide" and normalize
+        newLoc = newLoc.replace(/\bislandwide\b/i, "").replace(/^[,\s]+|[,\s]+$/g, "").trim();
+        // If only one part remains (no comma), duplicate it
+        if (newLoc && !newLoc.includes(",")) {
+          newLoc = `${newLoc}, ${newLoc}`;
+        }
+      }
+
+      if (newLoc !== loc) {
+        await ctx.db.patch(job._id, { location: newLoc, updatedAt: now });
+        count++;
+      }
+    }
+    return count;
+  },
+});
+
 // ---- Queries (by IDs) ----
 
 export const getByIds = query({
@@ -278,12 +314,22 @@ export const getByIds = query({
 
 // ---- Actions ----
 
-export const getInsights = action({
-  args: { jobId: v.id("jobs") },
-  returns: v.null(),
+export const saveBriefing = internalMutation({
+  args: {
+    jobId: v.id("jobs"),
+    companyBriefing: v.object({
+      companyValues: v.string(),
+      teamPriorities: v.string(),
+      roleFit: v.string(),
+      recentNews: v.string(),
+      generatedAt: v.number(),
+    }),
+  },
   handler: async (ctx, args) => {
-    // TODO: Phase 5 - Call OpenAI for company intelligence
-    throw new Error("Not yet implemented - will be completed in Phase 5");
+    await ctx.db.patch(args.jobId, {
+      companyBriefing: args.companyBriefing,
+      updatedAt: Date.now(),
+    });
   },
 });
 

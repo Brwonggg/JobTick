@@ -11,6 +11,7 @@
 import type * as applications from "../applications.js";
 import type * as crons from "../crons.js";
 import type * as http from "../http.js";
+import type * as interviewPrepActions from "../interviewPrepActions.js";
 import type * as jobActions from "../jobActions.js";
 import type * as jobs from "../jobs.js";
 import type * as lib_curatedResources from "../lib/curatedResources.js";
@@ -34,6 +35,7 @@ declare const fullApi: ApiFromModules<{
   applications: typeof applications;
   crons: typeof crons;
   http: typeof http;
+  interviewPrepActions: typeof interviewPrepActions;
   jobActions: typeof jobActions;
   jobs: typeof jobs;
   "lib/curatedResources": typeof lib_curatedResources;

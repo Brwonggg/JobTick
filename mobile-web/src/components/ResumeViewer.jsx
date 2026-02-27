@@ -4,6 +4,14 @@ import { api } from '../../convex/_generated/api';
 import exportResumePdf from '../utils/exportResumePdf';
 
 function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
+  const data = resume.parsedData || {};
+  const [editing, setEditing] = useState(null); // { section, index, field }
+  const [editValue, setEditValue] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [localData, setLocalData] = useState(data);
+
+  const updateResume = useMutation(api.resumes.update);
+
   if (!resume.parsedData) {
     return (
       <div className="card" style={{ textAlign: 'center', padding: '40px 24px' }}>
@@ -17,14 +25,6 @@ function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
       </div>
     );
   }
-
-  const data = resume.parsedData || {};
-  const [editing, setEditing] = useState(null); // { section, index, field }
-  const [editValue, setEditValue] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [localData, setLocalData] = useState(data);
-
-  const updateResume = useMutation(api.resumes.update);
 
   const startEdit = (section, index, field, value) => {
     setEditing({ section, index, field });
@@ -73,7 +73,12 @@ function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
   const hasChanges = JSON.stringify(localData) !== JSON.stringify(data);
 
   const handleExportPdf = () => {
-    exportResumePdf(localData, resume.title || 'resume');
+    try {
+      exportResumePdf(localData, resume.title || 'resume');
+    } catch (err) {
+      console.error('PDF export failed:', err);
+      alert('PDF export failed. Please try again.');
+    }
   };
 
   const stripDateDots = (str) =>
@@ -305,7 +310,7 @@ function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
               if (!items || (Array.isArray(items) && items.length === 0)) return null;
               const displayItems = Array.isArray(items) ? items.join(', ') : items;
               if (!displayItems) return null;
-              const label = category.charAt(0).toUpperCase() + category.slice(1).replace('_', ' ');
+              const label = category.charAt(0).toUpperCase() + category.slice(1).replace(/_/g, ' ');
               return (
                 <div key={category} className="preview-skill-row">
                   <strong>{label}:</strong>{' '}

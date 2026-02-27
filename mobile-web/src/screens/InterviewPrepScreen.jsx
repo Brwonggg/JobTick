@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useQuery, useAction } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 
@@ -15,10 +15,24 @@ const SEVERITY_COLORS = {
   high: '#ef4444',
 };
 
+const PREP_TIPS = [
+  'Analyzing your resume for red flags...',
+  'Identifying potential tough questions...',
+  'Crafting personalized behavioral questions...',
+  'Preparing STAR method hints for each question...',
+  'Researching common interview patterns...',
+  'Building questions for you to ask them...',
+  'Finalizing your interview prep package...',
+];
+
 function InterviewPrepScreen() {
-  const resumes = useQuery(api.resumes.list) ?? [];
-  const applications = useQuery(api.applications.list) ?? [];
-  const allJobs = useQuery(api.jobs.list, { limit: 100 }) ?? [];
+  const resumesQuery = useQuery(api.resumes.list);
+  const applicationsQuery = useQuery(api.applications.list);
+  const allJobsQuery = useQuery(api.jobs.list, { limit: 100 });
+
+  const resumes = resumesQuery ?? [];
+  const applications = applicationsQuery ?? [];
+  const allJobs = allJobsQuery ?? [];
 
   const generatePrep = useAction(api.interviewPrepActions.generate);
 
@@ -28,18 +42,31 @@ function InterviewPrepScreen() {
   const [prepData, setPrepData] = useState(null);
   const [activeTab, setActiveTab] = useState('red_flags');
   const [error, setError] = useState(null);
+  const [prepTip, setPrepTip] = useState(0);
+  const [prepTipAnim, setPrepTipAnim] = useState('');
 
   const masterResume = resumes.find(r => r.isMaster);
   const effectiveResumeId = selectedResumeId || masterResume?._id;
 
   const interviewJobs = useMemo(() => {
     return applications
-      .filter(a => a.status === 'interview_scheduled')
+      .filter(a => ['interview_scheduled', 'interviewed'].includes(a.status))
       .map(a => allJobs.find(j => j._id === a.jobId))
       .filter(Boolean);
   }, [applications, allJobs]);
 
   const selectedJob = allJobs.find(j => j._id === selectedJobId);
+
+  useEffect(() => {
+    if (!generating) { setPrepTip(0); setPrepTipAnim(''); return; }
+    let tipIndex = 0;
+    const tipInterval = setInterval(() => {
+      tipIndex = (tipIndex + 1) % PREP_TIPS.length;
+      setPrepTipAnim('exiting');
+      setTimeout(() => { setPrepTip(tipIndex); setPrepTipAnim('entering'); }, 300);
+    }, 2500);
+    return () => clearInterval(tipInterval);
+  }, [generating]);
 
   const handleGenerate = async () => {
     if (!effectiveResumeId) return;
@@ -53,7 +80,10 @@ function InterviewPrepScreen() {
       setPrepData(result);
       setActiveTab('red_flags');
     } catch (err) {
-      setError(err.message || 'Failed to generate prep. Please try again.');
+      const msg = err.message || 'Failed to generate prep. Please try again.';
+      setError(msg.toLowerCase().includes('rate') || msg.toLowerCase().includes('too many')
+        ? 'You\'ve generated prep too many times recently. Please wait a moment and try again.'
+        : msg);
     } finally {
       setGenerating(false);
     }
@@ -64,7 +94,7 @@ function InterviewPrepScreen() {
     setError(null);
   };
 
-  const loading = resumes === undefined;
+  const loading = resumesQuery === undefined;
 
   if (loading) {
     return (
@@ -102,16 +132,18 @@ function InterviewPrepScreen() {
           </p>
         )}
 
-        <div style={{ display: 'flex', gap: '8px', marginBottom: '20px' }}>
-          <button className="btn btn-secondary" onClick={handleBack} style={{ fontSize: '13px' }}>
-            Back
+        <div style={{ display: 'flex', gap: '10px', marginBottom: '20px' }}>
+          <button className="btn btn-outline" onClick={handleBack} style={{ fontSize: '13px', gap: '6px' }}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+            New Prep
           </button>
           <button
             className="btn btn-primary"
             onClick={handleGenerate}
             disabled={generating}
-            style={{ fontSize: '13px' }}
+            style={{ fontSize: '13px', gap: '6px' }}
           >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
             {generating ? 'Regenerating...' : 'Regenerate'}
           </button>
         </div>
@@ -179,7 +211,7 @@ function InterviewPrepScreen() {
                 <div key={key}>
                   <div className="prep-category-label">{label}</div>
                   {questions.map((q, i) => (
-                    <QuestionCard key={`${key}-${i}`} question={q} index={`${key}-${i}`} />
+                    <QuestionCard key={`${key}-${i}`} question={q} />
                   ))}
                 </div>
               );
@@ -210,6 +242,26 @@ function InterviewPrepScreen() {
             })}
           </div>
         )}
+      </div>
+    );
+  }
+
+  // Generating loading screen
+  if (generating) {
+    return (
+      <div className="screen">
+        <div className="tailor-loading">
+          <div className="spinner" style={{ width: '48px', height: '48px', borderWidth: '4px' }}></div>
+          <p className="tailor-loading-title">Preparing your interview prep...</p>
+          <div className="tailor-tip-container">
+            <p className={`tailor-tip-text ${prepTipAnim}`}>{PREP_TIPS[prepTip]}</p>
+          </div>
+          <div className="tailor-loading-progress">
+            {PREP_TIPS.map((_, i) => (
+              <div key={i} className={`tailor-progress-dot ${i <= prepTip ? 'active' : ''}`} />
+            ))}
+          </div>
+        </div>
       </div>
     );
   }
@@ -289,8 +341,10 @@ function StarReference() {
   );
 }
 
-function QuestionCard({ question, index }) {
-  const storageKey = `jobtailor-star-${index}`;
+function QuestionCard({ question }) {
+  // Key on question text so drafts survive regeneration without colliding
+  const questionHash = question.question.slice(0, 60).replace(/[^a-zA-Z0-9]/g, '');
+  const storageKey = `jobtailor-star-${questionHash}`;
   const [draft, setDraft] = useState(() => {
     try { return localStorage.getItem(storageKey) || ''; } catch { return ''; }
   });

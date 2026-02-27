@@ -1,8 +1,9 @@
-import { useState, useMemo, useRef, useEffect } from 'react';
+import { useState, useMemo, useRef, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQuery, useMutation, useAction } from 'convex/react';
+import { useQuery, useMutation } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import OutcomePrompt from '../components/OutcomePrompt';
+import { JobAddingContext } from '../App';
 
 const TYPE_OPTIONS = [
   { value: 'Full-time', label: 'Full-time', color: '#DBEAFE', textColor: '#1E40AF' },
@@ -45,7 +46,7 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
   useEffect(() => { setOptimisticStatus(null); }, [app.status]);
   useEffect(() => { setOptimisticType(null); }, [job?.jobType]);
 
-  // Close dropdowns on outside click
+  // Close dropdowns on outside click or scroll
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (showDropdown && dropdownRef.current && !dropdownRef.current.contains(e.target) &&
@@ -57,8 +58,16 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
         setShowTypeDropdown(false);
       }
     };
+    const handleScroll = () => {
+      if (showDropdown) setShowDropdown(false);
+      if (showTypeDropdown) setShowTypeDropdown(false);
+    };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    window.addEventListener('scroll', handleScroll, true);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('scroll', handleScroll, true);
+    };
   }, [showDropdown, showTypeDropdown]);
 
   const handleBadgeClick = () => {
@@ -169,7 +178,7 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
                   key={opt.value}
                   className="status-dropdown-item"
                   style={{ background: opt.color, color: opt.textColor }}
-                  onClick={() => { setOptimisticStatus(opt.value); onStatusChange(app._id, opt.value); setShowDropdown(false); }}
+                  onClick={() => { setOptimisticStatus(opt.value); onStatusChange(app._id, opt.value, app.appliedAt); setShowDropdown(false); }}
                 >
                   {opt.label}
                 </div>
@@ -227,23 +236,23 @@ function HomeScreen() {
   const navigate = useNavigate();
   const [deleteConfirm, setDeleteConfirm] = useState({ show: false, appId: null, jobTitle: '', company: '' });
   const [showConversionPopover, setShowConversionPopover] = useState(false);
-  const [linkUrl, setLinkUrl] = useState('');
-  const [addingJob, setAddingJob] = useState(false);
-  const [addJobError, setAddJobError] = useState('');
+  const { addingJob, addJobError, setAddJobError, linkUrl, setLinkUrl, handleAddFromUrl } = useContext(JobAddingContext);
 
   // Convex reactive queries
-  const allJobs = useQuery(api.jobs.list, { limit: 100 }) ?? [];
-  const applications = useQuery(api.applications.list) ?? [];
+  const allJobsQuery = useQuery(api.jobs.list, { limit: 100 });
+  const applicationsQuery = useQuery(api.applications.list);
   const followupApps = useQuery(api.applications.needsFollowup) ?? [];
+
+  const allJobs = allJobsQuery ?? [];
+  const applications = applicationsQuery ?? [];
 
   // Convex mutations
   const recordOutcome = useMutation(api.outcomes.record);
   const updateApplication = useMutation(api.applications.update);
   const removeApplication = useMutation(api.applications.remove);
   const updateJob = useMutation(api.jobs.updateJob);
-  const addFromUrl = useAction(api.jobActions.addFromUrl);
 
-  const loading = allJobs === undefined;
+  const loading = allJobsQuery === undefined || applicationsQuery === undefined;
 
   // Map jobId → job for tracker
   const jobMap = useMemo(() => {
@@ -264,9 +273,13 @@ function HomeScreen() {
 
   const total = stats.applied + stats.interview + stats.offer + stats.rejected;
 
-  const handleStatusChange = async (appId, newStatus) => {
+  const handleStatusChange = async (appId, newStatus, existingAppliedAt) => {
     try {
-      await updateApplication({ id: appId, status: newStatus });
+      const updates = { id: appId, status: newStatus };
+      if (!existingAppliedAt && newStatus !== 'not_started') {
+        updates.appliedAt = Date.now();
+      }
+      await updateApplication(updates);
     } catch (err) {
       console.error('Failed to update status:', err);
     }
@@ -309,20 +322,6 @@ function HomeScreen() {
     setDeleteConfirm({ show: false, appId: null, jobTitle: '', company: '' });
   };
 
-  const handleAddFromUrl = async () => {
-    if (!linkUrl.trim()) return;
-    setAddingJob(true);
-    setAddJobError('');
-    try {
-      await addFromUrl({ url: linkUrl.trim() });
-      setLinkUrl('');
-    } catch (err) {
-      setAddJobError(err.message || 'Failed to add job');
-    } finally {
-      setAddingJob(false);
-    }
-  };
-
   if (loading) {
     return (
       <div className="screen">
@@ -356,8 +355,7 @@ function HomeScreen() {
           Applied Jobs
           <div
             className="conversion-popover-trigger"
-            onMouseEnter={() => setShowConversionPopover(true)}
-            onMouseLeave={() => setShowConversionPopover(false)}
+            onClick={() => setShowConversionPopover(prev => !prev)}
           >
             <span style={{ fontSize: '15px', fontWeight: '700', letterSpacing: '-0.5px' }}>%</span>
             {showConversionPopover && (
@@ -394,8 +392,8 @@ function HomeScreen() {
           <table className="tracker-table">
             <thead>
               <tr>
-                <th style={{width:'30px'}}>#</th><th style={{width:'90px'}}>Type</th><th style={{width:'150px'}}>Name</th><th>Job Title</th><th style={{width:'80px'}}>Salary</th>
-                <th style={{width:'145px'}}>Status</th><th style={{width:'120px'}}>Location</th><th style={{width:'90px'}}>Date</th><th style={{width:'100px'}}>Notes</th><th style={{width:'40px'}}>Link</th><th style={{width:'50px'}}>Actions</th>
+                <th style={{width:'30px'}}>#</th><th style={{width:'90px'}}>Type</th><th style={{width:'180px'}}>Name</th><th style={{width:'200px'}}>Job Title</th><th style={{width:'110px'}}>Salary</th>
+                <th style={{width:'140px'}}>Status</th><th style={{width:'160px'}}>Location</th><th style={{width:'85px'}}>Date</th><th style={{width:'100px'}}>Notes</th><th style={{width:'40px'}}>Link</th><th style={{width:'50px'}}>Actions</th>
               </tr>
             </thead>
             <tbody>

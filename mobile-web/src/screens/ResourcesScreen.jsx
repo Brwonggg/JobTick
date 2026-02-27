@@ -164,14 +164,19 @@ function ResourcesScreen() {
                   <p className="resources-desc" style={{ marginBottom: '12px' }}>
                     Find engineering blogs and open source projects for this company.
                   </p>
-                  <button
-                    className="btn btn-secondary"
-                    onClick={() => handleGenerate(companyName, companyKey)}
-                    disabled={generating === companyKey}
-                    style={{ fontSize: '13px' }}
-                  >
-                    {generating === companyKey ? 'Finding resources...' : 'Find Resources'}
-                  </button>
+                  {generating === companyKey ? (
+                    <div className="tailor-tip-container" style={{ margin: '0 auto' }}>
+                      <p className="tailor-tip-text entering">Finding resources...</p>
+                    </div>
+                  ) : (
+                    <button
+                      className="btn btn-secondary"
+                      onClick={() => handleGenerate(companyName, companyKey)}
+                      style={{ fontSize: '13px' }}
+                    >
+                      Find Resources
+                    </button>
+                  )}
                 </div>
               )}
             </div>

@@ -146,7 +146,7 @@ function AnalyticsScreen() {
           ) : (
             <svg
               className="sankey-svg"
-              viewBox={`0 0 ${W} ${H}`}
+              viewBox={`-60 0 ${W + 60} ${H}`}
               preserveAspectRatio="xMidYMid meet"
             >
               {/* flowing bands — rendered first, behind bars */}

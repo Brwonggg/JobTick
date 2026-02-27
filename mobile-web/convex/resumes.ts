@@ -409,29 +409,3 @@ Return only the JSON, no additional text.`;
   },
 });
 
-export const score = action({
-  args: {
-    resumeId: v.id("resumes"),
-    jobDescription: v.string(),
-    weights: v.optional(v.any()),
-  },
-  returns: v.null(),
-  handler: async (ctx, args) => {
-    // TODO: Phase 5 - Call OpenAI to score resume
-    throw new Error("Not yet implemented - will be completed in Phase 5");
-  },
-});
-
-export const editor = action({
-  args: {
-    resumeId: v.id("resumes"),
-    jobDescription: v.string(),
-    mode: v.string(),
-    numCandidates: v.optional(v.number()),
-  },
-  returns: v.null(),
-  handler: async (ctx, args) => {
-    // TODO: Phase 5 - Call OpenAI for editor suggestions
-    throw new Error("Not yet implemented - will be completed in Phase 5");
-  },
-});
