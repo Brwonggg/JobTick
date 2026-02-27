@@ -16,6 +16,11 @@ const TASK_POOL = [
   { id: 13, title: 'Post something on LinkedIn', description: 'Share a project, insight, or lesson learned. Original posts get 3x more profile views than passive browsing.', emoji: '📊' },
   { id: 14, title: 'Apply to 2–3 targeted jobs', description: 'Quality over quantity. Tailored applications to fewer roles consistently outperform mass applying.', emoji: '🎯' },
   { id: 15, title: 'Do a mock interview', description: 'Practice with a friend or AI tool. Even 15 minutes of practice significantly reduces interview anxiety.', emoji: '🗣️' },
+  { id: 16, title: 'Message a technical recruiter', description: "Find a technical recruiter at a target company on LinkedIn and send a brief, specific note about a role you're excited about. Technical recruiters have direct pull with engineering teams.", emoji: '💼' },
+  { id: 17, title: 'Reach out to an engineering manager', description: "Engineering managers often have real hiring influence. A concise message about your background and genuine curiosity about their team can get you further than a cold application.", emoji: '⚙️' },
+  { id: 18, title: 'Connect with an alumnus at a target company', description: "Find someone from your school who works where you want to apply. Shared background makes them twice as likely to respond — and they can offer a referral or inside perspective.", emoji: '🏫' },
+  { id: 19, title: 'Follow up on an unanswered outreach', description: "If it's been 7+ days and you haven't heard back, send a short, friendly follow-up. One sentence is enough — most people simply miss messages, and a single nudge dramatically improves reply rates.", emoji: '🔔' },
+  { id: 20, title: 'Check in with an active contact', description: "Already in conversation with someone? A brief, warm check-in every 2–3 weeks keeps the relationship alive. Share a quick update, a win, or something relevant to them — stay top of mind without being pushy.", emoji: '💌' },
 ];
 
 function getDailyTasks(pool, count = 3) {

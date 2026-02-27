@@ -1,6 +1,7 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useContext } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useAction } from 'convex/react';
+import { TailoringContext } from '../App';
 import { api } from '../../convex/_generated/api';
 import ScoreDisplay from '../components/ScoreDisplay';
 import SuggestionCard from '../components/SuggestionCard';
@@ -33,12 +34,10 @@ function ProfileScreen() {
   const [deleteConfirm, setDeleteConfirm] = useState(null); // { id, title } or 'bulk'
   const [masterResumeId, setMasterResumeId] = useState(() => localStorage.getItem('masterResumeId') || null);
 
-  // Tailor state
+  // Tailor state (tailoring/tailorResult/originalResumeData live in TailoringContext)
+  const { tailoring, tailorResult, originalResumeData, startTailor, clearTailorResult } = useContext(TailoringContext);
   const [selectedResume, setSelectedResume] = useState('');
   const [jobUrl, setJobUrl] = useState('');
-  const [tailoring, setTailoring] = useState(false);
-  const [tailorResult, setTailorResult] = useState(null);
-  const [originalResumeData, setOriginalResumeData] = useState(null);
   const [suggestions, setSuggestions] = useState([]);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
   const [tailorTip, setTailorTip] = useState(0);
@@ -62,7 +61,6 @@ function ProfileScreen() {
   const updateResume = useMutation(api.resumes.update);
   const removeResume = useMutation(api.resumes.remove);
   const recordFeedback = useMutation(api.outcomes.recordFeedback);
-  const tailorResume = useAction(api.resumes.tailor);
   const uploadAndParseResume = useAction(api.resumeActions.uploadAndParse);
 
   // Set initial selectedResume when resumes load
@@ -188,39 +186,24 @@ function ProfileScreen() {
     'Scoring your tailored resume...',
   ];
 
-  const handleTailor = async (e) => {
+  const handleTailor = (e) => {
     e.preventDefault();
     if (!selectedResume || !jobUrl.trim()) return;
-
     const resume = resumes.find((r) => r._id === selectedResume);
-    setOriginalResumeData(resume?.parsedData || null);
-    setTailoring(true);
+    startTailor(selectedResume, jobUrl.trim(), resume?.parsedData || null);
+  };
 
-    // Start cycling through tips
+  // Cycle tips while tailoring is in progress (cleanup on unmount or when tailoring ends)
+  useEffect(() => {
+    if (!tailoring) { setTailorTip(0); setTailorTipAnim(''); return; }
     let tipIndex = 0;
     const tipInterval = setInterval(() => {
       tipIndex = (tipIndex + 1) % TAILOR_TIPS.length;
       setTailorTipAnim('exiting');
-      setTimeout(() => {
-        setTailorTip(tipIndex);
-        setTailorTipAnim('entering');
-      }, 300);
+      setTimeout(() => { setTailorTip(tipIndex); setTailorTipAnim('entering'); }, 300);
     }, 2500);
-
-    try {
-      const result = await tailorResume({
-        resumeId: selectedResume,
-        jobUrl: jobUrl.trim(),
-        tailoringLevel: 'rewrite',
-      });
-      setTailorResult(result);
-    } catch (err) {
-      alert(err.message || 'Tailoring failed. Please try again.');
-    } finally {
-      clearInterval(tipInterval);
-      setTailoring(false);
-    }
-  };
+    return () => clearInterval(tipInterval);
+  }, [tailoring]);
 
   const finalizeAllSuggestions = (decisions, allSuggestions) => {
     if (!tailorResult?.tailored_resume) return;
@@ -844,7 +827,7 @@ function ProfileScreen() {
                     </button>
                     <button
                       className="btn btn-outline"
-                      onClick={() => { setTailorResult(null); setSuggestions([]); setOriginalResumeData(null); setSuggestionsReviewed(false); setSuggestionDecisions({}); }}
+                      onClick={() => { clearTailorResult(); setSuggestions([]); setSuggestionsReviewed(false); setSuggestionDecisions({}); }}
                     >
                       Start New Tailoring
                     </button>

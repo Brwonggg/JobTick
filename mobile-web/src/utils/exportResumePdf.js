@@ -50,6 +50,26 @@ function wrapText(doc, text, maxWidth) {
 }
 
 /**
+ * Build a regex that matches any tech term from skills/technologies in parsedData.
+ * Returns null if no terms found.
+ */
+function buildTechRegex(parsedData) {
+  const terms = new Set();
+  const skills = parsedData.skills || {};
+  for (const items of Object.values(skills)) {
+    const list = Array.isArray(items) ? items : String(items).split(',');
+    list.forEach(t => { const s = t.trim(); if (s.length > 1) terms.add(s); });
+  }
+  for (const proj of (parsedData.projects || [])) {
+    (proj.technologies || []).forEach(t => { const s = t.trim(); if (s.length > 1) terms.add(s); });
+  }
+  if (terms.size === 0) return null;
+  const sorted = [...terms].sort((a, b) => b.length - a.length);
+  const escaped = sorted.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  return new RegExp(`\\b(${escaped.join('|')})\\b`, 'i');
+}
+
+/**
  * Draw a two-column row: left text and right-aligned text.
  * Supports bold/italic via font switching before calling this.
  * Returns the new Y position after drawing.
@@ -99,8 +119,9 @@ function drawSectionHeader(doc, title, y) {
 
 /**
  * Draw a bullet point. Returns new Y position.
+ * Optional techRegex: if provided, tech terms in the text are rendered bold.
  */
-function drawBullet(doc, text, y) {
+function drawBullet(doc, text, y, techRegex) {
   const fontSize = 11;
   const lineHeight = fontSize * 1.2;
   const bulletIndent = MARGIN_LEFT + CONTENT_INDENT + 18;
@@ -112,14 +133,28 @@ function drawBullet(doc, text, y) {
   // Bullet character
   doc.text('\u2022', MARGIN_LEFT + CONTENT_INDENT + 10, y);
 
-  // Wrap bullet text
+  // Wrap bullet text (using normal font as baseline for line breaks)
   const lines = wrapText(doc, text, maxWidth);
   for (const line of lines) {
     if (y > 792 - MARGIN_BOTTOM - 20) {
       doc.addPage();
       y = MARGIN_TOP;
     }
-    doc.text(line, bulletIndent, y);
+    if (techRegex) {
+      // Render line with bold tech terms inline
+      const parts = line.split(techRegex); // capturing group: odd indices are tech matches
+      let x = bulletIndent;
+      for (let i = 0; i < parts.length; i++) {
+        const part = parts[i];
+        if (!part) continue;
+        doc.setFont('times', i % 2 === 1 ? 'bold' : 'normal');
+        doc.setFontSize(fontSize);
+        doc.text(part, x, y);
+        x += doc.getTextWidth(part);
+      }
+    } else {
+      doc.text(line, bulletIndent, y);
+    }
     y += lineHeight;
   }
   return y;
@@ -147,6 +182,7 @@ export default function exportResumePdf(parsedData, title = 'resume') {
   let y = MARGIN_TOP;
 
   const personal = parsedData.personal_info || {};
+  const techRegex = buildTechRegex(parsedData);
 
   // === Name (24pt, bold, centered) ===
   if (personal.name) {
@@ -254,7 +290,7 @@ export default function exportResumePdf(parsedData, title = 'resume') {
       if (exp.achievements && exp.achievements.length) {
         for (const a of exp.achievements) {
           y = checkPage(doc, y);
-          y = drawBullet(doc, a, y);
+          y = drawBullet(doc, a, y, techRegex);
         }
       }
 
@@ -300,11 +336,11 @@ export default function exportResumePdf(parsedData, title = 'resume') {
       if (proj.achievements && proj.achievements.length) {
         for (const a of proj.achievements) {
           y = checkPage(doc, y);
-          y = drawBullet(doc, a, y);
+          y = drawBullet(doc, a, y, techRegex);
         }
       } else if (proj.description) {
         y = checkPage(doc, y);
-        y = drawBullet(doc, proj.description, y);
+        y = drawBullet(doc, proj.description, y, techRegex);
       }
 
       if (i < projects.length - 1) y += 3;

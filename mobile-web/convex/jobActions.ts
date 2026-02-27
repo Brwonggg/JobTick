@@ -57,9 +57,9 @@ export const addFromUrl = action({
           role: "system",
           content: `Extract job details from this job posting text into JSON:
 {
-  "title": "job title",
+  "title": "clean role name only (no job type descriptors like Part-time, Full-time, Contract, Remote, Internship)",
   "company": "company name",
-  "location": "location or Remote",
+  "location": "city and state/country if on-site, or 'Remote' if the role is remote or work-from-home",
   "salaryRange": "salary range if mentioned, or empty string",
   "jobType": "Full-time, Part-time, Contract, or Internship",
   "skills": ["skill1", "skill2"],

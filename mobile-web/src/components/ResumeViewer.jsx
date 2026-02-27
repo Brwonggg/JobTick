@@ -76,6 +76,9 @@ function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
     exportResumePdf(localData, resume.title || 'resume');
   };
 
+  const stripDateDots = (str) =>
+    str ? str.replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\./gi, '$1') : str;
+
   const EditableField = ({ section, index, field, value, display }) => {
     const isEditing = editing?.section === section && editing?.index === index && editing?.field === field;
 
@@ -175,7 +178,7 @@ function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
                   )}
                 </div>
                 <div className="preview-dates">
-                  <EditableField section="education" index={i} field="dates" value={edu.dates} />
+                  <EditableField section="education" index={i} field="dates" value={stripDateDots(edu.dates)} />
                 </div>
               </div>
               <div className="preview-item-sub">
@@ -213,7 +216,7 @@ function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
                   )}
                 </div>
                 <div className="preview-dates">
-                  <EditableField section="experience" index={i} field="dates" value={exp.dates} />
+                  <EditableField section="experience" index={i} field="dates" value={stripDateDots(exp.dates)} />
                 </div>
               </div>
               {exp.achievements && exp.achievements.length > 0 && (
@@ -261,7 +264,7 @@ function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
                 </div>
                 {proj.dates && (
                   <div className="preview-dates">
-                    <EditableField section="projects" index={i} field="dates" value={proj.dates} />
+                    <EditableField section="projects" index={i} field="dates" value={stripDateDots(proj.dates)} />
                   </div>
                 )}
               </div>

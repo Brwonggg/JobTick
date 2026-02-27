@@ -13,11 +13,11 @@ const TOP_BLOGS = [
   { label: 'Slack Engineering', url: 'https://slack.engineering/', logo: 'https://www.google.com/s2/favicons?domain=slack.com&sz=128' },
   { label: 'Stripe Blog', url: 'https://stripe.com/blog/engineering', logo: 'https://www.google.com/s2/favicons?domain=stripe.com&sz=128' },
   { label: 'Google Engineering', url: 'https://research.google/blog/', logo: 'https://www.google.com/s2/favicons?domain=google.com&sz=128' },
-  { label: 'Spotify Engineering', url: 'https://engineering.atspotify.com/', logo: 'https://www.google.com/s2/favicons?domain=spotify.com&sz=128' },
+  { label: 'Spotify Engineering', url: 'https://engineering.atspotify.com/', logo: 'https://cdn.simpleicons.org/spotify/1DB954' },
   { label: 'Airbnb Tech Blog', url: 'https://medium.com/airbnb-engineering', logo: 'https://www.google.com/s2/favicons?domain=airbnb.com&sz=128' },
   { label: 'Shopify Engineering', url: 'https://shopify.engineering/', logo: 'https://www.google.com/s2/favicons?domain=shopify.com&sz=128' },
-  { label: 'GitHub Engineering', url: 'https://github.blog/engineering/', logo: 'https://www.google.com/s2/favicons?domain=github.com&sz=128' },
-  { label: 'Dropbox Tech', url: 'https://dropbox.tech/', logo: 'https://www.google.com/s2/favicons?domain=dropbox.com&sz=128' },
+  { label: 'GitHub Engineering', url: 'https://github.blog/engineering/', logo: 'https://cdn.simpleicons.org/github/ffffff' },
+  { label: 'Dropbox Tech', url: 'https://dropbox.tech/', logo: 'https://cdn.simpleicons.org/dropbox/0061FF' },
 ];
 
 

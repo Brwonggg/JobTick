@@ -5171,3 +5171,118 @@
   to   { opacity: 1; transform: translateY(0); }
 }
 
+/* ── Interview Prep ────────────────────────── */
+
+.prep-tab-bar {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 20px;
+}
+
+.prep-tab {
+  background: none;
+  border: none;
+  padding: 10px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.prep-tab:hover {
+  color: var(--text-primary);
+}
+
+.prep-tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.prep-results-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.prep-flag-card {
+  padding: 16px 20px;
+}
+
+.prep-severity-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.prep-question-card {
+  padding: 16px 20px;
+}
+
+.prep-category-label {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+  margin-top: 8px;
+}
+
+.prep-star-textarea {
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+  font-family: inherit;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  resize: vertical;
+  min-height: 80px;
+}
+
+.prep-star-textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.prep-star-reference {
+  background: var(--accent-bg);
+  border: 1px solid var(--accent-border);
+}
+
+.prep-star-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.prep-select {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+  font-family: inherit;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.prep-select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
