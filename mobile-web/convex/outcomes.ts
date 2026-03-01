@@ -136,6 +136,9 @@ export const stats = query({
       .unique();
     if (!user) return null;
 
+    // SUBSCRIPTION: Conversion rate stats are premium only
+    if (user.subscriptionTier !== "premium") return null;
+
     const outcomes = await ctx.db
       .query("outcomeTracking")
       .withIndex("by_userId", (q) => q.eq("userId", user._id))

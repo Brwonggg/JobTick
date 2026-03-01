@@ -1,7 +1,8 @@
 import { httpRouter } from "convex/server";
 import { httpAction } from "./_generated/server";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import { Webhook } from "svix";
+import { polar } from "./polar";
 
 const http = httpRouter();
 
@@ -54,5 +55,26 @@ http.route({
     return new Response(null, { status: 200 });
   }),
 });
+
+// Polar webhooks — handles subscription and product events
+// Only register if Polar is configured (requires POLAR_ORGANIZATION_TOKEN env var)
+if (polar) {
+  polar.registerRoutes(http, {
+    path: "/polar/events",
+    events: {
+      "subscription.updated": async (ctx, event) => {
+        const email = event.data.customer?.email;
+        if (!email) return;
+
+        const status = event.data.status;
+        const tier = (status === "active" || status === "trialing") ? "premium" : "free";
+        await ctx.runMutation(internal.users.updateSubscriptionTier, {
+          email,
+          subscriptionTier: tier,
+        });
+      },
+    },
+  });
+}
 
 export default http;

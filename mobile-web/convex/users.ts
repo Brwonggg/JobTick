@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { mutation, query, internalMutation } from "./_generated/server";
 import { assertMaxLength, assertMaxJsonSize } from "./lib/validators";
 
 export const getOrCreateUser = mutation({
@@ -57,6 +57,30 @@ export const getCurrentUser = query({
       .query("users")
       .withIndex("by_clerkId", (q) => q.eq("clerkId", identity.subject))
       .unique();
+  },
+});
+
+// Internal mutation called from Polar webhook to update subscription tier
+export const updateSubscriptionTier = internalMutation({
+  args: {
+    email: v.string(),
+    subscriptionTier: v.union(v.literal("free"), v.literal("premium")),
+  },
+  handler: async (ctx, args) => {
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_email", (q) => q.eq("email", args.email))
+      .unique();
+
+    if (!user) {
+      console.error(`User not found for email: ${args.email}`);
+      return;
+    }
+
+    await ctx.db.patch(user._id, {
+      subscriptionTier: args.subscriptionTier,
+      updatedAt: Date.now(),
+    });
   },
 });
 

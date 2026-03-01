@@ -194,8 +194,6 @@ function TemplatesScreen() {
   return (
     <div className="screen">
       <div className="templates-header">
-        <h1 className="templates-title">Email Templates</h1>
-        <p className="templates-subtitle">Copy, personalize, and send. Replace the [bracketed] placeholders with your details.</p>
       </div>
 
       <div className="templates-main">

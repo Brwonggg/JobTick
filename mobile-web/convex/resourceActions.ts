@@ -23,6 +23,9 @@ export const generate = action({
       throws: true,
     });
 
+    // SUBSCRIPTION: Per-company resources is premium only
+    await ctx.runQuery(internal.subscriptions.enforcePremiumOnly, { clerkId: identity.subject });
+
     const companyKey = normalizeCompanyName(args.companyName);
 
     // Check curated list first (no AI cost)

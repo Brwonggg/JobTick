@@ -139,6 +139,22 @@ export default defineSchema({
     createdAt: v.number(),
   }),
 
+  usageTracking: defineTable({
+    userId: v.id("users"),
+    feature: v.string(), // "resume_tailoring", "ats_score", "interview_prep"
+    count: v.number(),
+    periodStart: v.number(), // start of current month (epoch ms)
+  })
+    .index("by_userId_feature", ["userId", "feature"]),
+
+  dailyCompletions: defineTable({
+    userId: v.id("users"),
+    date: v.string(), // "2026-03-01" (en-CA format)
+    completedTaskIds: v.array(v.number()),
+    allCompleted: v.boolean(),
+  })
+    .index("by_userId_date", ["userId", "date"]),
+
   companyResources: defineTable({
     companyKey: v.string(),
     companyName: v.string(),

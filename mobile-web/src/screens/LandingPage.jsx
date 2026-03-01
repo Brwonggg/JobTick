@@ -344,18 +344,22 @@ function LandingPage() {
               viewport={{ once: true }}
               transition={{ duration: 0.6, y: { duration: 0.35, ease: [0.22, 1, 0.36, 1] } }}
             >
-              <h3 className="lp-pricing-plan-name">Starter</h3>
+              <h3 className="lp-pricing-plan-name">Free</h3>
               <div className="lp-pricing-price">
                 <span className="lp-pricing-amount">$0</span>
               </div>
               <p className="lp-pricing-features-label">INCLUDED FEATURES</p>
               <ul className="lp-pricing-features">
+                <li><CheckIcon /> 10 applications, manual only</li>
+                <li><CheckIcon /> Resume creator (unlimited)</li>
                 <li><CheckIcon /> 2 resume uploads</li>
-                <li><CheckIcon /> 3 AI tailoring uses / month</li>
-                <li><CheckIcon /> 10 saved jobs</li>
-                <li><CheckIcon /> 10 application tracking slots</li>
+                <li><CheckIcon /> 3 resume tailors / month</li>
+                <li><CheckIcon /> ATS score + comparison (3 uses)</li>
+                <li><CheckIcon /> 1 interview prep / month</li>
+                <li><CheckIcon /> Engineering blogs (curated list)</li>
+                <li><CheckIcon /> Daily Actions</li>
+                <li><CheckIcon /> Email Templates</li>
                 <li><CheckIcon /> PDF export</li>
-                <li><CheckIcon /> Job search &amp; filters</li>
               </ul>
               <button className="lp-pricing-btn-primary" onClick={() => navigate('/register')}>
                 Get started
@@ -373,19 +377,20 @@ function LandingPage() {
               <div className="lp-pricing-badge">Most popular</div>
               <h3 className="lp-pricing-plan-name">Pro</h3>
               <div className="lp-pricing-price">
-                <span className="lp-pricing-amount">${isYearly ? '15' : '19'}</span>
+                <span className="lp-pricing-amount">${isYearly ? '16' : '20'}</span>
                 <span className="lp-pricing-period">/mo</span>
               </div>
-              <p className="lp-pricing-features-label">INCLUDED FEATURES</p>
+              <p className="lp-pricing-features-label">EVERYTHING IN FREE, PLUS</p>
               <ul className="lp-pricing-features">
+                <li><CheckIcon /> Unlimited applications + URL parsing</li>
                 <li><CheckIcon /> Unlimited resume uploads</li>
-                <li><CheckIcon /> Unlimited AI tailoring</li>
-                <li><CheckIcon /> Cover letter generation</li>
-                <li><CheckIcon /> Job match scoring</li>
+                <li><CheckIcon /> Unlimited resume tailoring</li>
+                <li><CheckIcon /> Unlimited ATS scores + comparison</li>
+                <li><CheckIcon /> Unlimited interview prep</li>
                 <li><CheckIcon /> Career gap analysis</li>
-                <li><CheckIcon /> Unlimited saved jobs &amp; tracking</li>
-                <li><CheckIcon /> Conversion stats &amp; Sankey diagram</li>
                 <li><CheckIcon /> Company insights</li>
+                <li><CheckIcon /> Sankey diagram analytics</li>
+                <li><CheckIcon /> Conversion rate stats</li>
               </ul>
               <button className="lp-pricing-btn-primary" onClick={() => navigate('/register')}>
                 Get started

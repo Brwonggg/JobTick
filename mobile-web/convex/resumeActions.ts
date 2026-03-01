@@ -2,7 +2,7 @@
 
 import { v } from "convex/values";
 import { action } from "./_generated/server";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import { chatCompletionJSON } from "./lib/openai";
 import { assertMaxLength } from "./lib/validators";
 import { rateLimiter } from "./lib/rateLimits";
@@ -21,6 +21,9 @@ export const uploadAndParse = action({
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
     await rateLimiter.limit(ctx, "aiCall", { key: identity.subject, throws: true });
+
+    // SUBSCRIPTION: AI PDF parsing is premium only
+    await ctx.runQuery(internal.subscriptions.enforcePremiumOnly, { clerkId: identity.subject });
 
     // Fetch the uploaded file from Convex storage
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

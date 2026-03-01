@@ -1,6 +1,8 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useQuery, useAction } from 'convex/react';
 import { api } from '../../convex/_generated/api';
+import { useSubscription } from '../hooks/useSubscription';
+import UpgradePrompt from '../components/UpgradePrompt';
 
 const CATEGORY_LABELS = {
   behavioral: 'Behavioral',
@@ -26,6 +28,7 @@ const PREP_TIPS = [
 ];
 
 function InterviewPrepScreen() {
+  const { canInterviewPrep, isPremium, usage } = useSubscription();
   const resumesQuery = useQuery(api.resumes.list);
   const applicationsQuery = useQuery(api.applications.list);
   const allJobsQuery = useQuery(api.jobs.list, { limit: 100 });
@@ -313,11 +316,22 @@ function InterviewPrepScreen() {
         <div style={{ color: '#ef4444', fontSize: '13px', marginTop: '12px' }}>{error}</div>
       )}
 
+      {!isPremium && (
+        <div style={{ marginTop: '12px' }}>
+          <UpgradePrompt
+            feature="interview preps"
+            remaining={usage?.interviewPrep?.remaining}
+            limit={usage?.interviewPrep?.limit}
+            compact
+          />
+        </div>
+      )}
+
       <button
         className="btn btn-primary"
         style={{ marginTop: '16px', width: '100%' }}
         onClick={handleGenerate}
-        disabled={generating || !effectiveResumeId}
+        disabled={generating || !effectiveResumeId || !canInterviewPrep}
       >
         {generating ? 'Generating prep...' : 'Generate Interview Prep'}
       </button>

@@ -31,6 +31,9 @@ export const addFromUrl = action({
     if (!identity) throw new Error("Not authenticated");
     await rateLimiter.limit(ctx, "aiCall", { key: identity.subject, throws: true });
 
+    // SUBSCRIPTION: URL parsing is premium only
+    await ctx.runQuery(internal.subscriptions.enforcePremiumOnly, { clerkId: identity.subject });
+
     const fetchUrl = toPublicUrl(args.url);
 
     // Use Jina Reader to fetch and render the page as clean text
@@ -133,6 +136,9 @@ export const getInsights = action({
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
     await rateLimiter.limit(ctx, "aiCall", { key: identity.subject, throws: true });
+
+    // SUBSCRIPTION: Company Intelligence Briefing is premium only
+    await ctx.runQuery(internal.subscriptions.enforcePremiumOnly, { clerkId: identity.subject });
 
     const job = await ctx.runQuery(api.jobs.get, { id: args.jobId });
     if (!job) throw new Error("Job not found");

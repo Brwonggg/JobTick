@@ -2,12 +2,15 @@ import { useState, useEffect, useRef } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useAction } from 'convex/react';
 import { api } from '../../convex/_generated/api';
+import { useSubscription } from '../hooks/useSubscription';
+import UpgradePrompt from '../components/UpgradePrompt';
 
 function ApplyScreen() {
   const { jobId } = useParams();
   const { state } = useLocation();
   const navigate = useNavigate();
 
+  const { canUseCompanyBriefing } = useSubscription();
   const [showCopyToast, setShowCopyToast] = useState(false);
   const [briefingLoading, setBriefingLoading] = useState(false);
   const [briefingError, setBriefingError] = useState('');
@@ -20,8 +23,9 @@ function ApplyScreen() {
 
   const generateInsights = useAction(api.jobActions.getInsights);
 
-  // Auto-generate briefing on mount if not cached
+  // Auto-generate briefing on mount if not cached (premium only)
   useEffect(() => {
+    if (!canUseCompanyBriefing) return;
     if (!job || job.companyBriefing || triggeredRef.current || briefingLoading) return;
     triggeredRef.current = true;
     setBriefingLoading(true);
@@ -122,7 +126,14 @@ function ApplyScreen() {
       )}
 
       {/* Company Intelligence Briefing */}
-      {briefingLoading ? (
+      {!canUseCompanyBriefing ? (
+        <div style={{ margin: '20px 0' }}>
+          <UpgradePrompt
+            feature="Company Intelligence Briefing"
+            message="Get AI-generated company research, values analysis, team priorities, and recent news to prepare for your interviews. Available on the Pro plan."
+          />
+        </div>
+      ) : briefingLoading ? (
         <div className="intel-loading">
           <div className="spinner"></div>
           <p>Researching {job.company}...</p>

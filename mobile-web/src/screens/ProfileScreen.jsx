@@ -7,8 +7,11 @@ import ScoreDisplay from '../components/ScoreDisplay';
 import SuggestionCard from '../components/SuggestionCard';
 import ResumeCreator from '../components/ResumeCreator';
 import ResumeViewer from '../components/ResumeViewer';
+import { useSubscription } from '../hooks/useSubscription';
+import UpgradePrompt from '../components/UpgradePrompt';
 
 function ProfileScreen() {
+  const { isPremium, canUploadResume, canTailor, canUsePdfParsing, usage } = useSubscription();
   const [searchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState(() => searchParams.get('tab') || 'resumes');
 
@@ -316,6 +319,21 @@ function ProfileScreen() {
             <>
               <div className="card">
                 <div className="card-title">Upload New Resume</div>
+                {!isPremium && usage?.resumeUploads && (
+                  <div style={{ marginBottom: '12px' }}>
+                    <UpgradePrompt
+                      feature="resume uploads"
+                      remaining={usage.resumeUploads.remaining}
+                      limit={usage.resumeUploads.limit}
+                      compact
+                    />
+                  </div>
+                )}
+                {!canUsePdfParsing && (
+                  <div style={{ marginBottom: '12px', fontSize: '12px', color: 'var(--text-muted)', background: 'var(--blue-100)', padding: '8px 12px', borderRadius: 'var(--radius)' }}>
+                    AI PDF parsing is a Pro feature. Free users can use the Create tab instead.
+                  </div>
+                )}
                 {uploadError && <div className="alert alert-error">{uploadError}</div>}
 
                 <div
@@ -891,10 +909,21 @@ function ProfileScreen() {
                     />
                   </div>
 
+                  {!isPremium && usage?.resumeTailoring && (
+                    <div style={{ marginBottom: '12px' }}>
+                      <UpgradePrompt
+                        feature="resume tailors"
+                        remaining={usage.resumeTailoring.remaining}
+                        limit={usage.resumeTailoring.limit}
+                        compact
+                      />
+                    </div>
+                  )}
+
                   <button
                     type="submit"
                     className="btn btn-primary"
-                    disabled={!selectedResume || !resumes.find(r => r._id === selectedResume)?.parsedData}
+                    disabled={!selectedResume || !resumes.find(r => r._id === selectedResume)?.parsedData || !canTailor}
                   >
                     Tailor Resume
                   </button>

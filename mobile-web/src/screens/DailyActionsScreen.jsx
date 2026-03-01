@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useQuery, useMutation } from 'convex/react';
+import { api } from '../../convex/_generated/api';
 
 const TASK_POOL = [
   { id: 1, title: 'Ask for a referral', description: 'Reach out to a connection at a target company. Referrals make you 4x more likely to get hired.', emoji: '🤝' },
@@ -43,26 +45,21 @@ function getDailyTasks(pool, count = 3) {
 
 function DailyActionsScreen() {
   const todayKey = new Date().toLocaleDateString('en-CA');
-  const storageKey = `jobtailor-daily-${todayKey}`;
 
   const [tasks] = useState(() => getDailyTasks(TASK_POOL, 3));
-  const [completed, setCompleted] = useState(() => {
-    try {
-      const saved = localStorage.getItem(storageKey);
-      return saved ? JSON.parse(saved) : {};
-    } catch { return {}; }
-  });
+  const todayTaskIds = tasks.map(t => t.id);
+
+  const dailyCompletion = useQuery(api.dailyActions.getDailyCompletion, { date: todayKey });
+  const streakStats = useQuery(api.dailyActions.getStreakStats);
+  const toggleMutation = useMutation(api.dailyActions.toggleTaskCompletion);
+
+  const completedTaskIds = dailyCompletion?.completedTaskIds ?? [];
+  const completedCount = tasks.filter(t => completedTaskIds.includes(t.id)).length;
+  const allDone = completedCount === 3;
 
   const toggleTask = (taskId) => {
-    setCompleted(prev => {
-      const next = { ...prev, [taskId]: !prev[taskId] };
-      try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch {}
-      return next;
-    });
+    toggleMutation({ date: todayKey, taskId, todayTaskIds });
   };
-
-  const completedCount = tasks.filter(t => completed[t.id]).length;
-  const allDone = completedCount === 3;
 
   return (
     <div className="screen">
@@ -70,6 +67,30 @@ function DailyActionsScreen() {
       <p className="page-subtitle">
         3 high-impact tasks to move your job search forward today.
       </p>
+
+      {/* Streak Stats */}
+      <div className="daily-stats">
+        <div className="daily-stat">
+          <span className="daily-stat-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 2c1 3 4 6 4 10a6 6 0 0 1-12 0c0-4 3-7 4-10 1 2 3 4 4 4s3-2 4-4z" fill="var(--accent)" stroke="var(--accent)" />
+            </svg>
+          </span>
+          <span className="daily-stat-value">{streakStats?.currentStreak ?? 0}</span>
+          <span className="daily-stat-label">day streak</span>
+        </div>
+        <div className="daily-stat-divider" />
+        <div className="daily-stat">
+          <span className="daily-stat-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+              <polyline points="22 4 12 14.01 9 11.01" />
+            </svg>
+          </span>
+          <span className="daily-stat-value">{streakStats?.totalPerfectDays ?? 0}</span>
+          <span className="daily-stat-label">perfect days</span>
+        </div>
+      </div>
 
       <div className="daily-progress">
         <div className="daily-progress-bar">
@@ -83,7 +104,7 @@ function DailyActionsScreen() {
 
       <div className="daily-tasks">
         {tasks.map((task, i) => {
-          const done = !!completed[task.id];
+          const done = completedTaskIds.includes(task.id);
           return (
             <div
               key={task.id}

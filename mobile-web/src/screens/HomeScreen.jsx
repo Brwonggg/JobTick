@@ -4,6 +4,8 @@ import { useQuery, useMutation } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import OutcomePrompt from '../components/OutcomePrompt';
 import { JobAddingContext } from '../App';
+import { useSubscription } from '../hooks/useSubscription';
+import UpgradePrompt from '../components/UpgradePrompt';
 
 const TYPE_OPTIONS = [
   { value: 'Full-time', label: 'Full-time', color: '#DBEAFE', textColor: '#1E40AF' },
@@ -88,7 +90,7 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
     setShowDropdown(false);
   };
 
-  const handleNoteBlur = () => {
+  const handleNoteClose = () => {
     setEditingNotes(false);
     if (notes !== (app.notes || '')) {
       onNoteSave(app._id, notes);
@@ -190,19 +192,25 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
       <td>{job?.location || '-'}</td>
       <td>{app.appliedAt ? new Date(app.appliedAt).toLocaleDateString() : '-'}</td>
       <td className="tracker-cell-notes">
-        {editingNotes ? (
-          <input
-            className="notes-input"
-            value={notes}
-            onChange={e => setNotes(e.target.value)}
-            onBlur={handleNoteBlur}
-            onKeyDown={e => e.key === 'Enter' && e.target.blur()}
-            autoFocus
-          />
-        ) : (
-          <span className="notes-display" onClick={() => setEditingNotes(true)}>
-            {notes || 'Click to add...'}
-          </span>
+        <span className="notes-display" onClick={() => setEditingNotes(true)}>
+          {notes || 'Click to add...'}
+        </span>
+        {editingNotes && (
+          <div className="confirm-overlay" onClick={handleNoteClose}>
+            <div className="confirm-dialog notes-dialog" onClick={e => e.stopPropagation()}>
+              <div className="confirm-title">Notes — {job?.title || 'Application'}</div>
+              <textarea
+                className="notes-textarea"
+                value={notes}
+                onChange={e => setNotes(e.target.value)}
+                placeholder="Add your notes..."
+                autoFocus
+              />
+              <div className="confirm-actions">
+                <button className="confirm-btn notes-btn-done" onClick={handleNoteClose}>Done</button>
+              </div>
+            </div>
+          </div>
         )}
       </td>
       <td style={{ textAlign: 'center' }}>
@@ -234,6 +242,7 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
 
 function HomeScreen() {
   const navigate = useNavigate();
+  const { isPremium, canUseUrlParsing, canAddApplication, usage } = useSubscription();
   const [deleteConfirm, setDeleteConfirm] = useState({ show: false, appId: null, jobTitle: '', company: '' });
   const [showConversionPopover, setShowConversionPopover] = useState(false);
   const { addingJob, addJobError, setAddJobError, linkUrl, setLinkUrl, handleAddFromUrl } = useContext(JobAddingContext);
@@ -353,40 +362,42 @@ function HomeScreen() {
       <div className="card card-compact" style={{ marginTop: '16px' }}>
         <div className="card-title" style={{ fontWeight: '600', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           Applied Jobs
-          <div
-            className="conversion-popover-trigger"
-            onClick={() => setShowConversionPopover(prev => !prev)}
-          >
-            <span style={{ fontSize: '15px', fontWeight: '700', letterSpacing: '-0.5px' }}>%</span>
-            {showConversionPopover && (
-              <div className="conversion-popover">
-                <div className="conversion-popover-title">Conversion Rates</div>
-                <div className="metrics-list compact">
-                  <div className="metric-item">
-                    <div className="metric-label">App → Interview</div>
-                    <div className="metric-bar">
-                      <div className="metric-fill interview" style={{ width: `${total > 0 ? (stats.interview / total) * 100 : 0}%` }}></div>
+          {isPremium && (
+            <div
+              className="conversion-popover-trigger"
+              onClick={() => setShowConversionPopover(prev => !prev)}
+            >
+              <span style={{ fontSize: '15px', fontWeight: '700', letterSpacing: '-0.5px' }}>%</span>
+              {showConversionPopover && (
+                <div className="conversion-popover">
+                  <div className="conversion-popover-title">Conversion Rates</div>
+                  <div className="metrics-list compact">
+                    <div className="metric-item">
+                      <div className="metric-label">App → Interview</div>
+                      <div className="metric-bar">
+                        <div className="metric-fill interview" style={{ width: `${total > 0 ? (stats.interview / total) * 100 : 0}%` }}></div>
+                      </div>
+                      <div className="metric-value">{total > 0 ? Math.round((stats.interview / total) * 100) : 0}%</div>
                     </div>
-                    <div className="metric-value">{total > 0 ? Math.round((stats.interview / total) * 100) : 0}%</div>
-                  </div>
-                  <div className="metric-item">
-                    <div className="metric-label">Interview → Offer</div>
-                    <div className="metric-bar">
-                      <div className="metric-fill offer" style={{ width: `${stats.interview > 0 ? (stats.offer / stats.interview) * 100 : 0}%` }}></div>
+                    <div className="metric-item">
+                      <div className="metric-label">Interview → Offer</div>
+                      <div className="metric-bar">
+                        <div className="metric-fill offer" style={{ width: `${stats.interview > 0 ? (stats.offer / stats.interview) * 100 : 0}%` }}></div>
+                      </div>
+                      <div className="metric-value">{stats.interview > 0 ? Math.round((stats.offer / stats.interview) * 100) : 0}%</div>
                     </div>
-                    <div className="metric-value">{stats.interview > 0 ? Math.round((stats.offer / stats.interview) * 100) : 0}%</div>
-                  </div>
-                  <div className="metric-item">
-                    <div className="metric-label">Overall Success</div>
-                    <div className="metric-bar">
-                      <div className="metric-fill success" style={{ width: `${total > 0 ? (stats.offer / total) * 100 : 0}%` }}></div>
+                    <div className="metric-item">
+                      <div className="metric-label">Overall Success</div>
+                      <div className="metric-bar">
+                        <div className="metric-fill success" style={{ width: `${total > 0 ? (stats.offer / total) * 100 : 0}%` }}></div>
+                      </div>
+                      <div className="metric-value">{total > 0 ? Math.round((stats.offer / total) * 100) : 0}%</div>
                     </div>
-                    <div className="metric-value">{total > 0 ? Math.round((stats.offer / total) * 100) : 0}%</div>
                   </div>
                 </div>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          )}
         </div>
         <div className="tracker-wrapper">
           <table className="tracker-table">
@@ -410,9 +421,23 @@ function HomeScreen() {
                   onDeleteRequest={handleDeleteRequest}
                 />
               ))}
+              {!isPremium && usage?.applications && (
+                <tr>
+                  <td colSpan="11" style={{ padding: '8px 12px' }}>
+                    <UpgradePrompt
+                      feature="applications"
+                      remaining={usage.applications.remaining}
+                      limit={usage.applications.limit}
+                      compact
+                    />
+                  </td>
+                </tr>
+              )}
               <tr>
                 <td colSpan="11" style={{ padding: '0' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 12px' }}>
+                    {canUseUrlParsing ? (
+                    <>
                     <input
                       type="url"
                       value={linkUrl}
@@ -438,6 +463,12 @@ function HomeScreen() {
                     >
                       {addingJob ? 'Adding...' : '+ Add'}
                     </button>
+                    </>
+                    ) : (
+                      <span style={{ flex: 1, fontSize: '13px', color: 'var(--text-muted)', padding: '8px 0' }}>
+                        URL parsing is a Pro feature. <a href="/#pricing" style={{ color: 'var(--accent)' }}>Upgrade</a>
+                      </span>
+                    )}
                   </div>
                   {addJobError && (
                     <div style={{ color: '#C53030', fontSize: '12px', padding: '0 12px 8px' }}>{addJobError}</div>

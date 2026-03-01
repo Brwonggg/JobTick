@@ -1,10 +1,11 @@
 import { v } from "convex/values";
 import { mutation, query, action } from "./_generated/server";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import { chatCompletionJSON } from "./lib/openai";
 import { assertMaxLength, assertMaxJsonSize } from "./lib/validators";
 import { rateLimiter } from "./lib/rateLimits";
 import { toPublicUrl } from "./jobActions";
+import { enforceLifetimeLimit } from "./lib/usageLimits";
 
 // ---- Queries ----
 
@@ -72,6 +73,9 @@ export const create = mutation({
       .withIndex("by_clerkId", (q) => q.eq("clerkId", identity.subject))
       .unique();
     if (!user) throw new Error("User not found");
+
+    // SUBSCRIPTION: Free users limited to 2 resume uploads
+    await enforceLifetimeLimit(ctx, user._id, user.subscriptionTier, "resumes", "resume_uploads");
 
     const now = Date.now();
     return await ctx.db.insert("resumes", {
@@ -173,6 +177,12 @@ export const tailor = action({
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
     await rateLimiter.limit(ctx, "aiCall", { key: identity.subject, throws: true });
+
+    // SUBSCRIPTION: Free users limited to 3 tailors/month
+    await ctx.runMutation(internal.subscriptions.checkAndIncrementUsage, {
+      clerkId: identity.subject,
+      feature: "resume_tailoring",
+    });
 
     // Scrape job description from URL
     const fetchUrl = toPublicUrl(args.jobUrl);

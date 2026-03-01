@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useQuery, useAction } from 'convex/react';
 import { api } from '../../convex/_generated/api';
+import { useSubscription } from '../hooks/useSubscription';
+import UpgradePrompt from '../components/UpgradePrompt';
 
 const TOP_BLOGS = [
   { label: 'Netflix TechBlog', url: 'https://netflixtechblog.com/', logo: 'https://www.google.com/s2/favicons?domain=netflix.com&sz=128' },
@@ -22,6 +24,7 @@ const TOP_BLOGS = [
 
 
 function ResourcesScreen() {
+  const { canUseCompanyResources } = useSubscription();
   const companies = useQuery(api.resources.getCompanies);
   const hasTechProfile = useQuery(api.resources.hasTechProfile);
   const [generating, setGenerating] = useState(null);
@@ -89,7 +92,16 @@ function ResourcesScreen() {
         </div>
       )}
 
-      {companies.length > 0 && (
+      {companies.length > 0 && !canUseCompanyResources && (
+        <div style={{ marginBottom: '20px' }}>
+          <UpgradePrompt
+            feature="Company Resources"
+            message="Per-company engineering blogs, GitHub repos, and open source resources are available on the Pro plan."
+          />
+        </div>
+      )}
+
+      {companies.length > 0 && canUseCompanyResources && (
         <>
         <div className="resources-section-label" style={{ marginBottom: '12px' }}>Your Companies</div>
         <div className="resources-grid">

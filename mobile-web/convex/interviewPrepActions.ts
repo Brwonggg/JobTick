@@ -2,7 +2,7 @@
 
 import { v } from "convex/values";
 import { action } from "./_generated/server";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import { chatCompletionJSON } from "./lib/openai";
 import { rateLimiter } from "./lib/rateLimits";
 
@@ -57,6 +57,12 @@ export const generate = action({
     await rateLimiter.limit(ctx, "aiCall", {
       key: identity.subject,
       throws: true,
+    });
+
+    // SUBSCRIPTION: Free users limited to 1 interview prep/month
+    await ctx.runMutation(internal.subscriptions.checkAndIncrementUsage, {
+      clerkId: identity.subject,
+      feature: "interview_prep",
     });
 
     const resume = await ctx.runQuery(api.resumes.get, { id: args.resumeId });
