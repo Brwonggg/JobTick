@@ -36,6 +36,7 @@ export function useSubscription() {
       canTailor: false,
       canScore: false,
       canInterviewPrep: false,
+      canInterviewCoach: false,
       canAddApplication: false,
       canUploadResume: false,
       canUseUrlParsing: false,
@@ -56,6 +57,7 @@ export function useSubscription() {
       canTailor: false,
       canScore: false,
       canInterviewPrep: false,
+      canInterviewCoach: false,
       canAddApplication: false,
       canUploadResume: false,
       canUseUrlParsing: false,
@@ -77,6 +79,7 @@ export function useSubscription() {
     canTailor: isPremium || (usage?.resumeTailoring?.remaining > 0),
     canScore: isPremium || (usage?.atsScore?.remaining > 0),
     canInterviewPrep: isPremium || (usage?.interviewPrep?.remaining > 0),
+    canInterviewCoach: isPremium || (usage?.interviewCoach?.remaining > 0),
     // Lifetime limited features
     canAddApplication: isPremium || (usage?.applications?.remaining > 0),
     canUploadResume: isPremium || (usage?.resumeUploads?.remaining > 0),

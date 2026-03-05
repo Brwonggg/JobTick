@@ -31,7 +31,7 @@ function ResourcesScreen() {
   const generateResources = useAction(api.resourceActions.generate);
 
   const loading = companies === undefined || hasTechProfile === undefined;
-  const showBlogs = hasTechProfile || (companies && companies.length > 0);
+  const showBlogs = hasTechProfile || (companies && companies.length > 0) || true;
 
   const handleGenerate = async (companyName, companyKey) => {
     setGenerating(companyKey);
@@ -87,7 +87,7 @@ function ResourcesScreen() {
       {!showBlogs && (
         <div className="card" style={{ textAlign: 'center', padding: '48px 24px' }}>
           <p style={{ color: 'var(--text-muted)', margin: 0 }}>
-            No tech or engineering roles tracked yet. Resources appear for companies where you've applied to software, engineering, or technical roles.
+            No applied jobs yet. Company-specific resources will appear here once you start tracking applications.
           </p>
         </div>
       )}

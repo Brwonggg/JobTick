@@ -1,8 +1,10 @@
 import { useState, useMemo, useEffect } from 'react';
-import { useQuery, useAction } from 'convex/react';
+import { useQuery, useAction, useMutation } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import { useSubscription } from '../hooks/useSubscription';
 import UpgradePrompt from '../components/UpgradePrompt';
+import SuggestionCard from '../components/SuggestionCard';
+import { QUESTION_BANK } from '../data/interviewQuestions';
 
 const CATEGORY_LABELS = {
   behavioral: 'Behavioral',
@@ -28,7 +30,7 @@ const PREP_TIPS = [
 ];
 
 function InterviewPrepScreen() {
-  const { canInterviewPrep, isPremium, usage } = useSubscription();
+  const { canInterviewPrep, canInterviewCoach, isPremium, usage } = useSubscription();
   const resumesQuery = useQuery(api.resumes.list);
   const applicationsQuery = useQuery(api.applications.list);
   const allJobsQuery = useQuery(api.jobs.list, { limit: 100 });
@@ -38,6 +40,10 @@ function InterviewPrepScreen() {
   const allJobs = allJobsQuery ?? [];
 
   const generatePrep = useAction(api.interviewPrepActions.generate);
+  const assessResponse = useAction(api.interviewCoachActions.assessResponse);
+  const savedScripts = useQuery(api.interviewScripts.list);
+  const saveScript = useMutation(api.interviewScripts.save);
+  const removeScript = useMutation(api.interviewScripts.remove);
 
   const [selectedResumeId, setSelectedResumeId] = useState(null);
   const [selectedJobId, setSelectedJobId] = useState(null);
@@ -47,6 +53,14 @@ function InterviewPrepScreen() {
   const [error, setError] = useState(null);
   const [prepTip, setPrepTip] = useState(0);
   const [prepTipAnim, setPrepTipAnim] = useState('');
+
+  // Coach state
+  const [coachQuestion, setCoachQuestion] = useState(null);
+  const [coachResponse, setCoachResponse] = useState('');
+  const [coachAssessment, setCoachAssessment] = useState(null);
+  const [coachLoading, setCoachLoading] = useState(false);
+  const [coachDecisions, setCoachDecisions] = useState({});
+  const [coachView, setCoachView] = useState('pick'); // 'pick' | 'write' | 'results' | 'scripts'
 
   const masterResume = resumes.find(r => r.isMaster);
   const effectiveResumeId = selectedResumeId || masterResume?._id;
@@ -94,6 +108,65 @@ function InterviewPrepScreen() {
 
   const handleBack = () => {
     setPrepData(null);
+    setError(null);
+  };
+
+  // Coach handlers
+  const handleAssess = async () => {
+    if (!coachResponse.trim() || !coachQuestion) return;
+    setCoachLoading(true);
+    setCoachAssessment(null);
+    setCoachDecisions({});
+    setError(null);
+    try {
+      const result = await assessResponse({
+        question: coachQuestion.question,
+        response: coachResponse,
+        category: coachQuestion.category,
+        resumeId: effectiveResumeId || undefined,
+        jobId: selectedJobId || undefined,
+      });
+      setCoachAssessment(result);
+      setCoachView('results');
+    } catch (err) {
+      setError(err.message || 'Failed to assess response.');
+    } finally {
+      setCoachLoading(false);
+    }
+  };
+
+  const handleSaveScript = async () => {
+    if (!coachQuestion || !coachAssessment) return;
+    const hasAccepted = Object.values(coachDecisions).includes('accepted');
+    try {
+      await saveScript({
+        question: coachQuestion.question,
+        category: coachQuestion.category || 'behavioral',
+        originalResponse: coachResponse,
+        improvedResponse: hasAccepted ? coachAssessment.improved_full_response : undefined,
+        assessment: coachAssessment,
+        jobId: selectedJobId || undefined,
+      });
+      setCoachView('scripts');
+    } catch (err) {
+      setError(err.message || 'Failed to save script.');
+    }
+  };
+
+  const handleCoachAccept = (suggestion) => {
+    setCoachDecisions(prev => ({ ...prev, [suggestion.section]: 'accepted' }));
+  };
+
+  const handleCoachReject = (suggestion) => {
+    setCoachDecisions(prev => ({ ...prev, [suggestion.section]: 'rejected' }));
+  };
+
+  const resetCoach = () => {
+    setCoachQuestion(null);
+    setCoachResponse('');
+    setCoachAssessment(null);
+    setCoachDecisions({});
+    setCoachView('pick');
     setError(null);
   };
 
@@ -171,6 +244,12 @@ function InterviewPrepScreen() {
           >
             Ask Them ({prepData.questions_to_ask?.length || 0})
           </button>
+          <button
+            className={`prep-tab ${activeTab === 'coach' ? 'active' : ''}`}
+            onClick={() => { setActiveTab('coach'); setError(null); }}
+          >
+            Coach
+          </button>
         </div>
 
         {/* Red Flags */}
@@ -243,6 +322,201 @@ function InterviewPrepScreen() {
                 </div>
               );
             })}
+          </div>
+        )}
+
+        {/* Coach - Question Picker */}
+        {activeTab === 'coach' && coachView === 'pick' && (
+          <div className="prep-results-section">
+            {(savedScripts || []).length > 0 && (
+              <button className="btn btn-outline" style={{ fontSize: '13px', marginBottom: '8px' }}
+                onClick={() => setCoachView('scripts')}>
+                View Saved Scripts ({savedScripts.length})
+              </button>
+            )}
+
+            {Object.entries(CATEGORY_LABELS).map(([key, label]) => {
+              const bankQs = QUESTION_BANK.filter(q => q.category === key);
+              const genQs = (prepData?.personalized_questions || []).filter(q => q.category === key);
+              const seen = new Set();
+              const unique = [...genQs, ...bankQs].filter(q => {
+                const k = q.question.toLowerCase().trim();
+                if (seen.has(k)) return false;
+                seen.add(k);
+                return true;
+              });
+              if (unique.length === 0) return null;
+              return (
+                <div key={key}>
+                  <div className="prep-category-label">{label}</div>
+                  {unique.map((q, i) => (
+                    <div key={i} className="card prep-question-card" style={{ cursor: 'pointer' }}
+                      onClick={() => { setCoachQuestion(q); setCoachView('write'); setError(null); }}>
+                      <div style={{ fontWeight: 600, fontSize: '14px' }}>{q.question}</div>
+                      <p style={{ color: 'var(--text-muted)', fontSize: '12px', margin: '4px 0 0' }}>
+                        {q.why_they_ask}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Coach - Write Response */}
+        {activeTab === 'coach' && coachView === 'write' && coachQuestion && (
+          <div className="prep-results-section">
+            <button className="btn btn-outline" style={{ fontSize: '13px', alignSelf: 'flex-start' }}
+              onClick={() => setCoachView('pick')}>
+              &larr; Back to questions
+            </button>
+
+            <div className="card" style={{ padding: '16px 20px' }}>
+              <div style={{ fontWeight: 600, fontSize: '15px', marginBottom: '8px' }}>{coachQuestion.question}</div>
+              <p style={{ color: 'var(--text-muted)', fontSize: '13px', margin: '0 0 4px', lineHeight: '1.5' }}>
+                <strong>Why they ask:</strong> {coachQuestion.why_they_ask}
+              </p>
+              {coachQuestion.star_hint && (
+                <p style={{ color: 'var(--text-muted)', fontSize: '13px', margin: '0', lineHeight: '1.5' }}>
+                  <strong>STAR hint:</strong> {coachQuestion.star_hint}
+                </p>
+              )}
+            </div>
+
+            <StarReference />
+
+            <textarea
+              className="prep-star-textarea"
+              placeholder="Type your answer here... Try to use the STAR method (Situation, Task, Action, Result)."
+              value={coachResponse}
+              onChange={(e) => setCoachResponse(e.target.value)}
+              rows={8}
+              style={{ marginTop: '12px' }}
+            />
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px', color: 'var(--text-muted)' }}>
+              <span>{coachResponse.split(/\s+/).filter(Boolean).length} words</span>
+              <span>Aim for 150-225 words (60-90 sec)</span>
+            </div>
+
+            {error && <div style={{ color: '#ef4444', fontSize: '13px' }}>{error}</div>}
+
+            <button
+              className="btn btn-primary"
+              style={{ width: '100%', marginTop: '8px' }}
+              onClick={handleAssess}
+              disabled={coachLoading || coachResponse.trim().length < 20 || !canInterviewCoach}
+            >
+              {coachLoading ? 'Analyzing your response...' : 'Get AI Assessment'}
+            </button>
+
+            {!isPremium && (
+              <div style={{ marginTop: '8px' }}>
+                <UpgradePrompt feature="interview coaching" remaining={usage?.interviewCoach?.remaining} limit={usage?.interviewCoach?.limit} compact />
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Coach - Assessment Results */}
+        {activeTab === 'coach' && coachView === 'results' && coachAssessment && (
+          <div className="prep-results-section">
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <button className="btn btn-outline" style={{ fontSize: '13px' }} onClick={resetCoach}>
+                &larr; New Question
+              </button>
+              <button className="btn btn-outline" style={{ fontSize: '13px' }}
+                onClick={() => { setCoachAssessment(null); setCoachDecisions({}); setCoachView('write'); }}>
+                Revise & Retry
+              </button>
+            </div>
+
+            {/* Overall Score */}
+            <div className="card" style={{ padding: '16px 20px', textAlign: 'center' }}>
+              <div style={{ fontSize: '36px', fontWeight: 700, color: coachAssessment.overall_score >= 7 ? '#059669' : coachAssessment.overall_score >= 5 ? '#f59e0b' : '#ef4444' }}>
+                {coachAssessment.overall_score}/10
+              </div>
+              <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
+                {coachAssessment.word_count} words &middot; ~{Math.round((coachAssessment.estimated_duration_seconds || 0) / 6) / 10} min
+                {coachAssessment.framework_detected && coachAssessment.framework_detected !== 'none'
+                  ? ` \u00B7 ${coachAssessment.framework_detected} detected`
+                  : ' \u00B7 No framework detected'}
+              </div>
+            </div>
+
+            {/* Criteria Scores */}
+            <div className="card" style={{ padding: '16px 20px' }}>
+              <div className="prep-category-label" style={{ marginTop: 0 }}>Assessment Breakdown</div>
+              {Object.entries(coachAssessment.criteria_scores || {}).map(([key, val]) => (
+                <div key={key} style={{ marginBottom: '10px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', fontWeight: 600, marginBottom: '2px' }}>
+                    <span style={{ textTransform: 'capitalize' }}>{key.replace(/_/g, ' ')}</span>
+                    <span style={{ color: val.score >= 7 ? '#059669' : val.score >= 5 ? '#f59e0b' : '#ef4444' }}>{val.score}/10</span>
+                  </div>
+                  <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: 0, lineHeight: '1.4' }}>{val.feedback}</p>
+                </div>
+              ))}
+            </div>
+
+            {/* Red Flags */}
+            {coachAssessment.red_flags?.length > 0 && (
+              <div className="card" style={{ padding: '16px 20px', borderLeft: '3px solid #ef4444' }}>
+                <div className="prep-category-label" style={{ marginTop: 0, color: '#ef4444' }}>Issues Found</div>
+                {coachAssessment.red_flags.map((flag, i) => (
+                  <div key={i} style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '6px', lineHeight: '1.5' }}>
+                    &bull; {flag}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Suggestions via SuggestionCard */}
+            {coachAssessment.suggestions?.length > 0 && (
+              <div>
+                <div className="prep-category-label">Improvement Suggestions</div>
+                {coachAssessment.suggestions.map((s, i) => (
+                  <SuggestionCard
+                    key={i}
+                    suggestion={s}
+                    onAccept={handleCoachAccept}
+                    onReject={handleCoachReject}
+                    disabled={false}
+                    decision={coachDecisions[s.section]}
+                  />
+                ))}
+              </div>
+            )}
+
+            {error && <div style={{ color: '#ef4444', fontSize: '13px' }}>{error}</div>}
+
+            <button className="btn btn-primary" style={{ width: '100%' }} onClick={handleSaveScript}>
+              Save to Scripts
+            </button>
+          </div>
+        )}
+
+        {/* Coach - Saved Scripts */}
+        {activeTab === 'coach' && coachView === 'scripts' && (
+          <div className="prep-results-section">
+            <button className="btn btn-outline" style={{ fontSize: '13px', alignSelf: 'flex-start' }}
+              onClick={() => setCoachView('pick')}>
+              &larr; Back to questions
+            </button>
+
+            <div className="prep-category-label">Your Saved Scripts</div>
+
+            {(!savedScripts || savedScripts.length === 0) ? (
+              <div className="card" style={{ textAlign: 'center', padding: '32px' }}>
+                <p style={{ color: 'var(--text-muted)', margin: 0 }}>
+                  No saved scripts yet. Practice a question and save your polished answer!
+                </p>
+              </div>
+            ) : (
+              savedScripts.map((script) => (
+                <ScriptCard key={script._id} script={script} onDelete={() => removeScript({ id: script._id })} />
+              ))
+            )}
           </div>
         )}
       </div>
@@ -393,6 +667,43 @@ function QuestionCard({ question }) {
           onChange={(e) => handleDraftChange(e.target.value)}
           rows={5}
         />
+      )}
+    </div>
+  );
+}
+
+function ScriptCard({ script, onDelete }) {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <div className="card prep-question-card">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <div style={{ fontWeight: 600, fontSize: '14px', marginBottom: '6px', flex: 1 }}>{script.question}</div>
+        {script.assessment?.overall_score && (
+          <span className="prep-severity-badge" style={{
+            background: script.assessment.overall_score >= 7 ? '#059669' : script.assessment.overall_score >= 5 ? '#f59e0b' : '#ef4444',
+            marginLeft: '8px', flexShrink: 0,
+          }}>
+            {script.assessment.overall_score}/10
+          </span>
+        )}
+      </div>
+      <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'capitalize' }}>
+        {CATEGORY_LABELS[script.category] || script.category}
+      </span>
+      <button className="btn btn-secondary" style={{ fontSize: '12px', padding: '4px 10px', marginTop: '8px', display: 'block' }}
+        onClick={() => setExpanded(!expanded)}>
+        {expanded ? 'Hide' : 'View Script'}
+      </button>
+      {expanded && (
+        <div style={{ marginTop: '10px' }}>
+          <div style={{ fontSize: '13px', lineHeight: '1.6', color: 'var(--text-primary)', marginBottom: '10px', whiteSpace: 'pre-wrap' }}>
+            {script.improvedResponse || script.originalResponse}
+          </div>
+          <button className="btn btn-outline" style={{ fontSize: '12px', padding: '4px 10px', color: '#ef4444', borderColor: '#ef4444' }}
+            onClick={onDelete}>
+            Delete
+          </button>
+        </div>
       )}
     </div>
   );

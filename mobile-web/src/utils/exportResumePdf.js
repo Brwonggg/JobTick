@@ -195,7 +195,7 @@ export default function exportResumePdf(parsedData, title = 'resume') {
 
   // === Contact line (10.5pt, centered, pipe-separated) ===
   const contactParts = [];
-  for (const field of ['phone', 'email', 'linkedin', 'github', 'location']) {
+  for (const field of ['phone', 'email', 'linkedin', 'github']) {
     if (personal[field]) contactParts.push(personal[field]);
   }
   if (contactParts.length) {

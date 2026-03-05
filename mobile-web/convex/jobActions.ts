@@ -5,7 +5,7 @@ import { action } from "./_generated/server";
 import { api, internal } from "./_generated/api";
 import { chatCompletionJSON } from "./lib/openai";
 import { assertMaxLength } from "./lib/validators";
-import { rateLimiter } from "./lib/rateLimits";
+import { enforceAISecurityGate } from "./lib/securityGate";
 
 // Rewrite LinkedIn authenticated URLs to public job view URLs
 export function toPublicUrl(url: string): string {
@@ -29,7 +29,7 @@ export const addFromUrl = action({
 
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
-    await rateLimiter.limit(ctx, "aiCall", { key: identity.subject, throws: true });
+    await enforceAISecurityGate(ctx, identity.subject);
 
     // SUBSCRIPTION: URL parsing is premium only
     await ctx.runQuery(internal.subscriptions.enforcePremiumOnly, { clerkId: identity.subject });
@@ -74,7 +74,7 @@ Return only valid JSON. If a field cannot be determined, use empty string or emp
         },
         { role: "user", content: text },
       ],
-      { model: "gpt-4o-mini", temperature: 0 }
+      { model: "gpt-4o-mini", temperature: 0, costCtx: ctx }
     );
 
     // Post-process: clean title, company, and detect remote
@@ -91,12 +91,12 @@ Return only valid JSON. If a field cannot be determined, use empty string or emp
       .trim();
     if (!cleanCompany) cleanCompany = "Unknown Company";
 
-    const arrangement = (parsed.workArrangement || "").toLowerCase();
+    // Determine location from raw text keywords (deterministic, not LLM-dependent)
     let cleanLocation: string;
-    if (/hybrid/i.test(arrangement)) {
-      cleanLocation = "Hybrid";
-    } else if (/remote/i.test(arrangement)) {
+    if (/\bremote\b|work from home|\bwfh\b/i.test(text)) {
       cleanLocation = "Remote";
+    } else if (/\bhybrid\b/i.test(text)) {
+      cleanLocation = "Hybrid";
     } else {
       // On-site: normalize to "Country, City" format
       cleanLocation = (parsed.location || "").replace(/\bislandwide\b/i, "").replace(/^[,\s]+|[,\s]+$/g, "").trim();
@@ -135,7 +135,7 @@ export const getInsights = action({
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
-    await rateLimiter.limit(ctx, "aiCall", { key: identity.subject, throws: true });
+    await enforceAISecurityGate(ctx, identity.subject);
 
     // SUBSCRIPTION: Company Intelligence Briefing is premium only
     await ctx.runQuery(internal.subscriptions.enforcePremiumOnly, { clerkId: identity.subject });
@@ -199,7 +199,7 @@ ${websiteContext ? `\nCompany Website Content:\n${websiteContext}` : ""}
 ${newsContext ? `\nRecent News Search Results:\n${newsContext}` : ""}`,
         },
       ],
-      { model: "gpt-4o-mini", temperature: 0.3 }
+      { model: "gpt-4o-mini", temperature: 0.3, costCtx: ctx }
     );
 
     await ctx.runMutation(internal.jobs.saveBriefing, {

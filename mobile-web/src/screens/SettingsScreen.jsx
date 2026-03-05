@@ -1,4 +1,4 @@
-import { useQuery, useAction } from 'convex/react';
+import { useQuery, useAction, useMutation } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import { useSubscription } from '../hooks/useSubscription';
 import { PolarEmbedCheckout } from '@polar-sh/checkout/embed';
@@ -12,6 +12,22 @@ function SettingsScreen() {
   const generatePortalUrl = useAction(api.polar.generateCustomerPortalUrl);
   const [upgradeLoading, setUpgradeLoading] = useState(false);
   const [portalLoading, setPortalLoading] = useState(false);
+  // --- DEV ONLY ---
+  const devSetTier = useMutation(api.subscriptions.devSetTier);
+  const [devLoading, setDevLoading] = useState(false);
+  const handleDevTier = async (newTier) => {
+    setDevLoading(true);
+    try {
+      localStorage.removeItem('dev_force_tier');
+      await devSetTier({ tier: newTier });
+    } catch (err) {
+      console.error('devSetTier failed:', err);
+      alert('Failed to switch tier: ' + err.message);
+    } finally {
+      setDevLoading(false);
+    }
+  };
+  // --- END DEV ONLY ---
 
   if (isLoading || user === undefined) {
     return (
@@ -139,6 +155,28 @@ function SettingsScreen() {
           </div>
         )}
       </div>
+
+      {/* --- DEV ONLY: tier toggle (remove before launch) --- */}
+      <div className="settings-card dev-tier-toggle">
+        <h2 className="settings-card-title">Dev: View As</h2>
+        <div className="dev-tier-toggle-btns">
+          <button
+            className={`dev-tier-btn ${tier === 'free' ? 'active' : ''}`}
+            onClick={() => handleDevTier('free')}
+            disabled={devLoading}
+          >
+            {devLoading ? '...' : 'Free'}
+          </button>
+          <button
+            className={`dev-tier-btn ${tier === 'premium' ? 'active' : ''}`}
+            onClick={() => handleDevTier('premium')}
+            disabled={devLoading}
+          >
+            {devLoading ? '...' : 'Pro'}
+          </button>
+        </div>
+      </div>
+      {/* --- END DEV ONLY --- */}
     </div>
   );
 }

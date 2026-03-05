@@ -1,85 +1,64 @@
-import { query, action } from "./_generated/server";
+import { Polar } from "@convex-dev/polar";
+import { customersList } from "@polar-sh/sdk/funcs/customersList.js";
+import { customerSessionsCreate } from "@polar-sh/sdk/funcs/customerSessionsCreate.js";
+import { action } from "./_generated/server";
+import { components } from "./_generated/api";
 
-// Polar integration is disabled until POLAR_ORGANIZATION_TOKEN is configured
-// in the Convex dashboard. The @convex-dev/polar SDK crashes at module load
-// time without it, so we export stub functions instead.
+// Requires these Convex environment variables:
+//   POLAR_ORGANIZATION_TOKEN  — Polar org access token
+//   POLAR_WEBHOOK_SECRET      — Polar webhook signing secret
+//   POLAR_PRODUCT_PREMIUM_MONTHLY — Polar product ID for premium monthly plan
+//   POLAR_SERVER (optional)   — "sandbox" or "production" (defaults to "sandbox")
 
-export const polar = null;
-
-export const getConfiguredProducts = query({
-  args: {},
-  handler: async () => null,
-});
-
-export const generateCheckoutLink = action({
-  args: {},
-  handler: async () => ({ url: null }),
-});
-
-export const generateCustomerPortalUrl = action({
-  args: {},
-  handler: async (ctx) => {
-    const token = process.env.POLAR_ACCESS_TOKEN;
-    if (!token) {
-      console.error("POLAR_ACCESS_TOKEN not configured in Convex environment");
-      return { url: null };
-    }
-
+export const polar = new Polar(components.polar, {
+  products: {
+    premiumMonthly: process.env.POLAR_PRODUCT_PREMIUM_MONTHLY ?? "",
+  },
+  getUserInfo: async (ctx) => {
     const identity = await ctx.auth.getUserIdentity();
-    if (!identity?.email) return { url: null };
-
-    const headers = {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
+    if (!identity) throw new Error("Not authenticated");
+    return {
+      userId: identity.subject,
+      email: identity.email ?? "",
     };
-
-    // Find the Polar customer by email
-    const listRes = await fetch(
-      `https://api.polar.sh/v1/customers/?email=${encodeURIComponent(identity.email)}`,
-      { headers }
-    );
-    if (!listRes.ok) {
-      console.error("Polar customer lookup failed:", listRes.status);
-      return { url: null };
-    }
-    const listData = await listRes.json();
-    const customerId = listData.items?.[0]?.id;
-    if (!customerId) {
-      console.error("No Polar customer found for email:", identity.email);
-      return { url: null };
-    }
-
-    // Create a customer portal session
-    const sessionRes = await fetch("https://api.polar.sh/v1/customer-sessions", {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ customer_id: customerId }),
-    });
-    if (!sessionRes.ok) {
-      console.error("Polar session creation failed:", sessionRes.status);
-      return { url: null };
-    }
-    const session = await sessionRes.json();
-    return { url: session.customer_portal_url ?? null };
   },
 });
 
-export const changeCurrentSubscription = action({
-  args: {},
-  handler: async () => null,
-});
+const polarApi = polar.api();
 
-export const cancelCurrentSubscription = action({
+export const getConfiguredProducts = polarApi.getConfiguredProducts;
+export const generateCheckoutLink = polarApi.generateCheckoutLink;
+// Custom portal URL action per Polar docs — looks up customer by email directly
+export const generateCustomerPortalUrl = action({
   args: {},
-  handler: async () => null,
-});
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity?.email) throw new Error("Not authenticated");
 
-export const listAllProducts = query({
-  args: {},
-  handler: async () => [],
-});
+    const customers = await customersList(polar.polar, {
+      email: identity.email,
+      limit: 1,
+    });
+    if (!customers.ok) throw new Error("Failed to look up customer");
 
-export const listAllSubscriptions = query({
+    const customerId = customers.value.result.items[0]?.id;
+    if (!customerId) throw new Error("No Polar customer found for this email");
+
+    const session = await customerSessionsCreate(polar.polar, { customerId });
+    if (!session.ok) throw new Error("Failed to create portal session");
+
+    return { url: session.value.customerPortalUrl };
+  },
+});
+export const changeCurrentSubscription = polarApi.changeCurrentSubscription;
+export const cancelCurrentSubscription = polarApi.cancelCurrentSubscription;
+export const listAllProducts = polarApi.listAllProducts;
+export const listAllSubscriptions = polarApi.listAllSubscriptions;
+
+// One-time sync: run `npx convex run polar:syncProducts` to populate product DB
+export const syncProducts = action({
   args: {},
-  handler: async () => [],
+  handler: async (ctx) => {
+    await polar.syncProducts(ctx);
+  },
 });

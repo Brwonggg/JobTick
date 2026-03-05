@@ -5,7 +5,7 @@ import { action } from "./_generated/server";
 import { api, internal } from "./_generated/api";
 import { chatCompletionJSON } from "./lib/openai";
 import { assertMaxLength } from "./lib/validators";
-import { rateLimiter } from "./lib/rateLimits";
+import { enforceAISecurityGate } from "./lib/securityGate";
 
 export const uploadAndParse = action({
   args: {
@@ -20,7 +20,7 @@ export const uploadAndParse = action({
 
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
-    await rateLimiter.limit(ctx, "aiCall", { key: identity.subject, throws: true });
+    await enforceAISecurityGate(ctx, identity.subject);
 
     // SUBSCRIPTION: AI PDF parsing is premium only
     await ctx.runQuery(internal.subscriptions.enforcePremiumOnly, { clerkId: identity.subject });
@@ -65,7 +65,7 @@ Return only valid JSON. achievements should be arrays of strings.`,
         },
         { role: "user", content: resumeText },
       ],
-      { model: "gpt-4o-mini", temperature: 0 }
+      { model: "gpt-4o-mini", temperature: 0, costCtx: ctx }
     );
 
     // Save resume with parsed data

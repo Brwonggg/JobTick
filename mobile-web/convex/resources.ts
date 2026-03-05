@@ -2,13 +2,6 @@ import { v } from "convex/values";
 import { query, internalMutation } from "./_generated/server";
 import { normalizeCompanyName } from "./lib/curatedResources";
 
-// Only show resources for tech/engineering roles where blogs & OSS are relevant
-const TECH_ROLE_PATTERN =
-  /engineer|developer|software|swe|sde|frontend|backend|fullstack|full-stack|devops|sre|data\s*scientist|machine\s*learning|ml\s|ai\s|architect|platform|infrastructure|cloud|security\s*engineer|cyber|qa\s*engineer|test\s*engineer|embedded|firmware|ios\s*dev|android\s*dev|mobile\s*dev|technical|programmer|coder|it\s*specialist/i;
-
-function isTechRole(title: string): boolean {
-  return TECH_ROLE_PATTERN.test(title);
-}
 
 export const getCompanies = query({
   args: {},
@@ -31,11 +24,10 @@ export const getCompanies = query({
     const jobIds = [...new Set(applications.map((a) => a.jobId))];
     const jobs = await Promise.all(jobIds.map((id) => ctx.db.get(id)));
 
-    // Deduplicate companies — only include tech/engineering roles
+    // Deduplicate companies from all applied jobs
     const companyMap = new Map<string, string>();
     for (const job of jobs) {
       if (!job) continue;
-      if (!isTechRole(job.title)) continue;
       const key = normalizeCompanyName(job.company);
       if (!companyMap.has(key)) {
         companyMap.set(key, job.company);
@@ -95,7 +87,6 @@ export const hasTechProfile = query({
       // Stringify the entire parsedData and check for tech keywords
       const text = JSON.stringify(resume.parsedData);
       if (TECH_SKILLS_PATTERN.test(text)) return true;
-      if (TECH_ROLE_PATTERN.test(text)) return true;
     }
 
     return false;

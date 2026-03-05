@@ -12,7 +12,7 @@ import UpgradePrompt from '../components/UpgradePrompt';
 
 function ProfileScreen() {
   const { isPremium, canUploadResume, canTailor, canUsePdfParsing, usage } = useSubscription();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState(() => searchParams.get('tab') || 'resumes');
 
   useEffect(() => {
@@ -745,7 +745,7 @@ function ProfileScreen() {
                       <div className="preview-personal">
                         {tailorResult.tailored_resume.personal_info.name && <div className="preview-name">{tailorResult.tailored_resume.personal_info.name}</div>}
                         <div className="preview-contact-row">
-                          {[tailorResult.tailored_resume.personal_info.email, tailorResult.tailored_resume.personal_info.phone, tailorResult.tailored_resume.personal_info.location, tailorResult.tailored_resume.personal_info.linkedin, tailorResult.tailored_resume.personal_info.github].filter(Boolean).join(' | ')}
+                          {[tailorResult.tailored_resume.personal_info.email, tailorResult.tailored_resume.personal_info.phone, tailorResult.tailored_resume.personal_info.linkedin, tailorResult.tailored_resume.personal_info.github].filter(Boolean).join(' | ')}
                         </div>
                       </div>
                     </div>
@@ -833,6 +833,7 @@ function ProfileScreen() {
                             parsedData: tailorResult.tailored_resume,
                           });
                           setActiveTab('resumes');
+                          setSearchParams({ tab: 'resumes' });
                         } catch (e) {
                           alert('Failed to save: ' + e.message);
                         }

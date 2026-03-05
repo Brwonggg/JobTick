@@ -13,6 +13,8 @@ export default defineSchema({
     ),
     subscriptionTier: v.union(v.literal("free"), v.literal("premium")),
     preferences: v.optional(v.any()),
+    bannedAt: v.optional(v.number()),
+    rateLimitViolations: v.optional(v.number()),
     createdAt: v.number(),
     updatedAt: v.number(),
   })
@@ -154,6 +156,28 @@ export default defineSchema({
     allCompleted: v.boolean(),
   })
     .index("by_userId_date", ["userId", "date"]),
+
+  interviewScripts: defineTable({
+    userId: v.id("users"),
+    question: v.string(),
+    category: v.string(),
+    originalResponse: v.string(),
+    improvedResponse: v.optional(v.string()),
+    assessment: v.optional(v.any()),
+    jobId: v.optional(v.id("jobs")),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_userId", ["userId"])
+    .index("by_userId_createdAt", ["userId", "createdAt"]),
+
+  systemSettings: defineTable({
+    killswitch: v.boolean(),
+    killswitchReason: v.optional(v.string()),
+    monthlyBudgetCap: v.number(), // max monthly spend in USD
+    currentMonthSpend: v.number(), // accumulated estimated cost this month
+    currentMonthStart: v.number(), // epoch ms of month start (for auto-reset)
+  }),
 
   companyResources: defineTable({
     companyKey: v.string(),

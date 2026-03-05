@@ -1,3 +1,43 @@
+# Interview Response Coach Feature
+
+## Tasks
+- [x] Add interviewScripts table to schema.ts
+- [x] Add interview_coach usage limit (3/month free) to usageLimits.ts
+- [x] Expose coach usage in subscriptions.ts getSubscriptionStatus
+- [x] Add canInterviewCoach helper to useSubscription.js
+- [x] Create static question bank (~30 questions) in interviewQuestions.js
+- [x] Create interviewScripts.ts CRUD module (list, save, remove)
+- [x] Create interviewCoachActions.ts AI assessment action
+- [x] Add Coach tab and 4 sub-views to InterviewPrepScreen.jsx
+- [x] Add minimal CSS for coach feature
+
+## Review
+
+### What was done
+Added an "Interview Response Coach" feature as a new tab in the Interview Prep screen. Users can pick a question, type their answer, get AI assessment with scores and improvement suggestions (using the existing SuggestionCard accept/reject pattern), and save polished scripts to a repository.
+
+### New files (3)
+- `mobile-web/src/data/interviewQuestions.js` — Static bank of 30 curated interview questions across 4 categories (behavioral, situational, tough, technical/culture), same shape as generated questions
+- `mobile-web/convex/interviewCoachActions.ts` — AI assessment action that uses Jina Search for industry best practices, scores responses on 6 criteria (specificity, framework compliance, relevance, impact, authenticity, conciseness), returns improvement suggestions in SuggestionCard format
+- `mobile-web/convex/interviewScripts.ts` — CRUD module for saved scripts (list, save, remove with ownership checks)
+
+### Modified files (5)
+- `mobile-web/convex/schema.ts` — Added `interviewScripts` table with userId, question, category, originalResponse, improvedResponse, assessment, jobId, timestamps + indexes
+- `mobile-web/convex/lib/usageLimits.ts` — Added `interview_coach: 3` to FREE_LIMITS (separate from interview_prep so they don't block each other)
+- `mobile-web/convex/subscriptions.ts` — Added interviewCoach usage data to getSubscriptionStatus query
+- `mobile-web/src/hooks/useSubscription.js` — Added `canInterviewCoach` boolean helper to all return paths
+- `mobile-web/src/screens/InterviewPrepScreen.jsx` — Added Coach tab with 4 sub-views (question picker, response writer, assessment results with SuggestionCards, saved scripts repository) + ScriptCard sub-component
+- `mobile-web/src/styles/App.css` — Added minimal coach-specific CSS class
+
+### Key design decisions
+- Coach gets its own usage counter (3/month free) separate from interview prep generation (1/month) so they don't block each other
+- SuggestionCard.jsx reused as-is with no modifications
+- Pre-built question bank + generated questions merged and deduplicated in the picker
+- No changes to existing resume tailoring or interview prep tabs
+- Assessment uses gpt-4o-mini + Jina Search for industry context (same pattern as existing features)
+
+---
+
 # Core 3 Features — Polish & Bug Fix Audit
 
 ## Tasks

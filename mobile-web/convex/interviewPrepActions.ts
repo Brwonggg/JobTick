@@ -4,7 +4,7 @@ import { v } from "convex/values";
 import { action } from "./_generated/server";
 import { api, internal } from "./_generated/api";
 import { chatCompletionJSON } from "./lib/openai";
-import { rateLimiter } from "./lib/rateLimits";
+import { enforceAISecurityGate } from "./lib/securityGate";
 
 const SYSTEM_PROMPT = `You are an expert interview coach. Given a candidate's resume (and optionally a target job), generate personalized interview preparation material. Return JSON with this exact structure:
 
@@ -54,10 +54,7 @@ export const generate = action({
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
-    await rateLimiter.limit(ctx, "aiCall", {
-      key: identity.subject,
-      throws: true,
-    });
+    await enforceAISecurityGate(ctx, identity.subject);
 
     // SUBSCRIPTION: Free users limited to 1 interview prep/month
     await ctx.runMutation(internal.subscriptions.checkAndIncrementUsage, {
@@ -84,7 +81,7 @@ export const generate = action({
           content: `Resume:\n${JSON.stringify(resume.parsedData, null, 2)}${jobContext}`,
         },
       ],
-      { model: "gpt-4o-mini", temperature: 0.4 }
+      { model: "gpt-4o-mini", temperature: 0.4, costCtx: ctx }
     );
 
     return result;

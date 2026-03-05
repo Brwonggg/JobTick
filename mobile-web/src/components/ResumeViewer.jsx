@@ -155,7 +155,7 @@ function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
               <EditableField section="personal_info" index={null} field="name" value={localData.personal_info.name} />
             </div>
             <div className="preview-contact-row">
-              {['email', 'phone', 'location', 'linkedin', 'github'].map((f) => (
+              {['email', 'phone', 'linkedin', 'github'].map((f) => (
                 localData.personal_info[f] ? (
                   <span key={f} className="contact-item">
                     <EditableField section="personal_info" index={null} field={f} value={localData.personal_info[f]} />

@@ -4,6 +4,7 @@ import { api, internal } from "./_generated/api";
 import { chatCompletionJSON } from "./lib/openai";
 import { assertMaxLength, assertMaxJsonSize } from "./lib/validators";
 import { rateLimiter } from "./lib/rateLimits";
+import { enforceAISecurityGate } from "./lib/securityGate";
 import { toPublicUrl } from "./jobActions";
 import { enforceLifetimeLimit } from "./lib/usageLimits";
 
@@ -176,7 +177,7 @@ export const tailor = action({
 
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
-    await rateLimiter.limit(ctx, "aiCall", { key: identity.subject, throws: true });
+    await enforceAISecurityGate(ctx, identity.subject);
 
     // SUBSCRIPTION: Free users limited to 3 tailors/month
     await ctx.runMutation(internal.subscriptions.checkAndIncrementUsage, {
@@ -213,7 +214,7 @@ export const tailor = action({
     "experience": [{ "title": "", "company": "", "location": "", "dates": "", "achievements": [] }],
     "projects": [{ "name": "", "technologies": [], "dates": "", "achievements": [] }],
     "skills": { "category_name": ["skill1", "skill2"] },
-    "education": [{ "degree": "", "institution": "", "location": "", "dates": "", "gpa": "" }]
+    "education": [{ "degree": "Bachelor's", "field": "Computer Science", "institution": "", "location": "", "dates": "", "gpa": "" }]
   },
   "insights": {
     "combined_score": 85,
@@ -263,6 +264,7 @@ TECHNOLOGIES ARRAY RULES (for projects):
 
 UNCHANGED SECTIONS:
 - Keep all personal_info, education, dates, company names, job titles, project names, and locations identical.
+- For education, ALWAYS populate the "field" property with the field of study from the original resume (e.g., degree: "Bachelor's", field: "Data Science and AI"). Never merge field into degree.
 
 INDUSTRY-SPECIFIC PHRASING:
 - Mirror the job description's exact domain language. If the JD says "stakeholder management", use that exact phrase — not a generic synonym like "working with people". If it says "CI/CD pipelines", use that exact term when the original bullet describes a matching activity.
@@ -295,7 +297,7 @@ Return only the JSON object, no markdown.`,
           content: `Resume:\n${JSON.stringify(resume.parsedData, null, 2)}\n\nJob Description:\n${jobDescription}`,
         },
       ],
-      { model: "gpt-4o-mini", temperature: 0.3 }
+      { model: "gpt-4o-mini", temperature: 0.3, costCtx: ctx }
     );
 
     return result;
@@ -321,7 +323,7 @@ export const formatFromForm = action({
 
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
-    await rateLimiter.limit(ctx, "aiCall", { key: identity.subject, throws: true });
+    await enforceAISecurityGate(ctx, identity.subject);
 
     const prompt = `You are a professional resume writer. The user has provided information about their background. Parse this into a structured, professional resume.
 
@@ -412,7 +414,7 @@ Return only the JSON, no additional text.`;
         },
         { role: "user", content: prompt },
       ],
-      { model: "gpt-4o-mini", temperature: 0.3 }
+      { model: "gpt-4o-mini", temperature: 0.3, costCtx: ctx }
     );
 
     return result;

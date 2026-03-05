@@ -5,7 +5,7 @@ import { action } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { chatCompletionJSON } from "./lib/openai";
 import { assertMaxLength } from "./lib/validators";
-import { rateLimiter } from "./lib/rateLimits";
+import { enforceAISecurityGate } from "./lib/securityGate";
 import {
   CURATED_RESOURCES,
   normalizeCompanyName,
@@ -18,10 +18,7 @@ export const generate = action({
 
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
-    await rateLimiter.limit(ctx, "aiCall", {
-      key: identity.subject,
-      throws: true,
-    });
+    await enforceAISecurityGate(ctx, identity.subject);
 
     // SUBSCRIPTION: Per-company resources is premium only
     await ctx.runQuery(internal.subscriptions.enforcePremiumOnly, { clerkId: identity.subject });
@@ -53,18 +50,18 @@ export const generate = action({
       [
         {
           role: "system",
-          content: `You are a tech career advisor. Given a company name, find their engineering blog and open source presence. Return JSON:
+          content: `You are a career advisor. Given a company name, find any useful resources for a job applicant — engineering blog, company blog, career page, GitHub/open source presence, documentation, or any other helpful websites. Return JSON:
 {
-  "engineeringBlog": { "url": "...", "description": "..." } or null if unknown,
+  "engineeringBlog": { "url": "...", "description": "..." } or null if unknown (can be any company blog, not just engineering),
   "githubOrg": { "url": "...", "description": "..." } or null if unknown,
-  "openSourceRepos": [{ "name": "...", "url": "...", "description": "..." }] (up to 3, empty array if none known),
-  "whyItHelps": "1-2 sentences on why reading their blog or contributing to their OSS helps get noticed by this company"
+  "openSourceRepos": [{ "name": "...", "url": "...", "description": "..." }] (as many notable ones as you can find, empty array if none known),
+  "whyItHelps": "1-2 sentences on why these resources help a candidate preparing to apply or interview at this company"
 }
 Only include URLs you are confident exist. Return valid JSON only.`,
         },
         { role: "user", content: `Company: ${args.companyName}` },
       ],
-      { model: "gpt-4o-mini", temperature: 0 }
+      { model: "gpt-4o-mini", temperature: 0, costCtx: ctx }
     );
 
     await ctx.runMutation(internal.resources.upsertResource, {

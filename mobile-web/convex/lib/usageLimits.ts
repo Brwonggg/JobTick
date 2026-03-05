@@ -5,6 +5,7 @@ export const FREE_LIMITS = {
   resume_tailoring: 3,
   ats_score: 3,
   interview_prep: 1,
+  interview_coach: 3,
 } as const;
 
 // Free tier lifetime limits
