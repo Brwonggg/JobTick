@@ -172,6 +172,7 @@ export const updateJob = mutation({
     id: v.id("jobs"),
     jobType: v.optional(v.string()),
     salaryRange: v.optional(v.string()),
+    location: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
@@ -180,6 +181,7 @@ export const updateJob = mutation({
     const updates: Record<string, unknown> = { updatedAt: Date.now() };
     if (args.jobType !== undefined) updates.jobType = args.jobType;
     if (args.salaryRange !== undefined) updates.salaryRange = args.salaryRange;
+    if (args.location !== undefined) updates.location = args.location;
 
     await ctx.db.patch(args.id, updates);
   },

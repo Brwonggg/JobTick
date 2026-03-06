@@ -389,11 +389,18 @@ function ProfileScreen() {
                   <div className="card-title">My Resumes ({resumes.length})</div>
                   {selectedIds.length > 0 && (
                     <button
-                      className="btn btn-sm"
-                      style={{ color: '#EF4444', border: '1px solid #EF4444', background: 'transparent', fontSize: '12px', padding: '4px 10px' }}
+                      className="delete-icon-btn"
                       onClick={() => setDeleteConfirm('bulk')}
+                      title={`Delete ${selectedIds.length} selected`}
+                      style={{ position: 'relative' }}
                     >
-                      Delete ({selectedIds.length})
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#DC2626" strokeWidth="2">
+                        <polyline points="3 6 5 6 21 6"/>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                      </svg>
+                      <span style={{ position: 'absolute', top: '-6px', right: '-6px', background: '#EF4444', color: '#fff', borderRadius: '50%', width: '16px', height: '16px', fontSize: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600 }}>
+                        {selectedIds.length}
+                      </span>
                     </button>
                   )}
                 </div>
@@ -471,8 +478,9 @@ function ProfileScreen() {
                             onClick={() => setDeleteConfirm({ id: resume._id, title: resume.title })}
                             title="Delete"
                           >
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#DC2626" strokeWidth="2.5">
-                              <path d="M18 6L6 18M6 6l12 12"/>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#DC2626" strokeWidth="2">
+                              <polyline points="3 6 5 6 21 6"/>
+                              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
                             </svg>
                           </button>
                         </div>

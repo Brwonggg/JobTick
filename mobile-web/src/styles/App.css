@@ -2223,8 +2223,8 @@
 .metric-bar { flex: 2; height: 6px; background: var(--bg-subtle); border-radius: 3px; overflow: hidden; }
 .metric-fill { height: 100%; border-radius: 3px; }
 .metric-fill.interview { background: #F59E0B; }
-.metric-fill.offer { background: #10B981; }
-.metric-fill.success { background: var(--accent); }
+.metric-fill.offer { background: #60A5FA; }
+.metric-fill.success { background: #10B981; }
 .metric-value { min-width: 45px; text-align: right; font-weight: 600; font-size: 17px; color: var(--text); }
 
 .advanced-metrics {
@@ -2698,6 +2698,103 @@
 .creator-textarea { min-height: 280px; resize: vertical; font-size: 15px; line-height: 1.6; width: 100%; max-width: 600px; }
 .creator-actions { display: flex; gap: 12px; margin-top: 24px; justify-content: center; }
 .creator-actions .btn { flex: 0 1 200px; }
+
+/* ---- Resume Creator: Polished Next Button ---- */
+.creator-btn-next {
+  background: linear-gradient(135deg, var(--blue-700) 0%, var(--blue-800) 100%);
+  color: white;
+  padding: 13px 32px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  border-radius: var(--radius-lg);
+  box-shadow:
+    0 2px 8px rgba(30, 64, 175, 0.25),
+    0 1px 2px rgba(15, 23, 42, 0.06);
+  transition: all var(--transition-smooth);
+  position: relative;
+}
+
+.creator-btn-next::after {
+  content: '→';
+  display: inline-block;
+  margin-left: 8px;
+  font-size: 16px;
+  transition: transform var(--transition-fast);
+}
+
+.creator-btn-next:hover:not(:disabled) {
+  background: linear-gradient(135deg, var(--blue-800) 0%, var(--blue-900) 100%);
+  box-shadow:
+    0 4px 16px rgba(30, 64, 175, 0.35),
+    0 2px 4px rgba(15, 23, 42, 0.08);
+  transform: translateY(-1px);
+}
+
+.creator-btn-next:hover:not(:disabled)::after {
+  transform: translateX(3px);
+}
+
+.creator-btn-next:active:not(:disabled) {
+  background: linear-gradient(135deg, var(--blue-800) 0%, var(--blue-900) 100%);
+  box-shadow:
+    0 1px 4px rgba(30, 64, 175, 0.2),
+    0 1px 2px rgba(15, 23, 42, 0.04);
+  transform: translateY(0px) scale(0.98);
+}
+
+.creator-btn-next:disabled {
+  background: linear-gradient(135deg, var(--blue-700) 0%, var(--blue-800) 100%);
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+/* Final step: swap arrow for sparkle */
+.creator-btn-generate::after {
+  content: '✦';
+  font-size: 14px;
+}
+
+.creator-btn-generate:hover:not(:disabled)::after {
+  transform: scale(1.15);
+}
+
+/* ---- Resume Creator: Complementary Back Button ---- */
+.creator-btn-back {
+  padding: 13px 28px;
+  font-size: 15px;
+  font-weight: 500;
+  border-radius: var(--radius-lg);
+  border: 1.5px solid var(--border);
+  background: var(--bg-white);
+  color: var(--text-secondary);
+  transition: all var(--transition-smooth);
+}
+
+.creator-btn-back::before {
+  content: '←';
+  display: inline-block;
+  margin-right: 8px;
+  font-size: 16px;
+  transition: transform var(--transition-fast);
+}
+
+.creator-btn-back:hover {
+  border-color: var(--silver);
+  background: var(--snow);
+  color: var(--text);
+}
+
+.creator-btn-back:hover::before {
+  transform: translateX(-3px);
+}
+
+.creator-btn-back:active {
+  transform: scale(0.98);
+  background: var(--bg-subtle);
+}
 .creator-loading { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px 20px; text-align: center; }
 .creator-loading p { margin: 12px 0 0 0; font-weight: 500; color: var(--text); }
 .creator-loading-sub { color: var(--text-muted); font-size: 13px; font-weight: 400 !important; }
@@ -2797,6 +2894,7 @@
 
 /* Multiple Experiences */
 .experience-entry {
+  position: relative;
   border: 1px solid var(--border-light);
   border-radius: 8px;
   padding: 20px;
@@ -2825,6 +2923,29 @@
 
 .remove-experience-btn:hover {
   background: #FEE2E2;
+}
+
+.remove-experience-btn-icon {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: var(--radius-sm);
+  transition: background var(--transition-fast);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.remove-experience-btn-icon:hover {
+  background: #FEE2E2;
+}
+
+.remove-experience-btn-icon:active {
+  background: #FECACA;
 }
 
 /* Loading Animation */
@@ -5083,31 +5204,103 @@
   overflow-y: auto;
 }
 
-.template-copy-btn {
+.template-use-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   align-self: flex-end;
-  padding: 7px 14px;
+  padding: 8px 16px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--bg-white);
-  color: var(--text-secondary);
+  border: 1px solid var(--accent-border);
+  background: var(--accent);
+  color: #fff;
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
   transition: all var(--transition-fast);
 }
 
-.template-copy-btn:hover {
-  border-color: var(--accent-border);
-  color: var(--accent);
+.template-use-btn:hover {
+  background: var(--accent-hover);
 }
 
-.template-copy-btn.copied {
-  background: #D1FAE5;
-  color: #065F46;
-  border-color: #A7F3D0;
+/* Fill-in form modal */
+.template-fill-modal {
+  max-width: 480px;
+}
+
+.template-fill-subtitle {
+  font-size: 13.5px;
+  color: var(--text-muted);
+  margin: 0 0 20px 0;
+}
+
+.template-fill-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 20px;
+  max-height: 50vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.template-fill-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.template-fill-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.template-fill-input {
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  color: var(--text);
+  background: var(--bg-white);
+  transition: border-color var(--transition-fast);
+  outline: none;
+}
+
+.template-fill-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+}
+
+.template-fill-input::placeholder {
+  color: var(--text-muted);
+}
+
+.template-send-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 11px 20px;
+  border-radius: var(--radius-sm);
+  border: none;
+  background: var(--accent);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.template-send-btn:hover {
+  background: var(--accent-hover);
+}
+
+.template-send-btn.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 @media (max-width: 768px) {

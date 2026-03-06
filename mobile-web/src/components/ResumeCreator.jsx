@@ -119,6 +119,7 @@ function ResumeCreator({ onComplete }) {
   const [saved, setSaved] = useState(false);
   const [loadingTip, setLoadingTip] = useState(0);
   const [loadingTipAnim, setLoadingTipAnim] = useState('');
+  const [deleteConfirm, setDeleteConfirm] = useState(null);
 
   const LOADING_TIPS = [
     'Analyzing your experience and skills...',
@@ -1303,11 +1304,17 @@ Tools: ${formData.skills.tools}${formData.skills.databases ? `\nDatabases: ${for
               {currentStep.fields.map(field => renderFieldForEducation(field, index))}
               {index > 0 && (
                 <button
-                  className="btn btn-outline btn-sm remove-experience-btn"
-                  onClick={() => removeEducation(index)}
+                  className="remove-experience-btn-icon"
+                  onClick={() => setDeleteConfirm({ type: 'education', index })}
                   type="button"
+                  title="Delete"
                 >
-                  Remove This Education
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#EF4444" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="3 6 5 6 21 6"/>
+                    <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+                    <line x1="10" y1="11" x2="10" y2="17"/>
+                    <line x1="14" y1="11" x2="14" y2="17"/>
+                  </svg>
                 </button>
               )}
             </div>
@@ -1324,11 +1331,17 @@ Tools: ${formData.skills.tools}${formData.skills.databases ? `\nDatabases: ${for
               {currentStep.fields.map(field => renderFieldForExperience(field, index))}
               {index > 0 && (
                 <button
-                  className="btn btn-outline btn-sm remove-experience-btn"
-                  onClick={() => removeExperience(index)}
+                  className="remove-experience-btn-icon"
+                  onClick={() => setDeleteConfirm({ type: 'experience', index })}
                   type="button"
+                  title="Delete"
                 >
-                  Remove This Experience
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#EF4444" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="3 6 5 6 21 6"/>
+                    <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+                    <line x1="10" y1="11" x2="10" y2="17"/>
+                    <line x1="14" y1="11" x2="14" y2="17"/>
+                  </svg>
                 </button>
               )}
             </div>
@@ -1345,11 +1358,17 @@ Tools: ${formData.skills.tools}${formData.skills.databases ? `\nDatabases: ${for
               {currentStep.fields.map(field => renderFieldForProject(field, index))}
               {index > 0 && (
                 <button
-                  className="btn btn-outline btn-sm remove-experience-btn"
-                  onClick={() => removeProject(index)}
+                  className="remove-experience-btn-icon"
+                  onClick={() => setDeleteConfirm({ type: 'project', index })}
                   type="button"
+                  title="Delete"
                 >
-                  Remove This Project
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#EF4444" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="3 6 5 6 21 6"/>
+                    <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+                    <line x1="10" y1="11" x2="10" y2="17"/>
+                    <line x1="14" y1="11" x2="14" y2="17"/>
+                  </svg>
                 </button>
               )}
             </div>
@@ -1366,18 +1385,44 @@ Tools: ${formData.skills.tools}${formData.skills.databases ? `\nDatabases: ${for
 
       <div className="creator-actions">
         {step > 0 && (
-          <button className="btn btn-outline" onClick={handleBack}>
+          <button className="btn btn-outline creator-btn-back" onClick={handleBack}>
             Back
           </button>
         )}
         <button
-          className="btn btn-primary"
+          className={`btn btn-primary creator-btn-next${step === STEPS.length - 1 ? " creator-btn-generate" : ""}`}
           onClick={handleNext}
           disabled={!canProceed()}
         >
           {step === STEPS.length - 1 ? 'Generate Resume' : 'Next'}
         </button>
       </div>
+
+      {deleteConfirm && (
+        <div className="modal-overlay" onClick={() => setDeleteConfirm(null)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-title">Confirm Delete</div>
+            <p style={{ color: '#64748B', margin: '12px 0' }}>
+              Are you sure you want to remove this {deleteConfirm.type}? This cannot be undone.
+            </p>
+            <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+              <button className="btn btn-outline btn-sm" onClick={() => setDeleteConfirm(null)}>Cancel</button>
+              <button
+                className="btn btn-sm"
+                style={{ background: '#DC2626', color: 'white', border: 'none' }}
+                onClick={() => {
+                  if (deleteConfirm.type === 'education') removeEducation(deleteConfirm.index);
+                  else if (deleteConfirm.type === 'experience') removeExperience(deleteConfirm.index);
+                  else if (deleteConfirm.type === 'project') removeProject(deleteConfirm.index);
+                  setDeleteConfirm(null);
+                }}
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

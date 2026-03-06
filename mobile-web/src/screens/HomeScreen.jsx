@@ -247,16 +247,6 @@ function HomeScreen() {
   const [showConversionPopover, setShowConversionPopover] = useState(false);
   const conversionRef = useRef(null);
 
-  useEffect(() => {
-    if (!showConversionPopover) return;
-    const handleClick = (e) => {
-      if (conversionRef.current && !conversionRef.current.contains(e.target)) {
-        setShowConversionPopover(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
-  }, [showConversionPopover]);
 
   const { addingJob, addJobError, setAddJobError, linkUrl, setLinkUrl, handleAddFromUrl } = useContext(JobAddingContext);
 
@@ -379,7 +369,8 @@ function HomeScreen() {
             <div
               ref={conversionRef}
               className="conversion-popover-trigger"
-              onClick={() => setShowConversionPopover(prev => !prev)}
+              onMouseEnter={() => setShowConversionPopover(true)}
+              onMouseLeave={() => setShowConversionPopover(false)}
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="7" width="4" height="14" rx="1"/><rect x="17" y="3" width="4" height="18" rx="1"/></svg>
               <span style={{ fontSize: '12px', fontWeight: '600' }}>Stats</span>

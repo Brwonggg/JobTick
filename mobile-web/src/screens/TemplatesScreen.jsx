@@ -152,44 +152,72 @@ Best regards,
 
 const CATEGORIES = ['All', 'Application', 'Outreach'];
 
+function extractPlaceholders(body) {
+  const matches = body.match(/\[([^\]]+)\]/g) || [];
+  const seen = new Set();
+  return matches.reduce((acc, m) => {
+    const name = m.slice(1, -1);
+    if (!seen.has(name)) { seen.add(name); acc.push(name); }
+    return acc;
+  }, []);
+}
+
 
 function TemplatesScreen() {
   const [activeCategory, setActiveCategory] = useState('All');
-  const [copiedId, setCopiedId] = useState(null);
   const [selectedTemplate, setSelectedTemplate] = useState(null);
+  const [fillingTemplate, setFillingTemplate] = useState(null);
+  const [placeholderValues, setPlaceholderValues] = useState({});
 
   useEffect(() => {
-    if (!selectedTemplate) return;
-    const handleEsc = (e) => { if (e.key === 'Escape') setSelectedTemplate(null); };
+    if (!selectedTemplate && !fillingTemplate) return;
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') {
+        if (fillingTemplate) { setFillingTemplate(null); setPlaceholderValues({}); }
+        else setSelectedTemplate(null);
+      }
+    };
     document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', handleEsc);
     return () => {
       document.body.style.overflow = '';
       window.removeEventListener('keydown', handleEsc);
     };
-  }, [selectedTemplate]);
+  }, [selectedTemplate, fillingTemplate]);
 
   const filtered = activeCategory === 'All'
     ? TEMPLATES
     : TEMPLATES.filter(t => t.category === activeCategory);
 
-  const handleCopy = async (template) => {
-    try {
-      await navigator.clipboard.writeText(template.body);
-      setCopiedId(template.id);
-      setTimeout(() => setCopiedId(null), 2000);
-    } catch {
-      // Fallback for older browsers
-      const textarea = document.createElement('textarea');
-      textarea.value = template.body;
-      document.body.appendChild(textarea);
-      textarea.select();
-      document.execCommand('copy');
-      document.body.removeChild(textarea);
-      setCopiedId(template.id);
-      setTimeout(() => setCopiedId(null), 2000);
-    }
+  const handleUseTemplate = (template) => {
+    const placeholders = extractPlaceholders(template.body);
+    const initial = {};
+    placeholders.forEach(p => { initial[p] = ''; });
+    setPlaceholderValues(initial);
+    setFillingTemplate(template);
   };
+
+  const handleSendEmail = () => {
+    let filled = fillingTemplate.body;
+    Object.entries(placeholderValues).forEach(([key, value]) => {
+      filled = filled.split('[' + key + ']').join(value);
+    });
+
+    let subject = '';
+    let body = filled;
+    const subjectMatch = filled.match(/^Subject:\s*(.+)/m);
+    if (subjectMatch) {
+      subject = subjectMatch[1].trim();
+      body = filled.replace(/^Subject:\s*.+\n?\n?/m, '').trim();
+    }
+
+    const gmailUrl = 'https://mail.google.com/mail/?view=cm&su=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+    window.open(gmailUrl, '_blank');
+    setFillingTemplate(null);
+    setPlaceholderValues({});
+  };
+
+  const allFilled = Object.values(placeholderValues).every(v => v.trim() !== '');
 
   return (
     <div className="screen">
@@ -220,25 +248,14 @@ function TemplatesScreen() {
                 <h3 className="template-card-title">{template.title}</h3>
                 <pre className="template-card-body">{template.body}</pre>
                 <button
-                  className={`template-copy-btn ${copiedId === template.id ? 'copied' : ''}`}
-                  onClick={(e) => { e.stopPropagation(); handleCopy(template); }}
+                  className="template-use-btn"
+                  onClick={(e) => { e.stopPropagation(); handleUseTemplate(template); }}
                 >
-                  {copiedId === template.id ? (
-                    <>
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="20 6 9 17 4 12"/>
-                      </svg>
-                      Copied!
-                    </>
-                  ) : (
-                    <>
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
-                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
-                      </svg>
-                      Copy
-                    </>
-                  )}
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                    <polyline points="22,6 12,13 2,6"/>
+                  </svg>
+                  Use Template
                 </button>
               </div>
             ))}
@@ -261,25 +278,53 @@ function TemplatesScreen() {
             <h3 className="template-detail-title">{selectedTemplate.title}</h3>
             <pre className="template-detail-body">{selectedTemplate.body}</pre>
             <button
-              className={`template-copy-btn ${copiedId === selectedTemplate.id ? 'copied' : ''}`}
-              onClick={() => handleCopy(selectedTemplate)}
+              className="template-use-btn"
+              onClick={() => handleUseTemplate(selectedTemplate)}
             >
-              {copiedId === selectedTemplate.id ? (
-                <>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="20 6 9 17 4 12"/>
-                  </svg>
-                  Copied!
-                </>
-              ) : (
-                <>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
-                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
-                  </svg>
-                  Copy
-                </>
-              )}
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                <polyline points="22,6 12,13 2,6"/>
+              </svg>
+              Use Template
+            </button>
+          </div>
+        </div>
+      )}
+
+      {fillingTemplate && (
+        <div className="template-overlay" onClick={() => { setFillingTemplate(null); setPlaceholderValues({}); }}>
+          <div className="template-detail template-fill-modal" onClick={(e) => e.stopPropagation()}>
+            <button className="template-detail-close" onClick={() => { setFillingTemplate(null); setPlaceholderValues({}); }}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+            <h3 className="template-detail-title">{fillingTemplate.title}</h3>
+            <p className="template-fill-subtitle">Fill in the details below to personalize your email</p>
+            <div className="template-fill-form">
+              {extractPlaceholders(fillingTemplate.body).map(placeholder => (
+                <div key={placeholder} className="template-fill-field">
+                  <label className="template-fill-label">{placeholder}</label>
+                  <input
+                    type="text"
+                    className="template-fill-input"
+                    placeholder={'Enter ' + placeholder.toLowerCase()}
+                    value={placeholderValues[placeholder] || ''}
+                    onChange={(e) => setPlaceholderValues(prev => ({ ...prev, [placeholder]: e.target.value }))}
+                  />
+                </div>
+              ))}
+            </div>
+            <button
+              className={'template-send-btn' + (!allFilled ? ' disabled' : '')}
+              disabled={!allFilled}
+              onClick={handleSendEmail}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="22" y1="2" x2="11" y2="13"/>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+              </svg>
+              Open in Gmail
             </button>
           </div>
         </div>

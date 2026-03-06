@@ -91,12 +91,13 @@ Return only valid JSON. If a field cannot be determined, use empty string or emp
       .trim();
     if (!cleanCompany) cleanCompany = "Unknown Company";
 
-    // Determine location from raw text keywords (deterministic, not LLM-dependent)
+    // Determine location: prefer LLM workArrangement, fall back to text keywords
+    const arrangement = (parsed.workArrangement || "").toLowerCase().trim();
     let cleanLocation: string;
-    if (/\bremote\b|work from home|\bwfh\b/i.test(text)) {
-      cleanLocation = "Remote";
-    } else if (/\bhybrid\b/i.test(text)) {
+    if (arrangement === "hybrid" || /\bhybrid\b/i.test(text)) {
       cleanLocation = "Hybrid";
+    } else if (arrangement === "remote" || /\bremote\b|work from home|\bwfh\b/i.test(text)) {
+      cleanLocation = "Remote";
     } else {
       // On-site: normalize to "Country, City" format
       cleanLocation = (parsed.location || "").replace(/\bislandwide\b/i, "").replace(/^[,\s]+|[,\s]+$/g, "").trim();
