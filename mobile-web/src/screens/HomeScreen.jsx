@@ -410,7 +410,7 @@ function HomeScreen() {
             <thead>
               <tr>
                 <th style={{width:'30px'}}>#</th><th style={{width:'90px'}}>Type</th><th style={{width:'180px'}}>Name</th><th style={{width:'200px'}}>Job Title</th><th style={{width:'110px'}}>Salary</th>
-                <th style={{width:'140px'}}>Status</th><th style={{width:'160px'}}>Location</th><th style={{width:'85px'}}>Date</th><th style={{width:'100px'}}>Notes</th><th style={{width:'40px'}}>Link</th><th style={{width:'50px'}}>Actions</th>
+                <th style={{width:'140px'}}>Status</th><th style={{width:'150px'}}>Location</th><th style={{width:'85px'}}>Date</th><th style={{width:'100px'}}>Notes</th><th style={{width:'40px'}}>Link</th><th style={{width:'50px'}}>Actions</th>
               </tr>
             </thead>
             <tbody>
