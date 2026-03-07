@@ -22,7 +22,7 @@ class OpenAIService:
             if not settings.OPENAI_API_KEY or settings.OPENAI_API_KEY == "your-openai-api-key-here":
                 raise HTTPException(
                     status_code=500,
-                    detail="OpenAI API key not configured. Please set OPENAI_API_KEY in your .env file."
+                    detail="AI service is not available. Please try again later."
                 )
             self._client = OpenAI(api_key=settings.OPENAI_API_KEY)
         return self._client
@@ -70,23 +70,14 @@ class OpenAIService:
             if not content:
                 raise HTTPException(status_code=500, detail="Empty response from OpenAI")
 
-            # Track token usage for cost monitoring
-            usage = response.usage
-            print(f"OpenAI API call - Model: {kwargs['model']}, "
-                  f"Tokens: {usage.total_tokens} (prompt: {usage.prompt_tokens}, "
-                  f"completion: {usage.completion_tokens})")
-
             return content
 
-        except Exception as e:
-            if "api_key" in str(e).lower():
-                raise HTTPException(
-                    status_code=500,
-                    detail="Invalid OpenAI API key. Please check your configuration."
-                )
+        except HTTPException:
+            raise
+        except Exception:
             raise HTTPException(
                 status_code=500,
-                detail=f"OpenAI API error: {str(e)}"
+                detail="An error occurred while processing your request. Please try again."
             )
 
     async def parse_resume(self, resume_text: str) -> Dict[str, Any]:
@@ -175,10 +166,10 @@ Return only the JSON, no additional text."""
             parsed_data = json.loads(response)
             return parsed_data
 
-        except json.JSONDecodeError as e:
+        except json.JSONDecodeError:
             raise HTTPException(
                 status_code=500,
-                detail=f"Failed to parse OpenAI response as JSON: {str(e)}"
+                detail="Failed to process resume data. Please try again."
             )
 
 

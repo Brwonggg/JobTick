@@ -325,6 +325,7 @@ export const saveBriefing = internalMutation({
       roleFit: v.string(),
       recentNews: v.string(),
       generatedAt: v.number(),
+      dataFreshness: v.optional(v.union(v.literal("live"), v.literal("ai_knowledge_only"))),
     }),
   },
   handler: async (ctx, args) => {
@@ -335,12 +336,55 @@ export const saveBriefing = internalMutation({
   },
 });
 
-export const getMatch = action({
+export const getMatch = query({
   args: { jobId: v.id("jobs") },
-  returns: v.null(),
+  returns: v.any(),
   handler: async (ctx, args) => {
-    // TODO: Phase 5 - Compute match score between user resume and job
-    throw new Error("Not yet implemented - will be completed in Phase 5");
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return null;
+
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_clerkId", (q) => q.eq("clerkId", identity.subject))
+      .unique();
+    if (!user) return null;
+
+    // Get user's most recent resume and extract skills
+    const resumes = await ctx.db
+      .query("resumes")
+      .withIndex("by_userId", (q) => q.eq("userId", user._id))
+      .collect();
+    if (!resumes.length) return null;
+
+    const latest = resumes.sort((a, b) => b.updatedAt - a.updatedAt)[0];
+    const parsed = latest.parsedData;
+    if (!parsed?.skills) return null;
+
+    const userSkills: string[] = [];
+    if (Array.isArray(parsed.skills)) {
+      userSkills.push(...parsed.skills);
+    } else if (typeof parsed.skills === "object") {
+      for (const val of Object.values(parsed.skills)) {
+        if (Array.isArray(val)) userSkills.push(...val);
+        else if (typeof val === "string") userSkills.push(...val.split(",").map((s: string) => s.trim()));
+      }
+    }
+
+    const job = await ctx.db.get(args.jobId);
+    if (!job) return null;
+
+    const jobSkills = job.skills ?? [];
+    if (!jobSkills.length || !userSkills.length) {
+      return { match_score: null, job_skills: jobSkills, user_skills: userSkills, matching_skills: [] };
+    }
+
+    const jobLower = new Set(jobSkills.map((s: string) => s.toLowerCase()));
+    const userLower = new Set(userSkills.map((s: string) => s.toLowerCase()));
+    const matchingSkills = jobSkills.filter((s: string) => userLower.has(s.toLowerCase()));
+    const matchCount = jobSkills.filter((s: string) => userLower.has(s.toLowerCase())).length;
+    const score = Math.round((matchCount / jobLower.size) * 1000) / 10;
+
+    return { match_score: score, job_skills: jobSkills, user_skills: userSkills, matching_skills: matchingSkills };
   },
 });
 

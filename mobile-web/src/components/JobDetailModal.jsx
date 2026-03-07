@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { jobAPI, applicationAPI } from '../services/api';
+import { useQuery, useMutation } from 'convex/react';
+import { api } from '../../convex/_generated/api';
 
 /**
  * Parse a structured description (with **Headers** and - bullet points) into React elements.
@@ -54,11 +55,12 @@ function renderFormattedDescription(text) {
 }
 
 function JobDetailModal({ job, isOpen, onClose, isBookmarked, onBookmarkToggle }) {
-  const [loading, setLoading] = useState(false);
-  const [matchData, setMatchData] = useState(null);
-  const [applicationStatus, setApplicationStatus] = useState(null);
   const [isApplying, setIsApplying] = useState(false);
   const navigate = useNavigate();
+  const createApplication = useMutation(api.applications.create);
+
+  const matchData = useQuery(api.jobs.getMatch, isOpen && job?._id ? { jobId: job._id } : "skip");
+  const applicationStatus = useQuery(api.applications.getByJobId, isOpen && job?._id ? { jobId: job._id } : "skip");
 
   useEffect(() => {
     // Close on escape key
@@ -75,35 +77,13 @@ function JobDetailModal({ job, isOpen, onClose, isBookmarked, onBookmarkToggle }
     };
   }, [isOpen, onClose]);
 
-  // Fetch match score when modal opens
-  useEffect(() => {
-    if (isOpen && job?.id) {
-      setMatchData(null);
-      jobAPI.getMatch(job.id)
-        .then(data => setMatchData(data))
-        .catch(() => setMatchData(null)); // Silently fail if not logged in
-    }
-  }, [isOpen, job?.id]);
-
-  // Fetch application status when modal opens
-  useEffect(() => {
-    if (isOpen && job?.id) {
-      setApplicationStatus(null);
-      applicationAPI.getByJobId(job.id)
-        .then(app => setApplicationStatus(app))
-        .catch(() => setApplicationStatus(null)); // Silently fail if not logged in
-    }
-  }, [isOpen, job?.id]);
-
   if (!isOpen || !job) return null;
 
   const handleApply = async () => {
     setIsApplying(true);
     try {
       if (!applicationStatus) {
-        await applicationAPI.create({
-          job_id: job.id,
-        });
+        await createApplication({ jobId: job._id });
       }
     } catch (error) {
       console.error('Failed to track application:', error);
@@ -115,7 +95,7 @@ function JobDetailModal({ job, isOpen, onClose, isBookmarked, onBookmarkToggle }
 
     // Navigate to apply screen with full job details
     onClose();
-    navigate(`/apply/${job.id}`, { state: { job } });
+    navigate(`/apply/${job._id}`, { state: { job } });
   };
 
   const handleBookmark = async () => {
@@ -198,7 +178,7 @@ function JobDetailModal({ job, isOpen, onClose, isBookmarked, onBookmarkToggle }
               <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
               <polyline points="22 4 12 14.01 9 11.01"/>
             </svg>
-            Applied {new Date(applicationStatus.created_at).toLocaleDateString()}
+            Applied {new Date(applicationStatus.createdAt).toLocaleDateString()}
           </div>
         )}
 

@@ -1,5 +1,7 @@
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
+import { AuthenticateWithRedirectCallback } from '@clerk/clerk-react';
 import { createContext, useState, Component } from 'react';
+import * as Sentry from '@sentry/react';
 import { useAction } from 'convex/react';
 import { api } from '../convex/_generated/api';
 import AuthScreen from './screens/AuthScreen';
@@ -87,7 +89,7 @@ function JobAddingProvider({ children }) {
 
 function AppLayout() {
   const location = useLocation();
-  const hideSidebar = ['/', '/login', '/register'].includes(location.pathname);
+  const hideSidebar = ['/', '/login', '/register', '/sso-callback'].includes(location.pathname);
 
   return (
     <div className="app-container">
@@ -99,6 +101,7 @@ function AppLayout() {
             <Route path="/" element={<LandingPage />} />
             <Route path="/login" element={<AuthScreen />} />
             <Route path="/register" element={<AuthScreen />} />
+            <Route path="/sso-callback" element={<AuthenticateWithRedirectCallback />} />
             <Route path="/home" element={<AuthGuard><HomeScreen /></AuthGuard>} />
             <Route path="/daily" element={<AuthGuard><DailyActionsScreen /></AuthGuard>} />
             <Route path="/profile" element={<AuthGuard><ProfileScreen /></AuthGuard>} />
@@ -118,7 +121,7 @@ function AppLayout() {
 class ErrorBoundary extends Component {
   state = { hasError: false, error: null };
   static getDerivedStateFromError(error) { return { hasError: true, error }; }
-  componentDidCatch(err) { console.error('App error:', err); }
+  componentDidCatch(err, errorInfo) { console.error('App error:', err); Sentry.captureException(err, { extra: { componentStack: errorInfo?.componentStack } }); }
   render() {
     if (this.state.hasError) {
       return (

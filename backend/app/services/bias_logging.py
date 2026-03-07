@@ -90,6 +90,6 @@ def log_score_event(
 
         db.add(audit_log)
         db.commit()
-    except Exception as e:
+    except Exception:
         # Never let logging break scoring
-        print(f"Bias logging error (non-fatal): {e}")
+        pass

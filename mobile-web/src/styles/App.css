@@ -219,6 +219,7 @@
   background: none;
   text-align: left;
   width: 100%;
+  white-space: nowrap;
 }
 
 .sidebar-sublink:hover {
@@ -970,6 +971,22 @@
   background: var(--slate-800);
 }
 
+.btn-gradient-pill {
+  background: linear-gradient(135deg, #444 0%, #000 100%);
+  color: #fff;
+  border: none;
+  border-radius: 50px;
+  padding: 10px 28px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.btn-gradient-pill:hover {
+  opacity: 0.85;
+}
+
 .btn-outline {
   background: var(--bg-white);
   color: var(--text);
@@ -1517,6 +1534,53 @@
 .auth-submit-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.auth-google-btn {
+  width: 100%;
+  padding: 12px;
+  background: #fff;
+  color: #333;
+  border: 1px solid #ddd;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.auth-google-btn:hover {
+  background: #f8f8f8;
+  border-color: #bbb;
+}
+
+.auth-google-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  margin: 16px 0;
+  gap: 12px;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #e0e0e0;
+}
+
+.auth-divider span {
+  font-size: 13px;
+  color: #999;
 }
 
 .auth-error-msg {
@@ -3275,8 +3339,43 @@
 .intel-section { margin-bottom: 24px; }
 .intel-heading { font-size: 15px; font-weight: 700; color: var(--text-primary); margin: 0 0 12px 0; text-transform: uppercase; letter-spacing: 0.5px; }
 
-.intel-loading { text-align: center; padding: 40px 0; color: var(--text-muted); }
-.intel-loading .spinner { margin: 0 auto 8px; }
+/* Intel loading – rich version */
+.intel-loading-rich {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+  padding: 40px 20px;
+  text-align: center;
+}
+
+.intel-tip-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.intel-tip-row .tailor-tip-text {
+  animation: shimmer 2s ease-in-out infinite;
+}
+
+.intel-tip-row.entering {
+  animation: slideInFromTop 0.5s ease-out forwards;
+}
+
+.intel-tip-row.exiting {
+  animation: slideOutToBottom 0.5s ease-in forwards;
+}
+
+.intel-tip-row.entering .tailor-tip-text {
+  animation: shimmer 2s ease-in-out infinite;
+}
+
+.intel-search-icon {
+  opacity: 0.7;
+  flex-shrink: 0;
+}
 
 .briefing-content { font-size: 14px; line-height: 1.7; color: var(--text-secondary, #475569); white-space: pre-line; }
 
@@ -4287,6 +4386,17 @@
 
   .footer-inner { flex-direction: column; gap: 20px; text-align: center; }
   .landing-final-cta h2 { font-size: 28px; }
+}
+
+@media (max-width: 500px) {
+  .screen { padding: 12px; }
+
+  .tracker-table { font-size: 12px; }
+  .tracker-table th { padding: 6px 4px; font-size: 10px; }
+  .tracker-table td { padding: 6px 4px; white-space: normal; }
+
+  .settings-card { padding: 16px; }
+  .settings-btn { font-size: 13px; padding: 10px 16px; }
 }
 
 /* ============================================
@@ -5303,6 +5413,25 @@
   cursor: not-allowed;
 }
 
+.template-send-btn.loading {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.template-send-spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: template-spin 0.6s linear infinite;
+}
+
+@keyframes template-spin {
+  to { transform: rotate(360deg); }
+}
+
 @media (max-width: 768px) {
   .templates-grid {
     grid-template-columns: 1fr;
@@ -5771,6 +5900,55 @@
 
 .prep-question-card {
   padding: 16px 20px;
+}
+
+/* Flashcards */
+.flashcard-perspective {
+  perspective: 1000px;
+}
+
+.flashcard {
+  position: relative;
+  width: 100%;
+  min-height: 300px;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  transition: transform 0.5s ease;
+}
+
+.flashcard.flipped {
+  transform: rotateY(180deg);
+}
+
+.flashcard-face {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 12px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+.flashcard-back {
+  transform: rotateY(180deg);
+}
+
+.flashcard-flip-hint {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 16px;
+  font-size: 12px;
+  color: var(--text-muted);
 }
 
 .prep-category-label {

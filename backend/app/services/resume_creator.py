@@ -18,12 +18,6 @@ async def create_resume_from_form(
     Takes plain text from each form section and returns structured resume JSON
     matching the existing parsed_data format.
     """
-    # DEBUG: Log what we receive from frontend
-    print("\n=== BACKEND DEBUG: RECEIVED FROM FRONTEND ===")
-    print(f"Personal info text: {personal_info_text}")
-    print(f"Personal info text length: {len(personal_info_text)}")
-    print("=" * 50)
-
     prompt = f"""You are a professional resume writer. The user has provided information about their background. Parse this into a structured, professional resume.
 
 ## User Input
@@ -121,25 +115,9 @@ Return only the JSON, no additional text."""
         response_format={"type": "json_object"}
     )
 
-    # DEBUG: Log raw OpenAI response
-    print("\n=== BACKEND DEBUG: OPENAI RAW RESPONSE ===")
-    print(f"Response type: {type(response)}")
-    print(f"Response: {response[:500] if isinstance(response, str) else response}")
-    print("=" * 50)
-
     try:
         parsed_data = json.loads(response)
-
-        # DEBUG: Log parsed data and specifically personal_info
-        print("\n=== BACKEND DEBUG: PARSED DATA ===")
-        print(f"Parsed data keys: {parsed_data.keys() if isinstance(parsed_data, dict) else 'NOT A DICT'}")
-        print(f"Personal info: {parsed_data.get('personal_info', 'KEY NOT FOUND')}")
-        print("=" * 50)
-
-    except json.JSONDecodeError as e:
-        print(f"\n=== BACKEND DEBUG: JSON DECODE ERROR ===")
-        print(f"Error: {e}")
-        print("=" * 50)
+    except json.JSONDecodeError:
         raise HTTPException(
             status_code=500,
             detail="Failed to process resume data. Please try again."

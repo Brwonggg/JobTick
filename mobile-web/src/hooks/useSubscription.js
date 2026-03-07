@@ -12,7 +12,6 @@ import { api } from "../../convex/_generated/api";
  *
  * Feature check helpers:
  * - canTailor: boolean
- * - canScore: boolean
  * - canInterviewPrep: boolean
  * - canAddApplication: boolean
  * - canUploadResume: boolean
@@ -34,7 +33,6 @@ export function useSubscription() {
       usage: null,
       // Default to allowing nothing while loading to prevent flash of premium content
       canTailor: false,
-      canScore: false,
       canInterviewPrep: false,
       canInterviewCoach: false,
       canAddApplication: false,
@@ -55,7 +53,6 @@ export function useSubscription() {
       tier: "free",
       usage: null,
       canTailor: false,
-      canScore: false,
       canInterviewPrep: false,
       canInterviewCoach: false,
       canAddApplication: false,
@@ -77,7 +74,6 @@ export function useSubscription() {
     usage,
     // Monthly limited features (free users have caps, premium unlimited)
     canTailor: isPremium || (usage?.resumeTailoring?.remaining > 0),
-    canScore: isPremium || (usage?.atsScore?.remaining > 0),
     canInterviewPrep: isPremium || (usage?.interviewPrep?.remaining > 0),
     canInterviewCoach: isPremium || (usage?.interviewCoach?.remaining > 0),
     // Lifetime limited features

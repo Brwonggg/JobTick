@@ -6,7 +6,7 @@ let _client: OpenAI | null = null;
 export function getOpenAIClient(): OpenAI {
   if (!_client) {
     const apiKey = process.env.OPENAI_API_KEY;
-    if (!apiKey) throw new Error("OPENAI_API_KEY not set in Convex environment");
+    if (!apiKey) throw new Error("AI service is not available. Please try again later.");
     _client = new OpenAI({ apiKey });
   }
   return _client;
@@ -60,8 +60,8 @@ export async function chatCompletion(
         await options.costCtx.runMutation(internal.security.recordCost, {
           estimatedCost: cost,
         });
-      } catch {
-        // Don't fail the AI call if cost tracking fails
+      } catch (e) {
+        // Cost tracking failed silently — budget cap may not trigger
       }
     }
   }
@@ -79,5 +79,9 @@ export async function chatCompletionJSON<T = unknown>(
   } = {}
 ): Promise<T> {
   const text = await chatCompletion(messages, { ...options, jsonMode: true });
-  return JSON.parse(text) as T;
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    throw new Error("AI returned an invalid response. Please try again.");
+  }
 }

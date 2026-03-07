@@ -182,9 +182,8 @@ function ResourcesScreen() {
                     </div>
                   ) : (
                     <button
-                      className="btn btn-secondary"
+                      className="btn btn-gradient-pill"
                       onClick={() => handleGenerate(companyName, companyKey)}
-                      style={{ fontSize: '13px' }}
                     >
                       Find Resources
                     </button>

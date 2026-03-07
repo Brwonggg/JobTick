@@ -22,74 +22,9 @@ import app.models.resume  # noqa
 import app.models.outcome  # noqa
 import app.models.feedback  # noqa
 
-# Auto-create any missing tables on startup
-Base.metadata.create_all(bind=engine)
-
-
-def purge_bad_jobs():
-    """Remove seed/mock jobs and Unknown Company jobs on every startup."""
-    db = SessionLocal()
-    try:
-        from sqlalchemy import or_
-        deleted = db.query(Job).filter(
-            or_(
-                Job.external_id.like("seed-%"),
-                Job.company == "Unknown Company",
-                Job.source == JobSource.DIRECT,
-            )
-        ).delete(synchronize_session=False)
-        if deleted > 0:
-            db.commit()
-            print(f"Purged {deleted} seed/invalid jobs from database")
-    except Exception as e:
-        print(f"Error purging jobs: {e}")
-        db.rollback()
-    finally:
-        db.close()
-
-
-# Always clean up seed/mock and Unknown Company jobs on startup
-purge_bad_jobs()
-
-
-def fix_intern_job_types():
-    """Ensure any job with 'intern' in the title is classified as internship."""
-    db = SessionLocal()
-    try:
-        from app.models.job import JobType
-        fixed = db.query(Job).filter(
-            Job.title.ilike("%intern%"),
-            Job.job_type != JobType.INTERNSHIP,
-        ).update(
-            {Job.job_type: JobType.INTERNSHIP},
-            synchronize_session=False,
-        )
-        if fixed > 0:
-            db.commit()
-            print(f"Fixed {fixed} intern jobs to internship type")
-    except Exception as e:
-        print(f"Error fixing intern job types: {e}")
-        db.rollback()
-    finally:
-        db.close()
-
-
-fix_intern_job_types()
-
-
-def ensure_ai_description_column():
-    """Add ai_description column if it doesn't exist (SQLite migration)."""
-    from sqlalchemy import inspect, text
-    inspector = inspect(engine)
-    columns = [col['name'] for col in inspector.get_columns('jobs')]
-    if 'ai_description' not in columns:
-        with engine.connect() as conn:
-            conn.execute(text("ALTER TABLE jobs ADD COLUMN ai_description TEXT"))
-            conn.commit()
-        print("Added ai_description column to jobs table")
-
-
-ensure_ai_description_column()
+# Create tables in development only; use Alembic migrations in production
+if settings.ENVIRONMENT == "development":
+    Base.metadata.create_all(bind=engine)
 
 # Create FastAPI app
 app = FastAPI(
@@ -103,8 +38,8 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.ALLOWED_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 # Include API router
@@ -162,9 +97,9 @@ async def _backfill_ai_briefs():
                 await asyncio.sleep(0.1)  # Yield to event loop
             except Exception:
                 pass
-        print(f"[Startup] Backfilled {brief_count} briefs, {desc_count} descriptions")
-    except Exception as e:
-        print(f"[Startup] Backfill error: {e}")
+        pass  # Backfill complete
+    except Exception:
+        pass  # Backfill failed silently
 
 
 async def _auto_sync_jobs():
@@ -179,9 +114,8 @@ async def _auto_sync_jobs():
         aggregator = JobAggregatorService(db)
         result = await aggregator.fetch_and_sync(location="Singapore", country="sg")
         last_sync_time = datetime.utcnow()
-        print(f"[Scheduler] Job sync: fetched={result['fetched']}, added={result['added']}, updated={result['updated']}")
-    except Exception as e:
-        print(f"[Scheduler] Job sync error: {e}")
+    except Exception:
+        pass  # Sync failed silently
     finally:
         db.close()
 
@@ -196,7 +130,6 @@ if _scheduler_available:
     async def start_scheduler():
         _scheduler.add_job(_auto_sync_jobs, "interval", hours=1, id="job_sync")
         _scheduler.start()
-        print("[Scheduler] Job auto-sync started (every 1 hour)")
 
     @app.on_event("shutdown")
     async def stop_scheduler():

@@ -64,15 +64,46 @@ Only include URLs you are confident exist. Return valid JSON only.`,
       { model: "gpt-4o-mini", temperature: 0, costCtx: ctx }
     );
 
+    // Validate AI-generated URLs before saving (LLMs often hallucinate URLs)
+    const validateUrl = async (url: string): Promise<boolean> => {
+      try {
+        const res = await fetch(url, { method: "HEAD", redirect: "follow" });
+        return res.ok;
+      } catch {
+        return false;
+      }
+    };
+
+    let validatedBlog = result.engineeringBlog || undefined;
+    if (validatedBlog?.url) {
+      const isValid = await validateUrl(validatedBlog.url);
+      if (!isValid) validatedBlog = undefined;
+    }
+
+    let validatedGithub = result.githubOrg || undefined;
+    if (validatedGithub?.url) {
+      const isValid = await validateUrl(validatedGithub.url);
+      if (!isValid) validatedGithub = undefined;
+    }
+
+    let validatedRepos = result.openSourceRepos || [];
+    if (validatedRepos.length) {
+      const checks = await Promise.all(
+        validatedRepos.map(async (repo) => ({
+          ...repo,
+          valid: await validateUrl(repo.url),
+        }))
+      );
+      validatedRepos = checks.filter((r) => r.valid).map(({ valid, ...rest }) => rest);
+    }
+
     await ctx.runMutation(internal.resources.upsertResource, {
       companyKey,
       companyName: args.companyName,
       source: "ai",
-      engineeringBlog: result.engineeringBlog || undefined,
-      githubOrg: result.githubOrg || undefined,
-      openSourceRepos: result.openSourceRepos?.length
-        ? result.openSourceRepos
-        : undefined,
+      engineeringBlog: validatedBlog,
+      githubOrg: validatedGithub,
+      openSourceRepos: validatedRepos.length ? validatedRepos : undefined,
       whyItHelps: result.whyItHelps || undefined,
     });
   },

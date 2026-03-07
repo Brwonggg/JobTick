@@ -9,8 +9,8 @@ const PALETTE = {
   applications: { bar: '#8B8B8B', band: '#B8C4D4', label: '#444' },
   pending:      { bar: '#7BAAF7', band: '#ABCFFF', label: '#2B5EA7' },
   interviewing: { bar: '#E8A735', band: '#F5CB78', label: '#8B5E14' },
-  rejected:     { bar: '#D4915E', band: '#F0C49B', label: '#7A4A1F' },
-  noReply:      { bar: '#E07070', band: '#F4ADAD', label: '#943333' },
+  rejected:     { bar: '#E07070', band: '#F4ADAD', label: '#943333' },
+  noReply:      { bar: '#999999', band: '#C0C0C0', label: '#555555' },
   offers:       { bar: '#5BAF7C', band: '#8DD4A6', label: '#276740' },
 };
 
@@ -24,15 +24,22 @@ const LABEL_PAD = 10;
 // Column x-positions (bar left edges) — lots of room between for curves
 const COL = [60, 340, 560];
 
-/* ── bezier band: closed shape between two S-curves ── */
+/* ── bezier band: organic flowing shape — wide belly, tight convergence ── */
 function bandPath(x1, y1, x2, y2, h1, h2) {
-  const cp = (x2 - x1) * 0.5;
-  return `M${x1},${y1} C${x1 + cp},${y1} ${x2 - cp},${y2} ${x2},${y2} L${x2},${y2 + h2} C${x2 - cp},${y2 + h2} ${x1 + cp},${y1 + h1} ${x1},${y1 + h1} Z`;
+  const dx = x2 - x1;
+  // Asymmetric control points: bands linger wide near source, sweep tight into target
+  const cp1 = dx * 0.6;  // source-side control — pushes curve out further
+  const cp2 = dx * 0.35; // target-side control — tighter pull into destination
+  // Top edge: source → target
+  const top = `M${x1},${y1} C${x1 + cp1},${y1} ${x2 - cp2},${y2} ${x2},${y2}`;
+  // Bottom edge: target → source (reverse)
+  const bot = `L${x2},${y2 + h2} C${x2 - cp2},${y2 + h2} ${x1 + cp1},${y1 + h1} ${x1},${y1 + h1}`;
+  return `${top} ${bot} Z`;
 }
 
 /* ── distribute nodes vertically, proportional to value ── */
-function layoutCol(items, height) {
-  const total = items.reduce((s, n) => s + n.value, 0);
+function layoutCol(items, height, refTotal) {
+  const total = refTotal || items.reduce((s, n) => s + n.value, 0);
   const gaps = Math.max(0, items.length - 1) * NODE_GAP;
   const drawH = height - gaps;
   let y = 0;
@@ -66,15 +73,18 @@ function AnalyticsScreen() {
 
     const interviewAll = stats.interviewing + stats.offers;
 
-    /* columns */
+    /* columns — source bar is shorter & centered so bands fan out dramatically */
+    const c0Frac = 0.6;
+    const c0H = H * c0Frac;
+    const c0Off = (H - c0H) / 2;
     const c0 = layoutCol([
       { key: 'applications', label: 'Applications', value: total, pal: PALETTE.applications },
-    ], H);
+    ], c0H).map(n => ({ ...n, y: n.y + c0Off, outY: n.outY + c0Off, inY: n.inY + c0Off }));
 
     const c1Items = [
       { key: 'interviewing', label: 'Interviews', value: interviewAll, pal: PALETTE.interviewing },
       { key: 'rejected',     label: 'Rejected',     value: stats.rejected,  pal: PALETTE.rejected },
-      { key: 'noReply',      label: 'No Answer',    value: stats.noReply,   pal: PALETTE.noReply },
+      { key: 'noReply',      label: 'Ghosted',    value: stats.noReply,   pal: PALETTE.noReply },
       { key: 'pending',      label: 'Pending',      value: stats.pending,   pal: PALETTE.pending },
     ].filter(n => n.value > 0);
     const c1 = layoutCol(c1Items, H);
@@ -82,7 +92,11 @@ function AnalyticsScreen() {
     const c2Items = [
       { key: 'offers', label: 'Offers', value: stats.offers, pal: PALETTE.offers },
     ].filter(n => n.value > 0);
-    const c2 = layoutCol(c2Items, H);
+    /* Size offers proportional to interview flow, position aligned with interview node */
+    const intNode = c1.find(n => n.key === 'interviewing');
+    const c2 = c2Items.length > 0 && intNode
+      ? layoutCol(c2Items, intNode.h, interviewAll).map(n => ({ ...n, y: n.y + intNode.y, outY: n.outY + intNode.y, inY: n.inY + intNode.y }))
+      : [];
 
     const lookup = {};
     [c0, c1, c2].forEach(col => col.forEach(n => { lookup[n.key] = n; }));
@@ -200,7 +214,7 @@ function AnalyticsScreen() {
                       {n.value}
                     </text>
                     {/* label (only if bar is tall enough) */}
-                    {n.h >= 30 && (
+                    {n.h >= 15 && (
                       <text
                         x={textX}
                         y={midY + 15}

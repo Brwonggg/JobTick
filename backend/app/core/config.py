@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     # Application
     APP_NAME: str = "JobTailor"
     APP_VERSION: str = "1.0.0"
-    DEBUG: bool = True
+    DEBUG: bool = False
     ENVIRONMENT: str = "development"
 
     # Server
@@ -54,9 +54,12 @@ class Settings(BaseSettings):
             return [origin.strip() for origin in v.split(',')]
         return v
 
+    # Admin
+    ADMIN_EMAILS: str = ""  # Comma-separated list of admin email addresses
+
     # Rate Limiting
     RATE_LIMIT_FREE_TIER: int = 5
-    RATE_LIMIT_PREMIUM_TIER: int = 999999
+    RATE_LIMIT_PREMIUM_TIER: int = 50
 
     # Job Aggregation
     JOB_AGGREGATION_INTERVAL: int = 3600

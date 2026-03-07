@@ -48,7 +48,6 @@ export const getOrCreateUser = mutation({
 
 export const getCurrentUser = query({
   args: {},
-  returns: v.any(),
   handler: async (ctx) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) return null;
@@ -84,6 +83,29 @@ export const updateSubscriptionTier = internalMutation({
   },
 });
 
+// Cascade delete: removes a user and all their related data
+export const deleteUserAndData = internalMutation({
+  args: { userId: v.id("users") },
+  handler: async (ctx, args) => {
+    const tables = [
+      "resumes", "applications", "bookmarks", "outcomeTracking",
+      "resumeFeedback", "interviewScripts", "usageTracking", "dailyCompletions",
+    ] as const;
+
+    for (const table of tables) {
+      const records = await ctx.db
+        .query(table)
+        .withIndex("by_userId", (q: any) => q.eq("userId", args.userId))
+        .collect();
+      for (const record of records) {
+        await ctx.db.delete(record._id);
+      }
+    }
+
+    await ctx.db.delete(args.userId);
+  },
+});
+
 export const updateUser = mutation({
   args: {
     userType: v.optional(
@@ -93,10 +115,10 @@ export const updateUser = mutation({
         v.literal("graduate")
       )
     ),
-    preferences: v.optional(v.any()),
+    preferences: v.optional(v.record(v.string(), v.union(v.string(), v.boolean(), v.number()))),
     dateOfBirth: v.optional(v.string()),
   },
-  returns: v.any(),
+  returns: v.null(),
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
@@ -118,6 +140,5 @@ export const updateUser = mutation({
     if (args.dateOfBirth !== undefined) updates.dateOfBirth = args.dateOfBirth;
 
     await ctx.db.patch(user._id, updates);
-    return await ctx.db.get(user._id);
   },
 });

@@ -47,7 +47,6 @@ async def parse_resume_file(file: UploadFile) -> Dict[str, Any]:
         return {
             "file_path": file_path,
             "parsed_data": parsed_data,
-            "raw_text_preview": cleaned_text[:500]  # First 500 chars for verification
         }
 
     except HTTPException:
@@ -61,5 +60,5 @@ async def parse_resume_file(file: UploadFile) -> Dict[str, Any]:
             delete_file(file_path)
         raise HTTPException(
             status_code=500,
-            detail=f"Failed to parse resume: {str(e)}"
+            detail="Failed to parse resume. Please try again with a different file."
         )

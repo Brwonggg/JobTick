@@ -13,12 +13,6 @@ const CATEGORY_LABELS = {
   technical_culture: 'Technical & Culture',
 };
 
-const SEVERITY_COLORS = {
-  low: '#3b82f6',
-  medium: '#f59e0b',
-  high: '#ef4444',
-};
-
 const PREP_TIPS = [
   'Analyzing your resume for red flags...',
   'Identifying potential tough questions...',
@@ -28,6 +22,15 @@ const PREP_TIPS = [
   'Building questions for you to ask them...',
   'Finalizing your interview prep package...',
 ];
+
+const STORAGE_KEY = 'jobtailor-interview-prep';
+
+function loadSaved() {
+  try {
+    const raw = sessionStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch { return {}; }
+}
 
 function InterviewPrepScreen() {
   const { canInterviewPrep, canInterviewCoach, isPremium, usage } = useSubscription();
@@ -45,22 +48,39 @@ function InterviewPrepScreen() {
   const saveScript = useMutation(api.interviewScripts.save);
   const removeScript = useMutation(api.interviewScripts.remove);
 
-  const [selectedResumeId, setSelectedResumeId] = useState(null);
-  const [selectedJobId, setSelectedJobId] = useState(null);
+  const [saved] = useState(loadSaved);
+  const [selectedResumeId, setSelectedResumeId] = useState(saved.selectedResumeId ?? null);
+  const [selectedJobId, setSelectedJobId] = useState(saved.selectedJobId ?? null);
   const [generating, setGenerating] = useState(false);
-  const [prepData, setPrepData] = useState(null);
-  const [activeTab, setActiveTab] = useState('red_flags');
+  const [prepData, setPrepData] = useState(saved.prepData ?? null);
+  const [activeTab, setActiveTab] = useState(saved.activeTab ?? 'coach');
   const [error, setError] = useState(null);
   const [prepTip, setPrepTip] = useState(0);
   const [prepTipAnim, setPrepTipAnim] = useState('');
 
   // Coach state
-  const [coachQuestion, setCoachQuestion] = useState(null);
-  const [coachResponse, setCoachResponse] = useState('');
-  const [coachAssessment, setCoachAssessment] = useState(null);
+  const [coachQuestion, setCoachQuestion] = useState(saved.coachQuestion ?? null);
+  const [coachResponse, setCoachResponse] = useState(saved.coachResponse ?? '');
+  const [coachAssessment, setCoachAssessment] = useState(saved.coachAssessment ?? null);
   const [coachLoading, setCoachLoading] = useState(false);
-  const [coachDecisions, setCoachDecisions] = useState({});
-  const [coachView, setCoachView] = useState('pick'); // 'pick' | 'write' | 'results' | 'scripts'
+  const [coachDecisions, setCoachDecisions] = useState(saved.coachDecisions ?? {});
+  const [coachView, setCoachView] = useState(saved.coachView ?? 'pick'); // 'pick' | 'write' | 'results' | 'scripts'
+
+  // Persist state to sessionStorage
+  useEffect(() => {
+    if (generating) return;
+    try {
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
+        prepData, activeTab, coachView, coachQuestion, coachResponse,
+        coachAssessment, coachDecisions, selectedResumeId, selectedJobId,
+      }));
+    } catch {}
+  }, [prepData, activeTab, coachView, coachQuestion, coachResponse, coachAssessment, coachDecisions, selectedResumeId, selectedJobId, generating]);
+
+  // Flashcard state
+  const [flashcardMode, setFlashcardMode] = useState(false);
+  const [flashcardIndex, setFlashcardIndex] = useState(0);
+  const [flashcardFlipped, setFlashcardFlipped] = useState(false);
 
   const masterResume = resumes.find(r => r.isMaster);
   const effectiveResumeId = selectedResumeId || masterResume?._id;
@@ -95,7 +115,7 @@ function InterviewPrepScreen() {
         jobId: selectedJobId || undefined,
       });
       setPrepData(result);
-      setActiveTab('red_flags');
+      setActiveTab('coach');
     } catch (err) {
       const msg = err.message || 'Failed to generate prep. Please try again.';
       setError(msg.toLowerCase().includes('rate') || msg.toLowerCase().includes('too many')
@@ -109,6 +129,12 @@ function InterviewPrepScreen() {
   const handleBack = () => {
     setPrepData(null);
     setError(null);
+    setCoachQuestion(null);
+    setCoachResponse('');
+    setCoachAssessment(null);
+    setCoachDecisions({});
+    setCoachView('pick');
+    try { sessionStorage.removeItem(STORAGE_KEY); } catch {}
   };
 
   // Coach handlers
@@ -227,16 +253,10 @@ function InterviewPrepScreen() {
         {/* Tab bar */}
         <div className="prep-tab-bar">
           <button
-            className={`prep-tab ${activeTab === 'red_flags' ? 'active' : ''}`}
-            onClick={() => setActiveTab('red_flags')}
+            className={`prep-tab ${activeTab === 'coach' ? 'active' : ''}`}
+            onClick={() => { setActiveTab('coach'); setError(null); }}
           >
-            Red Flags {prepData.resume_red_flags?.length > 0 && `(${prepData.resume_red_flags.length})`}
-          </button>
-          <button
-            className={`prep-tab ${activeTab === 'questions' ? 'active' : ''}`}
-            onClick={() => setActiveTab('questions')}
-          >
-            Questions ({prepData.personalized_questions?.length || 0})
+            Coach
           </button>
           <button
             className={`prep-tab ${activeTab === 'ask_them' ? 'active' : ''}`}
@@ -244,62 +264,7 @@ function InterviewPrepScreen() {
           >
             Ask Them ({prepData.questions_to_ask?.length || 0})
           </button>
-          <button
-            className={`prep-tab ${activeTab === 'coach' ? 'active' : ''}`}
-            onClick={() => { setActiveTab('coach'); setError(null); }}
-          >
-            Coach
-          </button>
         </div>
-
-        {/* Red Flags */}
-        {activeTab === 'red_flags' && (
-          <div className="prep-results-section">
-            {(!prepData.resume_red_flags || prepData.resume_red_flags.length === 0) ? (
-              <div className="card" style={{ textAlign: 'center', padding: '32px 24px' }}>
-                <p style={{ color: 'var(--text-muted)', margin: 0 }}>
-                  No red flags detected in your resume. Nice work!
-                </p>
-              </div>
-            ) : (
-              prepData.resume_red_flags.map((flag, i) => (
-                <div key={i} className="card prep-flag-card">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-                    <span
-                      className="prep-severity-badge"
-                      style={{ background: SEVERITY_COLORS[flag.severity] || SEVERITY_COLORS.medium }}
-                    >
-                      {flag.severity}
-                    </span>
-                    <span style={{ fontWeight: 600, fontSize: '14px' }}>{flag.flag}</span>
-                  </div>
-                  <p style={{ color: 'var(--text-muted)', fontSize: '13px', margin: 0, lineHeight: '1.5' }}>
-                    <strong>How to address:</strong> {flag.suggested_response}
-                  </p>
-                </div>
-              ))
-            )}
-          </div>
-        )}
-
-        {/* Personalized Questions */}
-        {activeTab === 'questions' && (
-          <div className="prep-results-section">
-            <StarReference />
-            {Object.entries(CATEGORY_LABELS).map(([key, label]) => {
-              const questions = (prepData.personalized_questions || []).filter(q => q.category === key);
-              if (questions.length === 0) return null;
-              return (
-                <div key={key}>
-                  <div className="prep-category-label">{label}</div>
-                  {questions.map((q, i) => (
-                    <QuestionCard key={`${key}-${i}`} question={q} />
-                  ))}
-                </div>
-              );
-            })}
-          </div>
-        )}
 
         {/* Questions to Ask */}
         {activeTab === 'ask_them' && (
@@ -383,8 +348,6 @@ function InterviewPrepScreen() {
                 </p>
               )}
             </div>
-
-            <StarReference />
 
             <textarea
               className="prep-star-textarea"
@@ -543,14 +506,92 @@ function InterviewPrepScreen() {
     );
   }
 
+  // Flashcard view
+  if (flashcardMode && savedScripts?.length > 0) {
+    const script = savedScripts[flashcardIndex];
+    const answer = script.improvedResponse || script.originalResponse;
+    return (
+      <div className="screen">
+        <h1 className="page-title">Flashcards</h1>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+          <button className="btn btn-outline" style={{ fontSize: '13px' }}
+            onClick={() => { setFlashcardMode(false); setFlashcardIndex(0); setFlashcardFlipped(false); }}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+            Back
+          </button>
+          <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
+            {flashcardIndex + 1} / {savedScripts.length}
+          </span>
+        </div>
+
+        <div className="flashcard-perspective">
+          <div
+            className={`flashcard ${flashcardFlipped ? 'flipped' : ''}`}
+            onClick={() => setFlashcardFlipped(!flashcardFlipped)}
+          >
+            <div className="flashcard-face flashcard-front">
+              <div style={{ display: 'flex', gap: '6px', marginBottom: '12px' }}>
+                <span className="prep-severity-badge" style={{ background: '#6366f1', textTransform: 'capitalize' }}>
+                  {CATEGORY_LABELS[script.category] || script.category}
+                </span>
+                {script.assessment?.overall_score && (
+                  <span className="prep-severity-badge" style={{
+                    background: script.assessment.overall_score >= 7 ? '#059669' : script.assessment.overall_score >= 5 ? '#f59e0b' : '#ef4444',
+                  }}>
+                    {script.assessment.overall_score}/10
+                  </span>
+                )}
+              </div>
+              <div style={{ fontSize: '16px', fontWeight: 600, lineHeight: '1.5', flex: 1 }}>
+                {script.question}
+              </div>
+              <div className="flashcard-flip-hint">
+                <span>Tap to reveal answer</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 3 21 3 21 9"/><path d="M21 3l-7 7"/><polyline points="9 21 3 21 3 15"/><path d="M3 21l7-7"/></svg>
+              </div>
+            </div>
+            <div className="flashcard-face flashcard-back">
+              <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                Your Script
+              </div>
+              <div style={{ fontSize: '13px', lineHeight: '1.7', whiteSpace: 'pre-wrap', overflow: 'auto', flex: 1 }}>
+                {answer}
+              </div>
+              <div className="flashcard-flip-hint">
+                <span>Tap to see question</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 3 21 3 21 9"/><path d="M21 3l-7 7"/><polyline points="9 21 3 21 3 15"/><path d="M3 21l7-7"/></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', marginTop: '16px' }}>
+          <button
+            className="btn btn-outline"
+            style={{ fontSize: '13px', padding: '8px 20px' }}
+            disabled={flashcardIndex === 0}
+            onClick={(e) => { e.stopPropagation(); setFlashcardIndex(i => i - 1); setFlashcardFlipped(false); }}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+            Prev
+          </button>
+          <button
+            className="btn btn-outline"
+            style={{ fontSize: '13px', padding: '8px 20px' }}
+            disabled={flashcardIndex === savedScripts.length - 1}
+            onClick={(e) => { e.stopPropagation(); setFlashcardIndex(i => i + 1); setFlashcardFlipped(false); }}
+          >
+            Next
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   // Setup view
   return (
     <div className="screen">
-      <h1 className="page-title">Interview Prep</h1>
-      <p className="page-subtitle">
-        AI-powered prep personalized to your resume and target jobs.
-      </p>
-
       {/* Resume selector */}
       <div className="card" style={{ padding: '16px 20px' }}>
         <div className="prep-category-label" style={{ marginBottom: '8px' }}>Resume</div>
@@ -610,64 +651,19 @@ function InterviewPrepScreen() {
         {generating ? 'Generating prep...' : 'Generate Interview Prep'}
       </button>
 
-      <StarReference />
-    </div>
-  );
-}
-
-function StarReference() {
-  return (
-    <div className="card prep-star-reference" style={{ marginTop: '16px', padding: '16px 20px' }}>
-      <div className="prep-category-label" style={{ marginBottom: '10px' }}>STAR Method</div>
-      <div className="prep-star-grid">
-        <div><strong>S</strong> — Situation: Set the scene and context</div>
-        <div><strong>T</strong> — Task: Describe your responsibility</div>
-        <div><strong>A</strong> — Action: Explain what you did specifically</div>
-        <div><strong>R</strong> — Result: Share the outcome with metrics</div>
-      </div>
-    </div>
-  );
-}
-
-function QuestionCard({ question }) {
-  // Key on question text so drafts survive regeneration without colliding
-  const questionHash = question.question.slice(0, 60).replace(/[^a-zA-Z0-9]/g, '');
-  const storageKey = `jobtailor-star-${questionHash}`;
-  const [draft, setDraft] = useState(() => {
-    try { return localStorage.getItem(storageKey) || ''; } catch { return ''; }
-  });
-  const [expanded, setExpanded] = useState(false);
-
-  const handleDraftChange = (value) => {
-    setDraft(value);
-    try { localStorage.setItem(storageKey, value); } catch {}
-  };
-
-  return (
-    <div className="card prep-question-card">
-      <div style={{ fontWeight: 600, fontSize: '14px', marginBottom: '6px' }}>{question.question}</div>
-      <p style={{ color: 'var(--text-muted)', fontSize: '13px', margin: '0 0 4px', lineHeight: '1.5' }}>
-        <strong>Why they ask:</strong> {question.why_they_ask}
-      </p>
-      <p style={{ color: 'var(--text-muted)', fontSize: '13px', margin: '0 0 8px', lineHeight: '1.5' }}>
-        <strong>STAR hint:</strong> {question.star_hint}
-      </p>
-      <button
-        className="btn btn-secondary"
-        style={{ fontSize: '12px', padding: '4px 10px' }}
-        onClick={() => setExpanded(!expanded)}
-      >
-        {expanded ? 'Hide notepad' : 'Draft response'}
-      </button>
-      {expanded && (
-        <textarea
-          className="prep-star-textarea"
-          placeholder="Draft your STAR response here..."
-          value={draft}
-          onChange={(e) => handleDraftChange(e.target.value)}
-          rows={5}
-        />
+      {savedScripts?.length > 0 && (
+        <button
+          className="btn btn-outline"
+          style={{ marginTop: '10px', width: '100%', gap: '8px' }}
+          onClick={() => { setFlashcardMode(true); setFlashcardIndex(0); setFlashcardFlipped(false); }}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+          </svg>
+          Review Flashcards ({savedScripts.length})
+        </button>
       )}
+
     </div>
   );
 }

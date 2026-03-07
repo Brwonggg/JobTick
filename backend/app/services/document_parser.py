@@ -34,10 +34,10 @@ def extract_text_from_pdf(file_path: str) -> str:
             )
 
         return text.strip()
-    except PyPDF2.errors.PdfReadError as e:
-        raise HTTPException(status_code=400, detail=f"Invalid PDF file: {str(e)}")
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to parse PDF: {str(e)}")
+    except PyPDF2.errors.PdfReadError:
+        raise HTTPException(status_code=400, detail="Invalid PDF file. Please upload a valid PDF.")
+    except Exception:
+        raise HTTPException(status_code=500, detail="Failed to parse PDF. Please try a different file.")
 
 
 def extract_text_from_docx(file_path: str) -> str:
@@ -78,8 +78,10 @@ def extract_text_from_docx(file_path: str) -> str:
             )
 
         return full_text.strip()
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to parse DOCX: {str(e)}")
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=500, detail="Failed to parse DOCX. Please try a different file.")
 
 
 def extract_text_from_doc(file_path: str) -> str:

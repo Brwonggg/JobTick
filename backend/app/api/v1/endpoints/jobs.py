@@ -17,8 +17,16 @@ from app.api.v1.endpoints.auth import get_current_user, get_current_user_optiona
 from app.models.job import JobType
 from app.services.job_aggregator import JobAggregatorService, clean_title, generate_ai_brief, generate_ai_description, TECH_SKILLS, SOFT_SKILLS
 from app.services.company_insights import generate_company_insights
+from app.core.config import settings
 
 router = APIRouter()
+
+
+def _require_admin(user: User):
+    """Raise 403 if user is not an admin."""
+    admin_emails = [e.strip().lower() for e in settings.ADMIN_EMAILS.split(",") if e.strip()]
+    if not admin_emails or (user.email or "").lower() not in admin_emails:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin access required")
 
 # Cache for company insights to prevent random data generation
 _insights_cache = {}
@@ -394,9 +402,10 @@ async def sync_jobs(
     db: Session = Depends(get_db)
 ):
     """
-    Sync jobs from external APIs (Adzuna).
+    Sync jobs from external APIs (Adzuna). Admin only.
     Fetches jobs matching the query and saves to database.
     """
+    _require_admin(current_user)
     aggregator = JobAggregatorService(db)
     result = await aggregator.fetch_and_sync(
         queries=[query],
@@ -418,7 +427,8 @@ async def regenerate_descriptions(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    """Regenerate AI briefs and descriptions. Use force=true to re-generate all."""
+    """Regenerate AI briefs and descriptions. Admin only. Use force=true to re-generate all."""
+    _require_admin(current_user)
     from app.services.job_aggregator import generate_ai_brief, generate_ai_description
 
     if force:

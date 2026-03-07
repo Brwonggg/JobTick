@@ -24,7 +24,7 @@ const STATUS_OPTIONS = [
   { value: 'no_reply', label: 'No Reply', color: '#F0F0F0', textColor: '#777' },
 ];
 
-function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryChange, onNoteSave, onDeleteRequest }) {
+function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryChange, onLocationChange, onNoteSave, onDeleteRequest }) {
   const navigate = useNavigate();
   const [showDropdown, setShowDropdown] = useState(false);
   const [showTypeDropdown, setShowTypeDropdown] = useState(false);
@@ -40,6 +40,11 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
   const typeDropdownRef = useRef(null);
   const [optimisticStatus, setOptimisticStatus] = useState(null);
   const [optimisticType, setOptimisticType] = useState(null);
+  const [showLocationDropdown, setShowLocationDropdown] = useState(false);
+  const [locationDropdownPos, setLocationDropdownPos] = useState({ top: 0, left: 0 });
+  const locationBadgeRef = useRef(null);
+  const locationDropdownRef = useRef(null);
+  const [optimisticLocation, setOptimisticLocation] = useState(null);
 
   const currentStatus = STATUS_OPTIONS.find(s => s.value === (optimisticStatus || app.status)) || STATUS_OPTIONS[0];
   const currentType = TYPE_OPTIONS.find(t => t.value === (optimisticType || job?.jobType)) || TYPE_OPTIONS[0];
@@ -47,6 +52,7 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
   // Clear optimistic state when server data catches up
   useEffect(() => { setOptimisticStatus(null); }, [app.status]);
   useEffect(() => { setOptimisticType(null); }, [job?.jobType]);
+  useEffect(() => { setOptimisticLocation(null); }, [job?.location]);
 
   // Close dropdowns on outside click or scroll
   useEffect(() => {
@@ -59,10 +65,15 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
           typeBadgeRef.current && !typeBadgeRef.current.contains(e.target)) {
         setShowTypeDropdown(false);
       }
+      if (showLocationDropdown && locationDropdownRef.current && !locationDropdownRef.current.contains(e.target) &&
+          locationBadgeRef.current && !locationBadgeRef.current.contains(e.target)) {
+        setShowLocationDropdown(false);
+      }
     };
     const handleScroll = () => {
       if (showDropdown) setShowDropdown(false);
       if (showTypeDropdown) setShowTypeDropdown(false);
+      if (showLocationDropdown) setShowLocationDropdown(false);
     };
     document.addEventListener('mousedown', handleClickOutside);
     window.addEventListener('scroll', handleScroll, true);
@@ -70,7 +81,7 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
       document.removeEventListener('mousedown', handleClickOutside);
       window.removeEventListener('scroll', handleScroll, true);
     };
-  }, [showDropdown, showTypeDropdown]);
+  }, [showDropdown, showTypeDropdown, showLocationDropdown]);
 
   const handleBadgeClick = () => {
     if (!showDropdown && badgeRef.current) {
@@ -79,6 +90,7 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
     }
     setShowDropdown(!showDropdown);
     setShowTypeDropdown(false);
+    setShowLocationDropdown(false);
   };
 
   const handleTypeBadgeClick = () => {
@@ -88,6 +100,17 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
     }
     setShowTypeDropdown(!showTypeDropdown);
     setShowDropdown(false);
+    setShowLocationDropdown(false);
+  };
+
+  const handleLocationBadgeClick = () => {
+    if (!showLocationDropdown && locationBadgeRef.current) {
+      const rect = locationBadgeRef.current.getBoundingClientRect();
+      setLocationDropdownPos({ top: rect.bottom + 4, left: rect.left });
+    }
+    setShowLocationDropdown(!showLocationDropdown);
+    setShowDropdown(false);
+    setShowTypeDropdown(false);
   };
 
   const handleNoteClose = () => {
@@ -189,7 +212,41 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
           )}
         </div>
       </td>
-      <td>{job?.location || '-'}</td>
+      <td className="tracker-cell-location">
+        <div className="status-badge-wrapper">
+          <span
+            ref={locationBadgeRef}
+            className="location-text"
+            style={{ cursor: 'pointer' }}
+            onClick={handleLocationBadgeClick}
+          >
+            {optimisticLocation || job?.location || '-'}
+          </span>
+          {showLocationDropdown && (() => {
+            const loc = optimisticLocation || job?.location || '';
+            const options = ['Remote', 'Hybrid'];
+            if (loc && loc !== 'Remote' && loc !== 'Hybrid') options.push(loc);
+            return (
+              <div
+                ref={locationDropdownRef}
+                className="status-dropdown"
+                style={{ position: 'fixed', top: locationDropdownPos.top, left: locationDropdownPos.left }}
+              >
+                {options.map(opt => (
+                  <div
+                    key={opt}
+                    className="status-dropdown-item"
+                    style={{ background: opt === loc ? '#E0E7FF' : '#fff', color: '#333' }}
+                    onClick={() => { setOptimisticLocation(opt); onLocationChange(app.jobId, opt); setShowLocationDropdown(false); }}
+                  >
+                    {opt}
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
+        </div>
+      </td>
       <td>{app.appliedAt ? new Date(app.appliedAt).toLocaleDateString() : '-'}</td>
       <td className="tracker-cell-notes">
         <span className="notes-display" onClick={() => setEditingNotes(true)}>
@@ -321,6 +378,14 @@ function HomeScreen() {
     }
   };
 
+  const handleLocationChange = async (jobId, location) => {
+    try {
+      await updateJob({ id: jobId, location });
+    } catch (err) {
+      console.error('Failed to update location:', err);
+    }
+  };
+
   const handleDeleteRequest = (appId, jobTitle, company) => {
     setDeleteConfirm({ show: true, appId, jobTitle, company });
   };
@@ -423,6 +488,7 @@ function HomeScreen() {
                   onStatusChange={handleStatusChange}
                   onTypeChange={handleTypeChange}
                   onSalaryChange={handleSalaryChange}
+                  onLocationChange={handleLocationChange}
                   onNoteSave={handleNoteSave}
                   onDeleteRequest={handleDeleteRequest}
                 />

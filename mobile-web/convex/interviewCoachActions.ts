@@ -44,11 +44,15 @@ Return JSON with this exact structure:
 }
 
 ASSESSMENT RULES:
-- Score each criterion honestly from 1-10
+- Score each criterion honestly from 1-10 using this rubric:
+  * 1-3 = Poor: vague, no specific examples, no structure, rambling or off-topic
+  * 4-6 = Average: some structure but weak impact, generic examples, missing measurable results
+  * 7-8 = Strong: clear STAR/framework structure, specific examples, measurable results, good conciseness
+  * 9-10 = Exceptional: compelling narrative, specific metrics, clear takeaway, authentic voice, perfect length
 - Ideal length is 150-225 words (60-90 seconds speaking time)
 - Flag these common failures: too vague/generic, negativity about past employers, no measurable results, too long/rambling, only "I" without team context, not answering the actual question, no clear takeaway
 - Generate 2-4 specific suggestions as original vs improved pairs
-- The "original" field must be an EXACT quote from their response
+- The "original" field must be an EXACT quote from their response — copy the text character-for-character including any typos, grammatical errors, or awkward phrasing. Do NOT clean up or fix the original text.
 - The "suggested" field must be a drop-in replacement
 - The improved_full_response should be the full rewritten answer incorporating all suggestions
 - If industry context is provided, tailor advice to that industry's norms
@@ -95,9 +99,12 @@ export const assessResponse = action({
     }
 
     // Jina Search for industry best practices on this question
+    // Extract question theme for better search results instead of using the full literal question
     let researchContext = "";
     try {
-      const searchQuery = `best interview answer "${args.question.slice(0, 60)}" STAR method example`;
+      const category = args.category || "behavioral";
+      const questionTheme = args.question.slice(0, 40).replace(/['"]/g, "");
+      const searchQuery = `${category} interview question "${questionTheme}" best STAR answer example`;
       const res = await fetch(`https://s.jina.ai/${encodeURIComponent(searchQuery)}`, {
         headers: { Accept: "text/plain" },
       });

@@ -1,6 +1,27 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
+// Typed validator for interview coach assessment (AI-generated, known shape)
+const assessmentValidator = v.object({
+  overall_score: v.number(),
+  word_count: v.optional(v.number()),
+  estimated_duration_seconds: v.optional(v.number()),
+  framework_detected: v.optional(v.string()),
+  criteria_scores: v.optional(v.record(v.string(), v.object({
+    score: v.number(),
+    feedback: v.string(),
+  }))),
+  red_flags: v.optional(v.array(v.string())),
+  suggestions: v.optional(v.array(v.object({
+    section: v.string(),
+    original: v.string(),
+    suggested: v.string(),
+    explanation: v.string(),
+    impact: v.optional(v.string()),
+  }))),
+  improved_full_response: v.optional(v.string()),
+});
+
 export default defineSchema({
   users: defineTable({
     clerkId: v.string(),
@@ -12,7 +33,7 @@ export default defineSchema({
       v.literal("graduate")
     ),
     subscriptionTier: v.union(v.literal("free"), v.literal("premium")),
-    preferences: v.optional(v.any()),
+    preferences: v.optional(v.record(v.string(), v.union(v.string(), v.boolean(), v.number()))),
     bannedAt: v.optional(v.number()),
     rateLimitViolations: v.optional(v.number()),
     createdAt: v.number(),
@@ -26,7 +47,8 @@ export default defineSchema({
     isMaster: v.boolean(),
     title: v.string(),
     rawFileId: v.optional(v.string()),
-    parsedData: v.optional(v.any()),
+    // AI-generated resume structure — shape varies by parser; validated at runtime by assertMaxJsonSize
+    parsedData: v.optional(v.record(v.string(), v.any())),
     createdAt: v.number(),
     updatedAt: v.number(),
   }).index("by_userId", ["userId"]),
@@ -59,6 +81,7 @@ export default defineSchema({
       roleFit: v.string(),
       recentNews: v.string(),
       generatedAt: v.number(),
+      dataFreshness: v.optional(v.union(v.literal("live"), v.literal("ai_knowledge_only"))),
     })),
     createdAt: v.number(),
     updatedAt: v.number(),
@@ -163,7 +186,7 @@ export default defineSchema({
     category: v.string(),
     originalResponse: v.string(),
     improvedResponse: v.optional(v.string()),
-    assessment: v.optional(v.any()),
+    assessment: v.optional(assessmentValidator),
     jobId: v.optional(v.id("jobs")),
     createdAt: v.number(),
     updatedAt: v.number(),

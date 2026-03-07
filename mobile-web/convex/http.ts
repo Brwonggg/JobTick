@@ -15,8 +15,7 @@ http.route({
     // Verify webhook signature
     const webhookSecret = process.env.CLERK_WEBHOOK_SECRET;
     if (!webhookSecret) {
-      console.error("CLERK_WEBHOOK_SECRET not configured in Convex environment");
-      return new Response("Server configuration error", { status: 500 });
+      return new Response("Unauthorized", { status: 401 });
     }
 
     const svixId = request.headers.get("svix-id");
@@ -37,8 +36,7 @@ http.route({
         "svix-timestamp": svixTimestamp,
         "svix-signature": svixSignature,
       }) as typeof payload;
-    } catch (err) {
-      console.error("Webhook signature verification failed:", err);
+    } catch {
       return new Response("Invalid webhook signature", { status: 401 });
     }
 
@@ -59,20 +57,27 @@ http.route({
 // Polar webhooks — handles subscription and product events
 // Only register if Polar is configured (requires POLAR_ORGANIZATION_TOKEN env var)
 if (polar) {
+  // Shared handler: map Polar subscription status to tier and update user
+  const syncSubscriptionTier = async (ctx: any, event: any) => {
+    const email = event.data.customer?.email;
+    if (!email) return;
+
+    const status = event.data.status;
+    const tier = (status === "active" || status === "trialing") ? "premium" : "free";
+    await ctx.runMutation(internal.users.updateSubscriptionTier, {
+      email,
+      subscriptionTier: tier,
+    });
+  };
+
   polar.registerRoutes(http, {
     path: "/polar/events",
     events: {
-      "subscription.updated": async (ctx, event) => {
-        const email = event.data.customer?.email;
-        if (!email) return;
-
-        const status = event.data.status;
-        const tier = (status === "active" || status === "trialing") ? "premium" : "free";
-        await ctx.runMutation(internal.users.updateSubscriptionTier, {
-          email,
-          subscriptionTier: tier,
-        });
-      },
+      "subscription.created": syncSubscriptionTier,
+      "subscription.updated": syncSubscriptionTier,
+      "subscription.active": syncSubscriptionTier,
+      "subscription.canceled": syncSubscriptionTier,
+      "subscription.revoked": syncSubscriptionTier,
     },
   });
 }

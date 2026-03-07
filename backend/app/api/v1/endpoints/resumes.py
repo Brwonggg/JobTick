@@ -250,12 +250,20 @@ async def tailor_resume_endpoint(
             detail="Resume has no parsed data. Please upload a resume file first."
         )
 
-    # Check rate limits (simplified - in production, track usage properly)
-    # For now, premium users (subscription_tier == "premium") get unlimited
+    # Enforce rate limits: free tier gets 5 tailors per day
     if current_user.subscription_tier == "free":
-        # TODO: Implement proper rate limiting with usage tracking
-        # For demo purposes, we'll allow it
-        pass
+        from datetime import datetime, timedelta
+        today_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+        tailor_count_today = db.query(Resume).filter(
+            Resume.user_id == current_user.id,
+            Resume.is_master == False,
+            Resume.created_at >= today_start,
+        ).count()
+        if tailor_count_today >= 5:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Free tier limit reached (5 tailors/day). Upgrade to Pro for unlimited access."
+            )
 
     # Build learning context from past outcomes and feedback
     learning_parts = []
@@ -381,7 +389,7 @@ async def export_resume_endpoint(
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to export resume: {str(e)}"
+            detail="Failed to export resume. Please try again."
         )
 
 

@@ -51,7 +51,7 @@ async def register(user_data: UserCreate, db: Session = Depends(get_db)):
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Password error: {str(e)}"
+            detail="Invalid password. Please check the requirements and try again."
         )
     except Exception as e:
         db.rollback()

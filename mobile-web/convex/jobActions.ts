@@ -4,7 +4,7 @@ import { v } from "convex/values";
 import { action } from "./_generated/server";
 import { api, internal } from "./_generated/api";
 import { chatCompletionJSON } from "./lib/openai";
-import { assertMaxLength } from "./lib/validators";
+import { assertMaxLength, validateExternalUrl } from "./lib/validators";
 import { enforceAISecurityGate } from "./lib/securityGate";
 
 // Rewrite LinkedIn authenticated URLs to public job view URLs
@@ -35,11 +35,23 @@ export const addFromUrl = action({
     await ctx.runQuery(internal.subscriptions.enforcePremiumOnly, { clerkId: identity.subject });
 
     const fetchUrl = toPublicUrl(args.url);
+    validateExternalUrl(fetchUrl);
 
-    // Use Jina Reader to fetch and render the page as clean text
-    const response = await fetch(`https://r.jina.ai/${fetchUrl}`, {
-      headers: { "Accept": "text/plain" },
-    });
+    // Use Jina Reader to fetch and render the page as clean text (15s timeout)
+    const controller = new AbortController();
+    const fetchTimer = setTimeout(() => controller.abort(), 15_000);
+    let response: Response;
+    try {
+      response = await fetch(`https://r.jina.ai/${fetchUrl}`, {
+        headers: { "Accept": "text/plain" },
+        signal: controller.signal,
+      });
+    } catch (e: any) {
+      if (e.name === "AbortError") throw new Error("URL fetch timed out. Please try again.");
+      throw e;
+    } finally {
+      clearTimeout(fetchTimer);
+    }
     if (!response.ok) throw new Error(`Failed to fetch URL (${response.status})`);
 
     const text = (await response.text()).slice(0, 15_000);
@@ -147,28 +159,39 @@ export const getInsights = action({
 
     // Gather context from company website (if available)
     let websiteContext = "";
+    let hasLiveData = false;
     if (job.companyWebsite) {
       try {
+        const wc = new AbortController();
+        const wt = setTimeout(() => wc.abort(), 15_000);
         const res = await fetch(`https://r.jina.ai/${job.companyWebsite}`, {
           headers: { "Accept": "text/plain" },
+          signal: wc.signal,
         });
+        clearTimeout(wt);
         if (res.ok) {
           websiteContext = (await res.text()).slice(0, 8_000);
+          hasLiveData = true;
         }
-      } catch { /* ignore fetch errors */ }
+      } catch { /* ignore fetch/timeout errors */ }
     }
 
     // Search for recent news
     let newsContext = "";
     try {
-      const searchQuery = `${job.company} company news 2025 2026`;
+      const searchQuery = `${job.company} engineering hiring product launch news 2025 2026`;
+      const nc = new AbortController();
+      const nt = setTimeout(() => nc.abort(), 15_000);
       const res = await fetch(`https://s.jina.ai/${encodeURIComponent(searchQuery)}`, {
         headers: { "Accept": "text/plain" },
+        signal: nc.signal,
       });
+      clearTimeout(nt);
       if (res.ok) {
         newsContext = (await res.text()).slice(0, 5_000);
+        hasLiveData = true;
       }
-    } catch { /* ignore search errors */ }
+    } catch { /* ignore search/timeout errors */ }
 
     const briefing = await chatCompletionJSON<{
       companyValues: string;
@@ -211,6 +234,7 @@ ${newsContext ? `\nRecent News Search Results:\n${newsContext}` : ""}`,
         roleFit: briefing.roleFit || "No information available.",
         recentNews: briefing.recentNews || "No information available.",
         generatedAt: Date.now(),
+        dataFreshness: hasLiveData ? ("live" as const) : ("ai_knowledge_only" as const),
       },
     });
   },

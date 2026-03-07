@@ -1,4 +1,7 @@
 import { useState, useEffect } from 'react';
+import { useQuery, useAction } from 'convex/react';
+import { api as convexApi } from '../../convex/_generated/api';
+import exportResumePdf from '../utils/exportResumePdf';
 
 const TEMPLATES = [
   {
@@ -11,16 +14,14 @@ Dear [Hiring Manager / Recruiter Name],
 
 I am writing to express my interest in the [Job Title] position at [Company Name]. I came across this opportunity on [Job Board / LinkedIn] and believe my background in [Your Field / Skill] makes me a strong fit for this role.
 
-In my most recent role at [Previous Company], I [brief accomplishment relevant to the job]. I am particularly drawn to [Company Name] because [specific reason — mission, product, culture].
+In my most recent role at [Previous Company], I [brief accomplishment relevant to the job]. I am particularly drawn to [Company Name] because [What Draws You to the Company].
 
 I have attached my resume for your review. I would welcome the opportunity to discuss how my experience aligns with your team's needs.
 
 Thank you for your time and consideration.
 
 Best regards,
-[Your Name]
-[Your Email]
-[Your Phone Number]`,
+[Your Name]`,
   },
   {
     id: 'alumni-outreach',
@@ -39,8 +40,7 @@ Would you be open to a brief 15–20 minute chat at your convenience? I am happy
 Thank you for your time — I truly appreciate it.
 
 Best regards,
-[Your Name]
-[Your LinkedIn URL]`,
+[Your Name]`,
   },
   {
     id: 'coffee-chat',
@@ -59,8 +59,7 @@ Would you be open to a brief virtual coffee chat? I am flexible with timing and 
 Thank you so much for considering — I really appreciate your time.
 
 Warm regards,
-[Your Name]
-[Your Email]`,
+[Your Name]`,
   },
   {
     id: 'linkedin-recruiter',
@@ -109,8 +108,7 @@ I have attached my resume for reference. Please let me know if there is anything
 Thank you so much — I really appreciate your support.
 
 Best regards,
-[Your Name]
-[Your Email]`,
+[Your Name]`,
   },
   {
     id: 'follow-up',
@@ -127,8 +125,7 @@ I am enthusiastic about the opportunity to contribute to [specific project, team
 I understand you are likely reviewing many applications. Please do not hesitate to reach out if you need any additional information from me. I look forward to hearing from you.
 
 Best regards,
-[Your Name]
-[Your Email]`,
+[Your Name]`,
   },
   {
     id: 'post-interview',
@@ -145,12 +142,20 @@ Our conversation reinforced my enthusiasm for this opportunity. I was particular
 Please feel free to reach out if there is anything else I can provide. I look forward to the next steps.
 
 Best regards,
-[Your Name]
-[Your Email]`,
+[Your Name]`,
   },
 ];
 
 const CATEGORIES = ['All', 'Application', 'Outreach'];
+
+function mentionsResume(body) {
+  const lower = body.toLowerCase();
+  return lower.includes('attached my resume') || lower.includes('resume for reference');
+}
+
+function titleCase(str) {
+  return str.replace(/\b\w/g, c => c.toUpperCase());
+}
 
 function extractPlaceholders(body) {
   const matches = body.match(/\[([^\]]+)\]/g) || [];
@@ -168,12 +173,16 @@ function TemplatesScreen() {
   const [selectedTemplate, setSelectedTemplate] = useState(null);
   const [fillingTemplate, setFillingTemplate] = useState(null);
   const [placeholderValues, setPlaceholderValues] = useState({});
+  const [polishing, setPolishing] = useState(false);
+  const [selectedResumeId, setSelectedResumeId] = useState('');
+  const resumes = useQuery(convexApi.resumes.list) || [];
+  const polishEmail = useAction(convexApi.templates.polishEmail);
 
   useEffect(() => {
     if (!selectedTemplate && !fillingTemplate) return;
     const handleEsc = (e) => {
       if (e.key === 'Escape') {
-        if (fillingTemplate) { setFillingTemplate(null); setPlaceholderValues({}); }
+        if (fillingTemplate) { setFillingTemplate(null); setPlaceholderValues({}); setSelectedResumeId(''); }
         else setSelectedTemplate(null);
       }
     };
@@ -197,11 +206,42 @@ function TemplatesScreen() {
     setFillingTemplate(template);
   };
 
-  const handleSendEmail = () => {
+  const TITLE_CASE_FIELDS = new Set([
+    'Your Name', 'Hiring Manager / Recruiter Name', 'Company Name',
+    'Previous Company', 'Alumni Name', 'Contact Name', 'Interviewer Name',
+    'Recruiter Name', 'First Last', 'Name', 'Their Company',
+  ]);
+
+  const NIL_VALUES = new Set(['nil', 'n/a', 'none', 'na', '-', 'x']);
+  const NIL_MARKER = '__NIL__';
+
+  const handleSendEmail = async () => {
     let filled = fillingTemplate.body;
     Object.entries(placeholderValues).forEach(([key, value]) => {
-      filled = filled.split('[' + key + ']').join(value);
+      const trimmed = value.trim().toLowerCase();
+      if (NIL_VALUES.has(trimmed)) {
+        filled = filled.split('[' + key + ']').join(NIL_MARKER);
+      } else {
+        const formatted = TITLE_CASE_FIELDS.has(key) ? titleCase(value) : value.toLowerCase();
+        filled = filled.split('[' + key + ']').join(formatted);
+      }
     });
+    // Remove sentences containing nil markers, not whole lines
+    filled = filled
+      .split(/(?<=\.)\s+/)
+      .filter(sentence => !sentence.includes(NIL_MARKER))
+      .join(' ')
+      .replace(/\n{3,}/g, '\n\n');
+
+    // Polish grammar via AI, fall back to raw text on error
+    setPolishing(true);
+    try {
+      const res = await polishEmail({ emailText: filled });
+      filled = res.polished_text;
+    } catch {
+      // Use unpolished text if API fails
+    }
+    setPolishing(false);
 
     let subject = '';
     let body = filled;
@@ -212,9 +252,16 @@ function TemplatesScreen() {
     }
 
     const gmailUrl = 'https://mail.google.com/mail/?view=cm&su=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+    if (selectedResumeId) {
+      const resume = resumes.find(r => r._id === selectedResumeId);
+      if (resume?.parsedData) {
+        exportResumePdf(resume.parsedData, resume.title || 'resume');
+      }
+    }
     window.open(gmailUrl, '_blank');
     setFillingTemplate(null);
     setPlaceholderValues({});
+    setSelectedResumeId('');
   };
 
   const allFilled = Object.values(placeholderValues).every(v => v.trim() !== '');
@@ -292,9 +339,9 @@ function TemplatesScreen() {
       )}
 
       {fillingTemplate && (
-        <div className="template-overlay" onClick={() => { setFillingTemplate(null); setPlaceholderValues({}); }}>
+        <div className="template-overlay" onClick={() => { setFillingTemplate(null); setPlaceholderValues({}); setSelectedResumeId(''); }}>
           <div className="template-detail template-fill-modal" onClick={(e) => e.stopPropagation()}>
-            <button className="template-detail-close" onClick={() => { setFillingTemplate(null); setPlaceholderValues({}); }}>
+            <button className="template-detail-close" onClick={() => { setFillingTemplate(null); setPlaceholderValues({}); setSelectedResumeId(''); }}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
               </svg>
@@ -304,7 +351,7 @@ function TemplatesScreen() {
             <div className="template-fill-form">
               {extractPlaceholders(fillingTemplate.body).map(placeholder => (
                 <div key={placeholder} className="template-fill-field">
-                  <label className="template-fill-label">{placeholder}</label>
+                  <label className="template-fill-label">{titleCase(placeholder)}</label>
                   <input
                     type="text"
                     className="template-fill-input"
@@ -315,16 +362,44 @@ function TemplatesScreen() {
                 </div>
               ))}
             </div>
+            {mentionsResume(fillingTemplate.body) && (
+              <div className="template-fill-field">
+                <label className="template-fill-label">Attach Resume</label>
+                {resumes.length > 0 ? (
+                  <select
+                    className="template-fill-input"
+                    value={selectedResumeId}
+                    onChange={(e) => setSelectedResumeId(e.target.value)}
+                  >
+                    <option value="">None</option>
+                    {resumes.map(r => (
+                      <option key={r._id} value={r._id}>{r.title}</option>
+                    ))}
+                  </select>
+                ) : (
+                  <p style={{ color: '#888', fontSize: '0.85rem', margin: 0 }}>No resumes uploaded yet</p>
+                )}
+              </div>
+            )}
             <button
-              className={'template-send-btn' + (!allFilled ? ' disabled' : '')}
-              disabled={!allFilled}
+              className={'template-send-btn' + (!allFilled || polishing ? ' disabled' : '') + (polishing ? ' loading' : '')}
+              disabled={!allFilled || polishing}
               onClick={handleSendEmail}
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="22" y1="2" x2="11" y2="13"/>
-                <polygon points="22 2 15 22 11 13 2 9 22 2"/>
-              </svg>
-              Open in Gmail
+              {polishing ? (
+                <>
+                  <span className="template-send-spinner" />
+                  Polishing...
+                </>
+              ) : (
+                <>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <line x1="22" y1="2" x2="11" y2="13"/>
+                    <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                  </svg>
+                  Open in Gmail
+                </>
+              )}
             </button>
           </div>
         </div>

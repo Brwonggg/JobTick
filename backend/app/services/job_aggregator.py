@@ -132,8 +132,7 @@ async def generate_ai_brief(description: str) -> Optional[str]:
         )
         brief = response.strip().strip('"').strip("'")
         return brief if brief else None
-    except Exception as e:
-        print(f"AI brief generation failed: {e}")
+    except Exception:
         return None
 
 
@@ -154,8 +153,7 @@ async def generate_ai_description(description: str) -> Optional[str]:
         )
         result = response.strip()
         return result if result else None
-    except Exception as e:
-        print(f"AI description generation failed: {e}")
+    except Exception:
         return None
 
 
@@ -189,7 +187,6 @@ class JobAggregatorService:
             List of normalized job dictionaries
         """
         if not self.api_id or not self.api_key:
-            print("Adzuna API credentials not configured")
             return []
 
         url = f"{self.ADZUNA_BASE_URL}/{country}/search/1"
@@ -215,8 +212,7 @@ class JobAggregatorService:
                         jobs.append(normalized)
 
                 return jobs
-        except httpx.HTTPError as e:
-            print(f"Error fetching jobs from Adzuna: {e}")
+        except httpx.HTTPError:
             return []
 
     def _normalize_adzuna_job(self, raw: Dict[str, Any]) -> Dict[str, Any]:

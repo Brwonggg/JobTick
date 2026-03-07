@@ -1,4 +1,4 @@
-import { useQuery, useAction, useMutation } from 'convex/react';
+import { useQuery, useAction } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import { useSubscription } from '../hooks/useSubscription';
 import { PolarEmbedCheckout } from '@polar-sh/checkout/embed';
@@ -12,22 +12,7 @@ function SettingsScreen() {
   const generatePortalUrl = useAction(api.polar.generateCustomerPortalUrl);
   const [upgradeLoading, setUpgradeLoading] = useState(false);
   const [portalLoading, setPortalLoading] = useState(false);
-  // --- DEV ONLY ---
-  const devSetTier = useMutation(api.subscriptions.devSetTier);
-  const [devLoading, setDevLoading] = useState(false);
-  const handleDevTier = async (newTier) => {
-    setDevLoading(true);
-    try {
-      localStorage.removeItem('dev_force_tier');
-      await devSetTier({ tier: newTier });
-    } catch (err) {
-      console.error('devSetTier failed:', err);
-      alert('Failed to switch tier: ' + err.message);
-    } finally {
-      setDevLoading(false);
-    }
-  };
-  // --- END DEV ONLY ---
+  const [actionError, setActionError] = useState(null);
 
   if (isLoading || user === undefined) {
     return (
@@ -39,8 +24,12 @@ function SettingsScreen() {
 
   const handleUpgrade = async () => {
     const productId = products?.premiumMonthly?.id;
-    if (!productId) return;
+    if (!productId) {
+      setActionError('Product not configured. Run "npx convex run polar:syncProducts" to sync.');
+      return;
+    }
     setUpgradeLoading(true);
+    setActionError(null);
     try {
       const { url } = await generateCheckoutLink({
         productIds: [productId],
@@ -50,6 +39,7 @@ function SettingsScreen() {
       if (url) await PolarEmbedCheckout.create(url, { theme: 'light' });
     } catch (err) {
       console.error('Failed to generate checkout link:', err);
+      setActionError('Failed to open checkout: ' + (err.message || 'Unknown error'));
     } finally {
       setUpgradeLoading(false);
     }
@@ -57,11 +47,13 @@ function SettingsScreen() {
 
   const handleManageSubscription = async () => {
     setPortalLoading(true);
+    setActionError(null);
     try {
       const { url } = await generatePortalUrl();
       if (url) window.location.href = url;
     } catch (err) {
       console.error('Failed to generate portal URL:', err);
+      setActionError('Failed to open subscription portal: ' + (err.message || 'Unknown error'));
     } finally {
       setPortalLoading(false);
     }
@@ -101,12 +93,6 @@ function SettingsScreen() {
               period="month"
               count={usage?.resumeTailoring?.count ?? 0}
               limit={usage?.resumeTailoring?.limit ?? 3}
-            />
-            <UsageRow
-              label="ATS Scoring"
-              period="month"
-              count={usage?.atsScore?.count ?? 0}
-              limit={usage?.atsScore?.limit ?? 3}
             />
             <UsageRow
               label="Interview Prep"
@@ -150,33 +136,15 @@ function SettingsScreen() {
               onClick={handleUpgrade}
               disabled={upgradeLoading || !products?.premiumMonthly}
             >
-              {upgradeLoading ? 'Loading...' : 'Upgrade to Pro — $20/mo'}
+              {upgradeLoading ? 'Loading...' : `Upgrade to Pro — ${products?.premiumMonthly?.price ? `$${products.premiumMonthly.price}/mo` : '$20/mo'}`}
             </button>
           </div>
         )}
+        {actionError && (
+          <p style={{ color: '#e53e3e', fontSize: '0.85rem', marginTop: '0.75rem' }}>{actionError}</p>
+        )}
       </div>
 
-      {/* --- DEV ONLY: tier toggle (remove before launch) --- */}
-      <div className="settings-card dev-tier-toggle">
-        <h2 className="settings-card-title">Dev: View As</h2>
-        <div className="dev-tier-toggle-btns">
-          <button
-            className={`dev-tier-btn ${tier === 'free' ? 'active' : ''}`}
-            onClick={() => handleDevTier('free')}
-            disabled={devLoading}
-          >
-            {devLoading ? '...' : 'Free'}
-          </button>
-          <button
-            className={`dev-tier-btn ${tier === 'premium' ? 'active' : ''}`}
-            onClick={() => handleDevTier('premium')}
-            disabled={devLoading}
-          >
-            {devLoading ? '...' : 'Pro'}
-          </button>
-        </div>
-      </div>
-      {/* --- END DEV ONLY --- */}
     </div>
   );
 }

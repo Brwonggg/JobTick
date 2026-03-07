@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import { mutation, query, action } from "./_generated/server";
 import { api, internal } from "./_generated/api";
 import { chatCompletionJSON } from "./lib/openai";
-import { assertMaxLength, assertMaxJsonSize } from "./lib/validators";
+import { assertMaxLength, assertMaxJsonSize, validateExternalUrl } from "./lib/validators";
 import { rateLimiter } from "./lib/rateLimits";
 import { enforceAISecurityGate } from "./lib/securityGate";
 import { toPublicUrl } from "./jobActions";
@@ -187,6 +187,7 @@ export const tailor = action({
 
     // Scrape job description from URL
     const fetchUrl = toPublicUrl(args.jobUrl);
+    validateExternalUrl(fetchUrl);
     const response = await fetch(`https://r.jina.ai/${fetchUrl}`, {
       headers: { "Accept": "text/plain" },
     });

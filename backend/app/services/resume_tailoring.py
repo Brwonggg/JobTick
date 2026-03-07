@@ -1,9 +1,42 @@
 import json
+import re
 from typing import Dict, Any, Optional
 from fastapi import HTTPException
+import httpx
 
 from app.services.openai_service import openai_service
 from app.services.resume_scoring import score_resume as score_resume_fn
+
+
+async def _fetch_web_context(company_name: str, job_title: str) -> str:
+    """Fetch live web data about a company's hiring culture and values via Jina."""
+    parts = []
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        # 1. Search for company hiring culture and values
+        try:
+            query = f"{company_name} hiring culture values engineering team"
+            res = await client.get(
+                f"https://s.jina.ai/{query}",
+                headers={"Accept": "text/plain"},
+            )
+            if res.status_code == 200:
+                parts.append(f"Company Research:\n{res.text[:5000]}")
+        except Exception:
+            pass
+
+        # 2. Search for role-specific hiring patterns
+        try:
+            query = f"{company_name} {job_title} interview hiring what they look for"
+            res = await client.get(
+                f"https://s.jina.ai/{query}",
+                headers={"Accept": "text/plain"},
+            )
+            if res.status_code == 200:
+                parts.append(f"Role Hiring Patterns:\n{res.text[:3000]}")
+        except Exception:
+            pass
+
+    return "\n\n".join(parts)
 
 
 async def tailor_resume_keyword_optimization(
@@ -118,17 +151,53 @@ Return JSON with:
     return json.loads(response)
 
 
+async def _extract_company_and_title(job_description: str) -> tuple:
+    """Quick extraction of company name and job title from a job description."""
+    # Try simple regex patterns first before using AI
+    company = None
+    title = None
+    lines = job_description.strip().split("\n")
+    for line in lines[:10]:
+        line = line.strip()
+        if not company and re.search(r'\b(at|@)\s+(.+)', line, re.IGNORECASE):
+            match = re.search(r'\b(?:at|@)\s+(.+)', line, re.IGNORECASE)
+            if match:
+                company = match.group(1).strip().rstrip(".,;:")
+        if not title and any(kw in line.lower() for kw in ["engineer", "developer", "manager", "analyst", "designer", "scientist", "lead"]):
+            title = line.strip().rstrip(".,;:")
+    return company, title
+
+
 async def _research_company(job_description: str) -> str:
     """
     Extract company name from job description and research its mission,
     values, culture, hiring intelligence, and what makes candidates succeed or fail.
+    Uses live web search to ground intelligence in real data.
     Returns a company context string to feed into the tailoring prompt.
     """
     try:
+        # Step 1: Extract company name and title for web search
+        company_name, job_title = await _extract_company_and_title(job_description)
+
+        # Step 2: Fetch live web data if we have a company name
+        web_context = ""
+        if company_name:
+            web_context = await _fetch_web_context(company_name, job_title or "software engineer")
+
+        web_section = ""
+        if web_context:
+            web_section = f"""
+
+LIVE WEB RESEARCH (use this as your primary source — it contains real, current data):
+{web_context}
+
+Base your response primarily on the web research above. Only fall back on general knowledge for fields not covered by the research."""
+
         prompt = f"""From this job description, identify the company and provide everything you know about them AND about what makes applications succeed or fail for this type of role.
 
 Job Description:
 {job_description}
+{web_section}
 
 Return JSON with:
 {{
@@ -339,7 +408,7 @@ Return JSON with:
     response = await openai_service.chat_completion(
         messages=messages,
         model=openai_service.default_model,
-        temperature=0.7,
+        temperature=0.5,
         response_format={"type": "json_object"}
     )
 
@@ -464,8 +533,8 @@ Return JSON with:
     response = await openai_service.chat_completion(
         messages=messages,
         model=openai_service.default_model,  # Use GPT-4 for quality coaching
-        temperature=0.7,
-        max_tokens=3000,  # Allow longer response for detailed coaching
+        temperature=0.5,
+        max_tokens=4000,  # Allow longer response for detailed coaching
         response_format={"type": "json_object"}
     )
 
@@ -510,22 +579,36 @@ async def tailor_resume(
     tailored_data.pop("objective", None)
 
     # Hard-enforce: never remove bullet points from experience or projects
-    # If GPT dropped achievements, restore originals
+    # Match by company/project name (not index) in case GPT reordered entries
     for section in ("experience", "projects"):
         originals = resume_data.get(section, [])
         tailored = tailored_data.get(section, [])
-        for i, orig_item in enumerate(originals):
+
+        # Build lookup: match key -> tailored index
+        key_field = "company" if section == "experience" else "name"
+        tailored_by_key = {}
+        for idx, t_item in enumerate(tailored):
+            key = (t_item.get(key_field, "") or "").strip().lower()
+            if key:
+                tailored_by_key[key] = idx
+
+        for orig_item in originals:
             orig_achievements = orig_item.get("achievements", [])
             if not orig_achievements:
                 continue
-            if i < len(tailored):
-                tailored_achievements = tailored[i].get("achievements", [])
+
+            orig_key = (orig_item.get(key_field, "") or "").strip().lower()
+            matched_idx = tailored_by_key.get(orig_key)
+
+            if matched_idx is not None:
+                tailored_achievements = tailored[matched_idx].get("achievements", [])
                 if not tailored_achievements:
                     # GPT removed all achievements — restore originals
-                    tailored[i]["achievements"] = orig_achievements
+                    tailored[matched_idx]["achievements"] = orig_achievements
             else:
                 # GPT removed the entire entry — restore it
                 tailored.append(orig_item)
+
         tailored_data[section] = tailored
 
     # Hard-enforce: never modify education

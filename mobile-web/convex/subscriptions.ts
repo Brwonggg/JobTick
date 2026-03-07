@@ -36,9 +36,8 @@ export const getSubscriptionStatus = query({
     }
 
     // Compute usage for free users
-    const [tailoring, atsScore, interviewPrep, interviewCoach] = await Promise.all([
+    const [tailoring, interviewPrep, interviewCoach] = await Promise.all([
       getMonthlyUsage(ctx, user._id, "resume_tailoring"),
-      getMonthlyUsage(ctx, user._id, "ats_score"),
       getMonthlyUsage(ctx, user._id, "interview_prep"),
       getMonthlyUsage(ctx, user._id, "interview_coach"),
     ]);
@@ -59,7 +58,6 @@ export const getSubscriptionStatus = query({
       isPremium: false,
       usage: {
         resumeTailoring: tailoring,
-        atsScore: atsScore,
         interviewPrep: interviewPrep,
         interviewCoach: interviewCoach,
         resumeUploads: {
@@ -127,22 +125,3 @@ export const enforcePremiumOnly = internalQuery({
     }
   },
 });
-
-// --- DEV ONLY: tier override mutation (remove before launch) ---
-export const devSetTier = mutation({
-  args: { tier: v.union(v.literal("free"), v.literal("premium")) },
-  returns: v.null(),
-  handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
-
-    const user = await ctx.db
-      .query("users")
-      .withIndex("by_clerkId", (q) => q.eq("clerkId", identity.subject))
-      .unique();
-    if (!user) throw new Error("User not found");
-
-    await ctx.db.patch(user._id, { subscriptionTier: args.tier });
-  },
-});
-// --- END DEV ONLY ---

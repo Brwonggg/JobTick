@@ -1,11 +1,18 @@
 import { useNavigate } from 'react-router-dom';
 import { useSubscription } from '../hooks/useSubscription';
+import { useQuery } from 'convex/react';
+import { api } from '../../convex/_generated/api';
 
 export default function UpgradeBanner() {
   const { isPremium, isLoading } = useSubscription();
   const navigate = useNavigate();
+  const products = useQuery(api.polar.getConfiguredProducts);
 
   if (isLoading || isPremium) return null;
+
+  const priceLabel = products?.premiumMonthly?.price
+    ? `$${products.premiumMonthly.price}/mo`
+    : '$20/mo';
 
   return (
     <div className="upgrade-banner">
@@ -16,7 +23,7 @@ export default function UpgradeBanner() {
         className="upgrade-banner-btn"
         onClick={() => navigate('/settings')}
       >
-        Upgrade to Pro — $20/mo
+        Upgrade to Pro — {priceLabel}
       </button>
     </div>
   );

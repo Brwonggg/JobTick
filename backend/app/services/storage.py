@@ -10,6 +10,13 @@ MAX_FILE_SIZE = 10 * 1024 * 1024  # 10MB in bytes
 ALLOWED_EXTENSIONS = {".pdf", ".docx"}
 
 
+# Expected MIME signatures for allowed file types
+ALLOWED_MIME_SIGNATURES = {
+    ".pdf": b"%PDF",
+    ".docx": b"PK",  # DOCX files are ZIP archives
+}
+
+
 def validate_file(file: UploadFile) -> None:
     """
     Validate uploaded file type and size.
@@ -27,6 +34,17 @@ def validate_file(file: UploadFile) -> None:
             status_code=400,
             detail=f"Invalid file type. Allowed: {', '.join(ALLOWED_EXTENSIONS)}"
         )
+
+    # Check file signature (magic bytes) to prevent spoofed extensions
+    expected_sig = ALLOWED_MIME_SIGNATURES.get(file_ext)
+    if expected_sig:
+        header = file.file.read(len(expected_sig))
+        file.file.seek(0)  # Reset stream for later reading
+        if not header.startswith(expected_sig):
+            raise HTTPException(
+                status_code=400,
+                detail=f"File content does not match {file_ext} format"
+            )
 
 
 async def save_upload_file(file: UploadFile) -> str:
@@ -74,7 +92,7 @@ async def save_upload_file(file: UploadFile) -> str:
         # Clean up on error
         if file_path.exists():
             os.remove(file_path)
-        raise HTTPException(status_code=500, detail=f"Failed to save file: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to save file. Please try again.")
 
     # Return relative path from project root
     return str(file_path)
