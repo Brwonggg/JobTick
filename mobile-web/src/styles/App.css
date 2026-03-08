@@ -124,12 +124,8 @@
 .sidebar-logo-icon {
   width: 34px;
   height: 34px;
-  background: #2E2E2E;
-  color: #F9FAFB;
   border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  object-fit: contain;
   flex-shrink: 0;
   box-shadow: 0 2px 8px rgba(0,0,0,0.15);
   transition: transform 0.2s ease;
@@ -1426,12 +1422,8 @@
 .auth-logo-icon {
   width: 32px;
   height: 32px;
-  background: #000;
   border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: white;
+  object-fit: contain;
 }
 
 .auth-brand-info h2 {

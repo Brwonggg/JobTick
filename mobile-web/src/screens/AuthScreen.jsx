@@ -138,7 +138,7 @@ function AuthScreen() {
         {/* Right panel */}
         <div className="auth-right-panel">
           <div className="auth-header-mini">
-            <div className="auth-logo-icon">JT</div>
+            <img src="/logo.png" alt="JobTailor" className="auth-logo-icon" />
             <div className="auth-brand-info">
               <h2>JobTailor</h2>
               <p>Your AI career companion</p>

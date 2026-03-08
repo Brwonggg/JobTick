@@ -153,9 +153,7 @@ function TopNav() {
       {/* Logo */}
       <div className="sidebar-header">
         <div className="sidebar-logo" onClick={() => navigate('/home')}>
-          <div className="sidebar-logo-icon">
-            <BriefcaseIcon />
-          </div>
+          <img src="/logo.png" alt="JobTailor" className="sidebar-logo-icon" />
           <span className="sidebar-logo-text">JobTailor</span>
         </div>
       </div>
