@@ -2,10 +2,19 @@
 JobTailor FastAPI Application
 Main application entry point.
 """
-from fastapi import FastAPI
+import logging
+
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from starlette.middleware.base import BaseHTTPMiddleware
 
 from app.core.config import settings
+from app.core.rate_limit import limiter
+
+logger = logging.getLogger(__name__)
 from app.api.v1 import api_router
 from app.db.base import engine, Base, SessionLocal
 from app.models.job import Job, JobSource
@@ -32,6 +41,20 @@ app = FastAPI(
     version=settings.APP_VERSION,
     debug=settings.DEBUG,
 )
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+# -- Security headers middleware --
+class SecurityHeadersMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: Request, call_next):
+        response = await call_next(request)
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+        return response
+
+app.add_middleware(SecurityHeadersMiddleware)
 
 # Configure CORS
 app.add_middleware(
@@ -41,6 +64,12 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Content-Type", "Authorization"],
 )
+
+# -- Global exception handler (prevent stack trace leaks) --
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    logger.exception("Unhandled error on %s %s", request.method, request.url.path)
+    return JSONResponse(status_code=500, content={"detail": "Internal server error"})
 
 # Include API router
 app.include_router(api_router, prefix="/api/v1")
@@ -96,10 +125,10 @@ async def _backfill_ai_briefs():
                     db.close()
                 await asyncio.sleep(0.1)  # Yield to event loop
             except Exception:
-                pass
-        pass  # Backfill complete
+                logger.warning("Backfill failed for job %s", job_id, exc_info=True)
+        logger.info("Backfill complete: %d briefs, %d descriptions", brief_count, desc_count)
     except Exception:
-        pass  # Backfill failed silently
+        logger.exception("Backfill task failed")
 
 
 async def _auto_sync_jobs():
@@ -115,7 +144,7 @@ async def _auto_sync_jobs():
         result = await aggregator.fetch_and_sync(location="Singapore", country="sg")
         last_sync_time = datetime.utcnow()
     except Exception:
-        pass  # Sync failed silently
+        logger.exception("Auto job sync failed")
     finally:
         db.close()
 

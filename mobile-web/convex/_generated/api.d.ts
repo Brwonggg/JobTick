@@ -31,6 +31,7 @@ import type * as resumeActions from "../resumeActions.js";
 import type * as resumes from "../resumes.js";
 import type * as security from "../security.js";
 import type * as subscriptions from "../subscriptions.js";
+import type * as templates from "../templates.js";
 import type * as users from "../users.js";
 
 import type {
@@ -63,6 +64,7 @@ declare const fullApi: ApiFromModules<{
   resumes: typeof resumes;
   security: typeof security;
   subscriptions: typeof subscriptions;
+  templates: typeof templates;
   users: typeof users;
 }>;
 

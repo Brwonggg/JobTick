@@ -3,7 +3,8 @@ Resume management endpoints.
 """
 from typing import List
 from pydantic import BaseModel
-from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form
+from fastapi import APIRouter, Depends, HTTPException, Request, status, UploadFile, File, Form
+from app.core.rate_limit import limiter
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
@@ -128,7 +129,9 @@ async def delete_resume(
 
 
 @router.post("/upload", response_model=ResumeSchema, status_code=status.HTTP_201_CREATED)
+@limiter.limit("10/minute")
 async def upload_resume(
+    request: Request,
     file: UploadFile = File(...),
     title: str = Form("My Resume"),
     is_master: bool = Form(True),

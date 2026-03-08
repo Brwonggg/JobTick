@@ -3,7 +3,7 @@ Job management endpoints.
 """
 import re
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, and_
 
@@ -198,9 +198,9 @@ def generate_brief(description: str, max_length: int = 150) -> str:
 
 @router.get("/", response_model=List[JobSchema])
 async def search_jobs(
-    query: str = None,
-    job_type: str = None,
-    location: str = None,
+    query: str = Query(default=None, max_length=200),
+    job_type: str = Query(default=None, max_length=50),
+    location: str = Query(default=None, max_length=100),
     skip: int = 0,
     limit: int = 20,
     current_user: User = Depends(get_current_user_optional),

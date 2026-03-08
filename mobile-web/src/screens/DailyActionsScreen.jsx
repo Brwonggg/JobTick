@@ -50,7 +50,7 @@ function DailyActionsScreen() {
   const todayTaskIds = tasks.map(t => t.id);
 
   const dailyCompletion = useQuery(api.dailyActions.getDailyCompletion, { date: todayKey });
-  const streakStats = useQuery(api.dailyActions.getStreakStats);
+  const streakStats = useQuery(api.dailyActions.getStreakStats, { today: todayKey });
   const toggleMutation = useMutation(api.dailyActions.toggleTaskCompletion);
 
   const completedTaskIds = dailyCompletion?.completedTaskIds ?? [];

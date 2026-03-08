@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { internalQuery, internalMutation, mutation } from "./_generated/server";
+import { internalQuery, internalMutation, mutation, query } from "./_generated/server";
 
 const AUTO_BAN_THRESHOLD = 10; // violations before auto-ban
 
@@ -158,6 +158,33 @@ export const adminUnbanUser = mutation({
     if (!user) throw new Error("User not found");
 
     await ctx.db.patch(user._id, { bannedAt: undefined, rateLimitViolations: 0 });
+  },
+});
+
+// --- Admin Queries ---
+
+export const adminGetSpendStatus = query({
+  args: {},
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Not authenticated");
+
+    const adminEmails = (process.env.ADMIN_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase());
+    const userEmail = identity.email?.toLowerCase();
+    if (!userEmail || !adminEmails.includes(userEmail)) {
+      throw new Error("Unauthorized: admin only");
+    }
+
+    const doc = await ctx.db.query("systemSettings").first();
+    const cap = doc?.monthlyBudgetCap ?? 5;
+    const spend = doc?.currentMonthSpend ?? 0;
+    return {
+      currentMonthSpend: spend,
+      monthlyBudgetCap: cap,
+      percentUsed: cap > 0 ? Math.round((spend / cap) * 100) : 0,
+      killswitch: doc?.killswitch ?? false,
+      killswitchReason: doc?.killswitchReason,
+    };
   },
 });
 

@@ -76,9 +76,9 @@ export const toggleTaskCompletion = mutation({
 });
 
 export const getStreakStats = query({
-  args: {},
+  args: { today: v.string() },
   returns: v.any(),
-  handler: async (ctx) => {
+  handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) return { currentStreak: 0, totalPerfectDays: 0 };
 
@@ -101,11 +101,8 @@ export const getStreakStats = query({
 
     // Calculate current streak: consecutive days backward from today/yesterday
     let currentStreak = 0;
-    const today = new Date();
-    const checkDate = new Date(today);
-
-    // If today is already perfect, include it; otherwise start from yesterday
-    const todayStr = today.toLocaleDateString("en-CA");
+    const todayStr = args.today;
+    const checkDate = new Date(todayStr + "T00:00:00");
     if (!perfectDates.has(todayStr)) {
       checkDate.setDate(checkDate.getDate() - 1);
     }

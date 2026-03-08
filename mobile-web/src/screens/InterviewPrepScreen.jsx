@@ -13,6 +13,39 @@ const CATEGORY_LABELS = {
   technical_culture: 'Technical & Culture',
 };
 
+const FIXED_ASK_QUESTIONS = [
+  {
+    category: 'general',
+    question: 'What are the biggest challenges the team is currently facing?',
+    why_its_good: 'This question demonstrates your proactive approach and interest in contributing to solutions.',
+  },
+  {
+    category: 'role_specific',
+    question: 'Can you describe the types of projects I would be working on if I were hired?',
+    why_its_good: 'This helps you gauge if the role aligns with your skills and interests.',
+  },
+  {
+    category: 'role_specific',
+    question: 'In your eyes, what would a high achiever of this role look like or what would they be doing?',
+    why_its_good: 'Shows you\'re already thinking about excelling, not just meeting expectations.',
+  },
+  {
+    category: 'role_specific',
+    question: 'Let\'s say I do get the job, in a year\'s time, what would I have done to make you say that you made the right choice?',
+    why_its_good: 'Demonstrates forward-thinking commitment and a results-oriented mindset.',
+  },
+  {
+    category: 'company_specific',
+    question: 'How does the company support professional development for its employees?',
+    why_its_good: 'This indicates your commitment to growth and helps you assess the company culture.',
+  },
+  {
+    category: 'company_specific',
+    question: 'What are the company\'s goals for the next few years, and how does this role contribute to those goals?',
+    why_its_good: 'This question shows your interest in the company\'s future and your desire to be a part of it.',
+  },
+];
+
 const PREP_TIPS = [
   'Analyzing your resume for red flags...',
   'Identifying potential tough questions...',
@@ -83,7 +116,7 @@ function InterviewPrepScreen() {
   const [flashcardFlipped, setFlashcardFlipped] = useState(false);
 
   const masterResume = resumes.find(r => r.isMaster);
-  const effectiveResumeId = selectedResumeId || masterResume?._id;
+  const effectiveResumeId = selectedResumeId || masterResume?._id || resumes[0]?._id;
 
   const interviewJobs = useMemo(() => {
     return applications
@@ -223,6 +256,17 @@ function InterviewPrepScreen() {
     );
   }
 
+  // Loading overlay helper
+  const loadingOverlay = (show, title, subtitle) => show ? (
+    <div className="upload-loading-overlay">
+      <div className="upload-loading-content">
+        <div className="spinner" style={{ width: '40px', height: '40px' }}></div>
+        <p className="upload-loading-title">{title}</p>
+        <p className="upload-loading-sub">{subtitle}</p>
+      </div>
+    </div>
+  ) : null;
+
   // Results view
   if (prepData) {
     return (
@@ -262,7 +306,7 @@ function InterviewPrepScreen() {
             className={`prep-tab ${activeTab === 'ask_them' ? 'active' : ''}`}
             onClick={() => setActiveTab('ask_them')}
           >
-            Ask Them ({prepData.questions_to_ask?.length || 0})
+            Ask Them ({FIXED_ASK_QUESTIONS.length})
           </button>
         </div>
 
@@ -270,7 +314,7 @@ function InterviewPrepScreen() {
         {activeTab === 'ask_them' && (
           <div className="prep-results-section">
             {['general', 'role_specific', 'company_specific'].map(cat => {
-              const questions = (prepData.questions_to_ask || []).filter(q => q.category === cat);
+              const questions = FIXED_ASK_QUESTIONS.filter(q => q.category === cat);
               if (questions.length === 0) return null;
               const label = cat === 'general' ? 'General' : cat === 'role_specific' ? 'Role-Specific' : 'Company-Specific';
               return (
@@ -379,6 +423,8 @@ function InterviewPrepScreen() {
                 <UpgradePrompt feature="interview coaching" remaining={usage?.interviewCoach?.remaining} limit={usage?.interviewCoach?.limit} compact />
               </div>
             )}
+
+            {loadingOverlay(coachLoading, 'Analyzing Your Response', 'Our AI coach is reviewing your answer...')}
           </div>
         )}
 
@@ -486,26 +532,6 @@ function InterviewPrepScreen() {
     );
   }
 
-  // Generating loading screen
-  if (generating) {
-    return (
-      <div className="screen">
-        <div className="tailor-loading">
-          <div className="spinner" style={{ width: '48px', height: '48px', borderWidth: '4px' }}></div>
-          <p className="tailor-loading-title">Preparing your interview prep...</p>
-          <div className="tailor-tip-container">
-            <p className={`tailor-tip-text ${prepTipAnim}`}>{PREP_TIPS[prepTip]}</p>
-          </div>
-          <div className="tailor-loading-progress">
-            {PREP_TIPS.map((_, i) => (
-              <div key={i} className={`tailor-progress-dot ${i <= prepTip ? 'active' : ''}`} />
-            ))}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   // Flashcard view
   if (flashcardMode && savedScripts?.length > 0) {
     const script = savedScripts[flashcardIndex];
@@ -592,78 +618,115 @@ function InterviewPrepScreen() {
   // Setup view
   return (
     <div className="screen">
-      {/* Resume selector */}
-      <div className="card" style={{ padding: '16px 20px' }}>
-        <div className="prep-category-label" style={{ marginBottom: '8px' }}>Resume</div>
-        <select
-          className="prep-select"
-          value={effectiveResumeId || ''}
-          onChange={(e) => setSelectedResumeId(e.target.value || null)}
-        >
-          {resumes.map(r => (
-            <option key={r._id} value={r._id}>
-              {r.title}{r.isMaster ? ' (Master)' : ''}
-            </option>
-          ))}
-        </select>
+      {/* Centered setup content */}
+      <div style={{
+        minHeight: 'calc(100vh - 120px)',
+        display: 'flex', flexDirection: 'column',
+        alignItems: 'center', justifyContent: 'center',
+      }}>
+        <div style={{ width: '100%', maxWidth: '400px', position: 'relative' }}>
+          {/* Flashcard icon - top right of form area */}
+          {savedScripts?.length > 0 && (
+            <div style={{ position: 'absolute', top: '-48px', right: '0', zIndex: 1 }}>
+              <button
+                onClick={() => { setFlashcardMode(true); setFlashcardIndex(0); setFlashcardFlipped(false); }}
+                style={{
+                  position: 'relative',
+                  background: 'var(--bg-card)', border: '1px solid var(--border)',
+                  borderRadius: '10px', padding: '8px', cursor: 'pointer',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  boxShadow: '0 1px 3px rgba(0,0,0,0.08)',
+                }}
+                title={`Review Flashcards (${savedScripts.length})`}
+              >
+                <svg width="24" height="24" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <defs>
+                    <linearGradient id="fcGrad" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stopColor="#1e3a5f"/>
+                      <stop offset="50%" stopColor="#2563eb"/>
+                      <stop offset="100%" stopColor="#60a5fa"/>
+                    </linearGradient>
+                  </defs>
+                  <rect x="30" y="50" width="42" height="52" rx="6" transform="rotate(-35 30 50)" fill="url(#fcGrad)" stroke="#fff" strokeWidth="3"/>
+                  <rect x="22" y="18" width="42" height="52" rx="6" transform="rotate(-12 22 18)" fill="url(#fcGrad)" stroke="#fff" strokeWidth="3"/>
+                  <rect x="30" y="8" width="42" height="52" rx="6" transform="rotate(8 30 8)" fill="url(#fcGrad)" stroke="#fff" strokeWidth="3"/>
+                </svg>
+              </button>
+              <span style={{
+                position: 'absolute', top: '-7px', right: '-7px',
+                background: '#2563eb', color: '#fff',
+                fontSize: '11px', fontWeight: 700,
+                minWidth: '20px', height: '20px', borderRadius: '50%',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                border: '2px solid var(--bg)', zIndex: 2,
+                pointerEvents: 'none',
+              }}>
+                {savedScripts.length}
+              </span>
+            </div>
+          )}
+
+          {/* Resume selector */}
+          <div className="card">
+            <div className="card-title">Select Resume</div>
+            <select
+              className="form-select"
+              value={effectiveResumeId || ''}
+              onChange={(e) => setSelectedResumeId(e.target.value || null)}
+            >
+              {resumes.map(r => (
+                <option key={r._id} value={r._id}>
+                  {r.title}{r.isMaster ? ' (Master)' : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Job selector */}
+          {interviewJobs.length > 0 && (
+            <div className="card">
+              <div className="card-title">Target Job (optional)</div>
+              <select
+                className="form-select"
+                value={selectedJobId || ''}
+                onChange={(e) => setSelectedJobId(e.target.value || null)}
+              >
+                <option value="">General prep (no specific job)</option>
+                {interviewJobs.map(j => (
+                  <option key={j._id} value={j._id}>
+                    {j.title} at {j.company}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {error && (
+            <div style={{ color: '#EF4444', fontSize: '14px', marginTop: '8px' }}>{error}</div>
+          )}
+
+          {!isPremium && (
+            <div style={{ marginBottom: '12px' }}>
+              <UpgradePrompt
+                feature="interview preps"
+                remaining={usage?.interviewPrep?.remaining}
+                limit={usage?.interviewPrep?.limit}
+                compact
+              />
+            </div>
+          )}
+
+          <button
+            className="btn btn-primary"
+            onClick={handleGenerate}
+            disabled={generating || !effectiveResumeId}
+          >
+            {generating ? 'Generating prep...' : 'Generate Interview Prep'}
+          </button>
+        </div>
       </div>
 
-      {/* Job selector */}
-      {interviewJobs.length > 0 && (
-        <div className="card" style={{ padding: '16px 20px', marginTop: '12px' }}>
-          <div className="prep-category-label" style={{ marginBottom: '8px' }}>Target Job (optional)</div>
-          <select
-            className="prep-select"
-            value={selectedJobId || ''}
-            onChange={(e) => setSelectedJobId(e.target.value || null)}
-          >
-            <option value="">General prep (no specific job)</option>
-            {interviewJobs.map(j => (
-              <option key={j._id} value={j._id}>
-                {j.title} at {j.company}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
-
-      {error && (
-        <div style={{ color: '#ef4444', fontSize: '13px', marginTop: '12px' }}>{error}</div>
-      )}
-
-      {!isPremium && (
-        <div style={{ marginTop: '12px' }}>
-          <UpgradePrompt
-            feature="interview preps"
-            remaining={usage?.interviewPrep?.remaining}
-            limit={usage?.interviewPrep?.limit}
-            compact
-          />
-        </div>
-      )}
-
-      <button
-        className="btn btn-primary"
-        style={{ marginTop: '16px', width: '100%' }}
-        onClick={handleGenerate}
-        disabled={generating || !effectiveResumeId || !canInterviewPrep}
-      >
-        {generating ? 'Generating prep...' : 'Generate Interview Prep'}
-      </button>
-
-      {savedScripts?.length > 0 && (
-        <button
-          className="btn btn-outline"
-          style={{ marginTop: '10px', width: '100%', gap: '8px' }}
-          onClick={() => { setFlashcardMode(true); setFlashcardIndex(0); setFlashcardFlipped(false); }}
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
-          </svg>
-          Review Flashcards ({savedScripts.length})
-        </button>
-      )}
-
+      {loadingOverlay(generating, 'Preparing Interview Prep', PREP_TIPS[prepTip])}
     </div>
   );
 }

@@ -8,7 +8,6 @@
     "@convex-dev/polar": "^0.8.1",
     "@convex-dev/rate-limiter": "^0.3.2",
     "@polar-sh/checkout": "^0.2.0",
-    "@sentry/react": "^10.42.0",
     "convex": "^1.32.0",
     "framer-motion": "^12.34.3",
     "jspdf": "^4.2.0",

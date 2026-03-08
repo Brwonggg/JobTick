@@ -1,7 +1,6 @@
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import { AuthenticateWithRedirectCallback } from '@clerk/clerk-react';
 import { createContext, useState, Component } from 'react';
-import * as Sentry from '@sentry/react';
 import { useAction } from 'convex/react';
 import { api } from '../convex/_generated/api';
 import AuthScreen from './screens/AuthScreen';
@@ -121,7 +120,7 @@ function AppLayout() {
 class ErrorBoundary extends Component {
   state = { hasError: false, error: null };
   static getDerivedStateFromError(error) { return { hasError: true, error }; }
-  componentDidCatch(err, errorInfo) { console.error('App error:', err); Sentry.captureException(err, { extra: { componentStack: errorInfo?.componentStack } }); }
+  componentDidCatch(err, errorInfo) { console.error('App error:', err); }
   render() {
     if (this.state.hasError) {
       return (

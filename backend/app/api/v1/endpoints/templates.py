@@ -1,18 +1,19 @@
 """
 Email template endpoints.
 """
-from pydantic import BaseModel
-from fastapi import APIRouter, Depends
+from pydantic import BaseModel, Field
+from fastapi import APIRouter, Depends, Request
 
 from app.models.user import User
 from app.api.v1.endpoints.auth import get_current_user
 from app.services.openai_service import openai_service
+from app.core.rate_limit import limiter
 
 router = APIRouter()
 
 
 class PolishRequest(BaseModel):
-    email_text: str
+    email_text: str = Field(..., max_length=10000)
 
 
 class PolishResponse(BaseModel):
@@ -20,8 +21,10 @@ class PolishResponse(BaseModel):
 
 
 @router.post("/polish", response_model=PolishResponse)
+@limiter.limit("10/minute")
 async def polish_email(
-    request: PolishRequest,
+    request: Request,
+    body: PolishRequest,
     current_user: User = Depends(get_current_user),
 ):
     """Lightly polish a filled-in email template for grammar and flow."""
@@ -38,7 +41,7 @@ async def polish_email(
                     "Return ONLY the polished email text, nothing else."
                 ),
             },
-            {"role": "user", "content": request.email_text},
+            {"role": "user", "content": body.email_text},
         ],
         model=openai_service.cheap_model,
         temperature=0.3,
