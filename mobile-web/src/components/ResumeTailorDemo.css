@@ -1,0 +1,370 @@
+/* ================================================
+   Resume Tailor Demo Component
+   ================================================ */
+
+.rtd-container {
+    width: 100%;
+    max-width: 480px;
+}
+
+/* Window chrome */
+.rtd-window {
+    border-radius: 20px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    box-shadow:
+        0 32px 64px rgba(0, 0, 0, 0.10),
+        0 8px 24px rgba(0, 0, 0, 0.06),
+        inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+/* Title bar */
+.rtd-titlebar {
+    background: rgba(0, 0, 0, 0.04);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.rtd-dots {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.rtd-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: block;
+}
+
+.rtd-dot-red {
+    background: #ff5f56;
+}
+
+.rtd-dot-yellow {
+    background: #ffbd2e;
+}
+
+.rtd-dot-green {
+    background: #27c93f;
+}
+
+.rtd-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #999;
+}
+
+/* Stage indicator bar */
+.rtd-stage-bar {
+    display: flex;
+    gap: 4px;
+    padding: 10px 16px;
+    background: rgba(0, 0, 0, 0.02);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+    overflow-x: auto;
+}
+
+.rtd-stage-pill {
+    font-size: 10px;
+    font-weight: 500;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(0, 0, 0, 0.10);
+    color: #aaa;
+    white-space: nowrap;
+    transition: all 0.3s ease;
+}
+
+.rtd-stage-pill.active {
+    background: #111;
+    color: #fff;
+    border-color: #111;
+}
+
+.rtd-stage-pill.done {
+    background: rgba(34, 197, 94, 0.1);
+    color: #16a34a;
+    border-color: rgba(34, 197, 94, 0.3);
+}
+
+/* Content area */
+.rtd-content {
+    height: 280px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+}
+
+.rtd-stage {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+}
+
+/* ── Stage 0: Upload ── */
+.rtd-upload-box {
+    border: 2px dashed rgba(138, 141, 255, 0.35);
+    border-radius: 16px;
+    padding: 32px;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    background: rgba(138, 141, 255, 0.03);
+}
+
+.rtd-upload-hint {
+    font-size: 13px;
+    color: #888;
+    margin: 0;
+}
+
+.rtd-file-pill {
+    background: #111;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 6px 14px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.rtd-file-size {
+    color: rgba(255, 255, 255, 0.5);
+    font-weight: 400;
+}
+
+/* ── Stage 1: Job URL ── */
+.rtd-input-group {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.rtd-input-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #999;
+}
+
+.rtd-mock-input {
+    background: rgba(0, 0, 0, 0.03);
+    border: 1px solid rgba(0, 0, 0, 0.10);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow: hidden;
+}
+
+.rtd-mock-url {
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-size: 11px;
+    color: #444;
+    white-space: nowrap;
+    overflow: hidden;
+    display: block;
+}
+
+.rtd-cursor {
+    color: #8A8DFF;
+    font-weight: bold;
+    font-size: 14px;
+    flex-shrink: 0;
+}
+
+/* ── Stage 2: Analysis ── */
+.rtd-scan-wrap {
+    position: relative;
+    width: 64px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.rtd-scan-ring {
+    position: absolute;
+    inset: 0;
+    border: 2px solid rgba(138, 141, 255, 0.4);
+    border-radius: 50%;
+}
+
+.rtd-scan-ring-2 {
+    border-color: rgba(138, 141, 255, 0.2);
+}
+
+.rtd-scan-icon {
+    position: relative;
+    z-index: 1;
+    background: rgba(138, 141, 255, 0.1);
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.rtd-analysis-log {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.rtd-log-line {
+    font-size: 11.5px;
+    color: #555;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.rtd-log-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #8A8DFF;
+    flex-shrink: 0;
+}
+
+/* ── Stage 3: Diff + Scores ── */
+.rtd-scores-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+}
+
+.rtd-score-block {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.rtd-score-label {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: #aaa;
+}
+
+.rtd-score-bar-wrap {
+    height: 6px;
+    background: rgba(0, 0, 0, 0.07);
+    border-radius: 99px;
+    overflow: hidden;
+}
+
+.rtd-score-bar {
+    height: 100%;
+    border-radius: 99px;
+}
+
+.rtd-score-bar-bad {
+    background: #ef4444;
+}
+
+.rtd-score-bar-good {
+    background: #22c55e;
+}
+
+.rtd-score-num {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+}
+
+.rtd-score-num-bad {
+    color: #ef4444;
+}
+
+.rtd-score-num-good {
+    color: #16a34a;
+}
+
+.rtd-score-arrow {
+    font-size: 18px;
+    color: #ccc;
+    flex-shrink: 0;
+    padding-top: 12px;
+}
+
+.rtd-diff-view {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.rtd-diff-line {
+    font-size: 11px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    line-height: 1.5;
+}
+
+.rtd-diff-removed {
+    background: rgba(239, 68, 68, 0.08);
+    color: #b91c1c;
+    text-decoration: line-through;
+    border-left: 2px solid #fca5a5;
+}
+
+.rtd-diff-added {
+    background: rgba(34, 197, 94, 0.08);
+    color: #15803d;
+    border-left: 2px solid #86efac;
+}
+
+/* ── Stage 4: Complete ── */
+.rtd-complete-stage {
+    text-align: center;
+    gap: 12px;
+}
+
+.rtd-complete-title {
+    font-size: 17px;
+    font-weight: 600;
+    color: #111;
+    margin: 0;
+}
+
+.rtd-complete-sub {
+    font-size: 12px;
+    color: #888;
+    margin: 0;
+}
+
+.rtd-download-btn {
+    margin-top: 8px;
+    font-size: 13px !important;
+    padding: 10px 20px !important;
+}
