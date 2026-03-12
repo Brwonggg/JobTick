@@ -337,7 +337,7 @@ function ProfileScreen() {
                 {uploadError && <div className="alert alert-error">{uploadError}</div>}
 
                 <div
-                  className={`upload-area ${dragover ? 'dragover' : ''}`}
+                  className={`modern-upload-area ${dragover ? 'dragover' : ''}`}
                   onClick={() => document.getElementById('resume-file').click()}
                   onDragOver={(e) => { e.preventDefault(); setDragover(true); }}
                   onDragLeave={() => setDragover(false)}
@@ -349,9 +349,14 @@ function ProfileScreen() {
                   }}
                 >
                   {uploadFile ? (
-                    <>{uploadFile.name}</>
+                    <div style={{ fontWeight: 600, fontSize: '15px' }}>{uploadFile.name}</div>
                   ) : (
-                    <>Drag & drop your resume here, or click to browse (PDF)</>
+                    <>
+                      <div className="modern-upload-icon">
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                      </div>
+                      <div style={{ fontWeight: 500, fontSize: '14px' }}>Drag & drop your resume here, or click to browse (PDF)</div>
+                    </>
                   )}
                 </div>
                 <input
@@ -415,8 +420,8 @@ function ProfileScreen() {
                 ) : (
                   <div className="resume-list">
                     {resumes.map((resume) => (
-                      <div key={resume._id} className="resume-item-card">
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%' }}>
+                      <div key={resume._id} className="premium-resume-card">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', width: '100%' }}>
                           <input
                             type="checkbox"
                             checked={selectedIds.includes(resume._id)}
@@ -595,9 +600,9 @@ function ProfileScreen() {
 
                 return (
                   <div className="tailor-compare">
-                    <div className="tailor-compare-header">
-                      <div className="tailor-compare-label tailor-compare-label-old">Original</div>
-                      <div className="tailor-compare-label tailor-compare-label-new">Tailored</div>
+                    <div className="tailor-diff-header">
+                      <div className="tailor-diff-original">Original</div>
+                      <div className="tailor-diff-tailored">Tailored</div>
                     </div>
 
                     {expChanged && (
@@ -701,25 +706,23 @@ function ProfileScreen() {
                       Skills and experience gaps to close for this role:
                     </p>
                     {recs.map((rec, i) => (
-                      <div key={i} style={{ marginBottom: i < recs.length - 1 ? '16px' : 0 }}>
-                        <div className="recommendation-group-title">{typeLabels[rec.type] || rec.type}</div>
-                        <div className="recommendation-item">
-                          <div className="recommendation-header">
-                            <strong>{rec.item}</strong>
-                            {rec.time_investment && <span className="recommendation-time">{rec.time_investment}</span>}
-                          </div>
-                          {rec.rationale && <div className="recommendation-rationale">{rec.rationale}</div>}
-                          {rec.action_step && (
-                            <div className="recommendation-action">
-                              <span style={{ fontWeight: 600 }}>Next step: </span>
-                              {rec.action_step.startsWith('http') ? (
-                                <a href={rec.action_step} target="_blank" rel="noopener noreferrer">{rec.action_step}</a>
-                              ) : (
-                                <span>{rec.action_step}</span>
-                              )}
-                            </div>
-                          )}
+                      <div key={i} className="insight-card">
+                        <div className="insight-pill">{typeLabels[rec.type] || rec.type}</div>
+                        <div className="insight-title">
+                          {rec.item}
                         </div>
+                        {rec.time_investment && <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '8px' }}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{verticalAlign: 'middle', marginRight: '4px'}}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>{rec.time_investment}</div>}
+                        {rec.rationale && <div style={{ fontSize: '14px', lineHeight: '1.5', margin: '12px 0', color: 'var(--slate-700)' }}>{rec.rationale}</div>}
+                        {rec.action_step && (
+                          <div style={{ marginTop: '16px', paddingTop: '16px', borderTop: '1px solid var(--border)', fontSize: '14px' }}>
+                            <span style={{ fontWeight: 600, color: 'var(--charcoal)' }}>Next step: </span>
+                            {rec.action_step.startsWith('http') ? (
+                              <a href={rec.action_step} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--blue-600)', textDecoration: 'none' }}>{rec.action_step}</a>
+                            ) : (
+                              <span style={{ color: 'var(--slate-600)' }}>{rec.action_step}</span>
+                            )}
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>

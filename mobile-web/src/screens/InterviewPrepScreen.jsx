@@ -394,7 +394,7 @@ function InterviewPrepScreen() {
             </div>
 
             <textarea
-              className="prep-star-textarea"
+              className="premium-textarea"
               placeholder="Type your answer here... Try to use the STAR method (Situation, Task, Action, Result)."
               value={coachResponse}
               onChange={(e) => setCoachResponse(e.target.value)}
@@ -552,7 +552,7 @@ function InterviewPrepScreen() {
 
         <div className="flashcard-perspective">
           <div
-            className={`flashcard ${flashcardFlipped ? 'flipped' : ''}`}
+            className={`flashcard flashcard-premium ${flashcardFlipped ? 'flipped' : ''}`}
             onClick={() => setFlashcardFlipped(!flashcardFlipped)}
           >
             <div className="flashcard-face flashcard-front">
