@@ -25,7 +25,6 @@ const STEPS = [
       { key: 'minor', label: 'Minor (optional)', type: 'text', required: false, placeholder: 'e.g. Mathematics' },
       { key: 'dates', label: 'Dates', type: 'text', required: true, placeholder: 'e.g. Aug 2019 - May 2023' },
       { key: 'gpa', label: 'GPA (optional)', type: 'text', required: false, placeholder: 'e.g. 3.85/4.0' },
-      { key: 'achievements', label: 'Achievements, Coursework, Leadership', type: 'textarea', required: false, placeholder: 'List academic honors, relevant coursework, clubs, projects...', rows: 4 },
     ],
   },
   {
@@ -81,7 +80,6 @@ function ResumeCreator({ onComplete }) {
         minor: '',
         dates: '',
         gpa: '',
-        achievements: '',
       },
     ],
     experience: [
@@ -235,9 +233,7 @@ Phone: ${formData.personal.phone}${formData.personal.linkedin ? `\nLinkedIn: lin
       const educationText = formData.education.map(edu =>
         `${edu.school}, ${edu.location}
 ${edu.degree}${edu.minor ? `, Minor in ${edu.minor}` : ''}
-${edu.dates}${edu.gpa ? ` | ${edu.gpa} GPA` : ''}
-
-${edu.achievements}`
+${edu.dates}${edu.gpa ? ` | ${edu.gpa} GPA` : ''}`
       ).join('\n\n---\n\n');
 
       // Format multiple experiences

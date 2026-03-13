@@ -396,6 +396,33 @@
   margin-bottom: 12px;
 }
 
+.settings-interval-toggle {
+  display: inline-flex;
+  background: var(--bg-secondary, #f3f4f6);
+  border-radius: 8px;
+  padding: 3px;
+  margin-bottom: 14px;
+  gap: 2px;
+}
+
+.settings-interval-btn {
+  padding: 6px 18px;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  background: transparent;
+  color: var(--text-secondary, #6b7280);
+  transition: all 0.2s ease;
+}
+
+.settings-interval-btn.active {
+  background: #fff;
+  color: var(--text-primary, #111827);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
 .settings-btn {
   width: 100%;
   padding: 10px 16px;
@@ -457,56 +484,6 @@
   background: var(--border);
 }
 
-/* --- DEV ONLY: tier toggle (remove before launch) --- */
-.dev-tier-toggle {
-  border: 2px dashed var(--slate-400);
-  background: var(--snow);
-}
-
-.dev-tier-toggle-btns {
-  display: flex;
-  gap: 8px;
-}
-
-.dev-tier-btn {
-  flex: 1;
-  padding: 8px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--white);
-  color: var(--text);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all var(--transition-fast);
-}
-
-.dev-tier-btn:hover {
-  background: var(--cloud);
-}
-
-.dev-tier-btn.active {
-  background: var(--accent);
-  color: white;
-  border-color: var(--accent);
-}
-
-.dev-tier-btn.reset {
-  background: transparent;
-  color: var(--text-muted);
-  font-weight: 500;
-}
-
-.dev-tier-btn.reset:hover {
-  background: var(--cloud);
-}
-
-.dev-tier-note {
-  margin: 8px 0 0;
-  font-size: 12px;
-  color: var(--text-muted);
-}
-/* --- END DEV ONLY --- */
 
 /* Legacy top-nav classes kept for landing page if needed */
 .top-nav {
@@ -4924,6 +4901,9 @@
 .tracker-cell-salary .notes-display {
   color: var(--text);
 }
+.tracker-cell-title .notes-display {
+  color: var(--text);
+}
 
 .tracker-cell-status {
   position: relative;
@@ -5842,6 +5822,100 @@
 }
 
 /* ── Interview Prep ────────────────────────── */
+
+/* Setup page layout */
+.prep-setup-layout {
+  margin: 0 auto;
+  padding-top: 20vh;
+}
+
+.prep-setup-header {
+  margin-bottom: 28px;
+}
+
+.prep-setup-card {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.prep-setup-card:hover {
+  box-shadow: var(--card-shadow);
+}
+
+.prep-setup-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius);
+  background: var(--accent-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.prep-setup-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.prep-setup-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.prep-flashcard-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: var(--bg-white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.prep-flashcard-btn:hover {
+  border-color: var(--accent-border);
+  color: var(--accent);
+  background: var(--accent-bg);
+}
+
+.prep-flashcard-count {
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 5px;
+}
+
+.prep-setup-tips {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 24px;
+  padding: 0 4px;
+}
+
+.prep-setup-tip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
 
 .prep-tab-bar {
   display: flex;

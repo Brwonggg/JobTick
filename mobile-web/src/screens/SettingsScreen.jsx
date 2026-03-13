@@ -2,7 +2,8 @@ import { useQuery, useAction } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import { useSubscription } from '../hooks/useSubscription';
 import { PolarEmbedCheckout } from '@polar-sh/checkout/embed';
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 
 function SettingsScreen() {
   const user = useQuery(api.users.getCurrentUser);
@@ -10,9 +11,12 @@ function SettingsScreen() {
   const products = useQuery(api.polar.getConfiguredProducts);
   const generateCheckoutLink = useAction(api.polar.generateCheckoutLink);
   const generatePortalUrl = useAction(api.polar.generateCustomerPortalUrl);
+  const [searchParams, setSearchParams] = useSearchParams();
   const [upgradeLoading, setUpgradeLoading] = useState(false);
   const [portalLoading, setPortalLoading] = useState(false);
   const [actionError, setActionError] = useState(null);
+  const [isYearly, setIsYearly] = useState(searchParams.get('interval') === 'yearly');
+  const autoUpgradeTriggered = useRef(false);
 
   if (isLoading || user === undefined) {
     return (
@@ -23,7 +27,8 @@ function SettingsScreen() {
   }
 
   const handleUpgrade = async () => {
-    const productId = products?.premiumMonthly?.id;
+    const product = isYearly ? products?.premiumYearly : products?.premiumMonthly;
+    const productId = product?.id;
     if (!productId) {
       setActionError('Product not configured. Run "npx convex run polar:syncProducts" to sync.');
       return;
@@ -58,6 +63,22 @@ function SettingsScreen() {
       setPortalLoading(false);
     }
   };
+
+  // Auto-trigger checkout when redirected from registration with ?upgrade=true
+  useEffect(() => {
+    if (
+      searchParams.get('upgrade') === 'true' &&
+      !autoUpgradeTriggered.current &&
+      !isPremium &&
+      products &&
+      !isLoading
+    ) {
+      autoUpgradeTriggered.current = true;
+      // Clean up URL params
+      setSearchParams({}, { replace: true });
+      handleUpgrade();
+    }
+  }, [products, isLoading, isPremium]);
 
   return (
     <div className="settings-page">
@@ -131,12 +152,29 @@ function SettingsScreen() {
             <p className="settings-upgrade-text">
               Upgrade to Pro for unlimited access to all features.
             </p>
+            <div className="settings-interval-toggle">
+              <button
+                className={`settings-interval-btn${!isYearly ? ' active' : ''}`}
+                onClick={() => setIsYearly(false)}
+              >
+                Monthly
+              </button>
+              <button
+                className={`settings-interval-btn${isYearly ? ' active' : ''}`}
+                onClick={() => setIsYearly(true)}
+              >
+                Yearly <span style={{ fontSize: '0.75rem', opacity: 0.7 }}>-20%</span>
+              </button>
+            </div>
             <button
               className="settings-btn settings-btn-primary"
               onClick={handleUpgrade}
-              disabled={upgradeLoading || !products?.premiumMonthly}
+              disabled={upgradeLoading || !(isYearly ? products?.premiumYearly : products?.premiumMonthly)}
             >
-              {upgradeLoading ? 'Loading...' : `Upgrade to Pro — ${products?.premiumMonthly?.price ? `$${products.premiumMonthly.price}/mo` : '$20/mo'}`}
+              {upgradeLoading ? 'Loading...' : `Upgrade to Pro — ${isYearly
+                ? (products?.premiumYearly?.price ? `$${products.premiumYearly.price}/mo` : '$16/mo')
+                : (products?.premiumMonthly?.price ? `$${products.premiumMonthly.price}/mo` : '$20/mo')
+              }`}
             </button>
           </div>
         )}

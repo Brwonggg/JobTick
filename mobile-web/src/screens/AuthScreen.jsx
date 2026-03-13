@@ -29,6 +29,13 @@ function AuthScreen() {
   const [registerLoading, setRegisterLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
 
+  const searchParams = new URLSearchParams(location.search);
+  const planParam = searchParams.get('plan');
+  const intervalParam = searchParams.get('interval') || 'monthly';
+  const upgradeRedirect = planParam === 'pro'
+    ? `/settings?upgrade=true&interval=${intervalParam}`
+    : '/home';
+
   useEffect(() => {
     setActiveTab(location.pathname === '/register' ? 'register' : 'login');
   }, [location.pathname]);
@@ -45,7 +52,7 @@ function AuthScreen() {
       await signIn.authenticateWithRedirect({
         strategy: 'oauth_google',
         redirectUrl: '/sso-callback',
-        redirectUrlComplete: '/home',
+        redirectUrlComplete: upgradeRedirect,
       });
     } catch (err) {
       setLoginError(err.errors?.[0]?.message || 'Google sign in failed. Please try again.');
@@ -62,7 +69,7 @@ function AuthScreen() {
       const result = await signIn.create({ identifier: loginEmail, password: loginPassword });
       if (result.status === 'complete') {
         await setSignInActive({ session: result.createdSessionId });
-        navigate('/home', { replace: true });
+        navigate(upgradeRedirect, { replace: true });
       }
     } catch (err) {
       setLoginError(err.errors?.[0]?.message || 'Sign in failed. Please try again.');
@@ -88,7 +95,7 @@ function AuthScreen() {
       });
       if (result.status === 'complete') {
         await setSignUpActive({ session: result.createdSessionId });
-        navigate('/home', { replace: true });
+        navigate(upgradeRedirect, { replace: true });
       } else {
         setRegisterError('Please check your email to verify your account.');
       }

@@ -618,112 +618,85 @@ function InterviewPrepScreen() {
   // Setup view
   return (
     <div className="screen">
-      {/* Centered setup content */}
-      <div style={{
-        minHeight: 'calc(100vh - 120px)',
-        display: 'flex', flexDirection: 'column',
-        alignItems: 'center', justifyContent: 'center',
-      }}>
-        <div style={{ width: '100%', maxWidth: '400px', position: 'relative' }}>
-          {/* Flashcard icon - top right of form area */}
-          {savedScripts?.length > 0 && (
-            <div style={{ position: 'absolute', top: '-48px', right: '0', zIndex: 1 }}>
-              <button
-                onClick={() => { setFlashcardMode(true); setFlashcardIndex(0); setFlashcardFlipped(false); }}
-                style={{
-                  position: 'relative',
-                  background: 'var(--bg-card)', border: '1px solid var(--border)',
-                  borderRadius: '10px', padding: '8px', cursor: 'pointer',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  boxShadow: '0 1px 3px rgba(0,0,0,0.08)',
-                }}
-                title={`Review Flashcards (${savedScripts.length})`}
-              >
-                <svg width="24" height="24" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <defs>
-                    <linearGradient id="fcGrad" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0%" stopColor="#1e3a5f"/>
-                      <stop offset="50%" stopColor="#2563eb"/>
-                      <stop offset="100%" stopColor="#60a5fa"/>
-                    </linearGradient>
-                  </defs>
-                  <rect x="30" y="50" width="42" height="52" rx="6" transform="rotate(-35 30 50)" fill="url(#fcGrad)" stroke="#fff" strokeWidth="3"/>
-                  <rect x="22" y="18" width="42" height="52" rx="6" transform="rotate(-12 22 18)" fill="url(#fcGrad)" stroke="#fff" strokeWidth="3"/>
-                  <rect x="30" y="8" width="42" height="52" rx="6" transform="rotate(8 30 8)" fill="url(#fcGrad)" stroke="#fff" strokeWidth="3"/>
-                </svg>
-              </button>
-              <span style={{
-                position: 'absolute', top: '-7px', right: '-7px',
-                background: '#2563eb', color: '#fff',
-                fontSize: '11px', fontWeight: 700,
-                minWidth: '20px', height: '20px', borderRadius: '50%',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                border: '2px solid var(--bg)', zIndex: 2,
-                pointerEvents: 'none',
-              }}>
-                {savedScripts.length}
-              </span>
-            </div>
-          )}
+      <div className="prep-setup-layout">
+        <div className="card">
+          <div className="card-title">Select Resume</div>
+          <select
+            className="form-select"
+            value={effectiveResumeId || ''}
+            onChange={(e) => setSelectedResumeId(e.target.value || null)}
+          >
+            {resumes.map(r => (
+              <option key={r._id} value={r._id}>
+                {r.title}{r.isMaster ? ' (Master)' : ''}
+              </option>
+            ))}
+          </select>
+        </div>
 
-          {/* Resume selector */}
+        {interviewJobs.length > 0 && (
           <div className="card">
-            <div className="card-title">Select Resume</div>
+            <div className="card-title">Target Job <span style={{ fontWeight: 400, color: 'var(--text-muted)', fontSize: '14px' }}>(optional)</span></div>
             <select
               className="form-select"
-              value={effectiveResumeId || ''}
-              onChange={(e) => setSelectedResumeId(e.target.value || null)}
+              value={selectedJobId || ''}
+              onChange={(e) => setSelectedJobId(e.target.value || null)}
             >
-              {resumes.map(r => (
-                <option key={r._id} value={r._id}>
-                  {r.title}{r.isMaster ? ' (Master)' : ''}
+              <option value="">General prep (no specific job)</option>
+              {interviewJobs.map(j => (
+                <option key={j._id} value={j._id}>
+                  {j.title} at {j.company}
                 </option>
               ))}
             </select>
           </div>
+        )}
 
-          {/* Job selector */}
-          {interviewJobs.length > 0 && (
-            <div className="card">
-              <div className="card-title">Target Job (optional)</div>
-              <select
-                className="form-select"
-                value={selectedJobId || ''}
-                onChange={(e) => setSelectedJobId(e.target.value || null)}
-              >
-                <option value="">General prep (no specific job)</option>
-                {interviewJobs.map(j => (
-                  <option key={j._id} value={j._id}>
-                    {j.title} at {j.company}
-                  </option>
-                ))}
-              </select>
+        {savedScripts?.length > 0 && (
+          <div className="card">
+            <div className="card-title">Flashcard Repository</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {savedScripts.map(script => (
+                <ScriptCard key={script._id} script={script} onDelete={() => removeScript({ id: script._id })} />
+              ))}
             </div>
-          )}
+            <button
+              className="btn btn-outline"
+              style={{ width: '100%', marginTop: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+              onClick={() => { setFlashcardMode(true); setFlashcardIndex(0); setFlashcardFlipped(false); }}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="2" y="4" width="20" height="16" rx="2"/>
+                <path d="M2 8h20"/>
+              </svg>
+              Review Flashcards ({savedScripts.length})
+            </button>
+          </div>
+        )}
 
-          {error && (
-            <div style={{ color: '#EF4444', fontSize: '14px', marginTop: '8px' }}>{error}</div>
-          )}
+        {error && (
+          <div style={{ color: '#EF4444', fontSize: '14px', marginBottom: '8px' }}>{error}</div>
+        )}
 
-          {!isPremium && (
-            <div style={{ marginBottom: '12px' }}>
-              <UpgradePrompt
-                feature="interview preps"
-                remaining={usage?.interviewPrep?.remaining}
-                limit={usage?.interviewPrep?.limit}
-                compact
-              />
-            </div>
-          )}
+        {!isPremium && (
+          <div style={{ marginBottom: '12px' }}>
+            <UpgradePrompt
+              feature="interview preps"
+              remaining={usage?.interviewPrep?.remaining}
+              limit={usage?.interviewPrep?.limit}
+              compact
+            />
+          </div>
+        )}
 
-          <button
-            className="btn btn-primary"
-            onClick={handleGenerate}
-            disabled={generating || !effectiveResumeId}
-          >
-            {generating ? 'Generating prep...' : 'Generate Interview Prep'}
-          </button>
-        </div>
+        <button
+          className="btn btn-primary"
+          style={{ width: '100%' }}
+          onClick={handleGenerate}
+          disabled={generating || !effectiveResumeId}
+        >
+          {generating ? 'Generating prep...' : 'Generate Interview Prep'}
+        </button>
       </div>
 
       {loadingOverlay(generating, 'Preparing Interview Prep', PREP_TIPS[prepTip])}

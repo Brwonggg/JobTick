@@ -357,6 +357,7 @@ ${args.skillsText}
 - If the user mentions metrics or numbers, always include them. If percentages or figures can be reasonably inferred, include them
 - CRITICAL DATE FORMAT: ALL dates must use this exact format: abbreviated month (NO period) + year, separated by en dash. Examples: "Aug 2022 – May 2023", "June 2020 – Present", "Jan 2021 – Dec 2021". Use 3-letter abbreviations (Jan, Feb, Mar, Apr, Aug, Sep, Oct, Nov, Dec) and full names for May, June, July. Always use en dash (–) not hyphen (-). Be consistent across ALL date fields
 - For skills, categorize them appropriately (Languages, Frameworks, Tools, Libraries, Databases, Certifications, or domain-specific categories)
+- CRITICAL: Users may place skills in the wrong category (e.g. Python under Frameworks). You MUST reclassify every skill into its correct category regardless of which section the user placed it in. For example: Python, Java, JavaScript, TypeScript, C++, C, Go, Rust, SQL, R, Swift, Kotlin are Languages. React, Angular, Vue, Next.js, Node.js, Django, Flask, Spring, Express are Frameworks/Libraries. Git, Docker, AWS, Azure, GCP, Linux, Kubernetes, Jenkins, Jira are Tools/Platforms. PostgreSQL, MongoDB, MySQL, Redis, DynamoDB are Databases
 - If dates are not provided, leave the dates field as an empty string "" — never use "Unknown" or placeholder text
 - Return ONLY valid JSON matching the schema below
 

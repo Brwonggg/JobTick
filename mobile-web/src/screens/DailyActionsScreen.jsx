@@ -23,6 +23,12 @@ const TASK_POOL = [
   { id: 18, title: 'Connect with an alumnus at a target company', description: "Find someone from your school who works where you want to apply. Shared background makes them twice as likely to respond — and they can offer a referral or inside perspective.", emoji: '🏫' },
   { id: 19, title: 'Follow up on an unanswered outreach', description: "If it's been 7+ days and you haven't heard back, send a short, friendly follow-up. One sentence is enough — most people simply miss messages, and a single nudge dramatically improves reply rates.", emoji: '🔔' },
   { id: 20, title: 'Check in with an active contact', description: "Already in conversation with someone? A brief, warm check-in every 2–3 weeks keeps the relationship alive. Share a quick update, a win, or something relevant to them — stay top of mind without being pushy.", emoji: '💌' },
+  { id: 21, title: 'Solve a LeetCode problem', description: 'Practice one DSA problem today. Consistency beats cramming — even one problem a day builds the pattern recognition you need to ace technical interviews.', emoji: '🧩' },
+  { id: 22, title: 'Study a NeetCode roadmap topic', description: 'Pick a topic from the NeetCode 150 or Blind 75 and work through it. Following a structured roadmap ensures you systematically cover the most common interview patterns.', emoji: '🗺️' },
+  { id: 23, title: 'Find a GitHub project to build', description: "Browse GitHub trending repos or 'awesome' lists for project inspiration. Building real projects is the fastest way to stand out — recruiters love seeing shipped work.", emoji: '🔧' },
+  { id: 24, title: 'Contribute to an open-source project', description: "Find a 'good first issue' on GitHub and submit a PR. Open-source contributions show collaboration skills and real-world coding ability that no resume bullet can match.", emoji: '🌍' },
+  { id: 25, title: 'Build or push to a personal project', description: 'Spend 30 minutes coding on a side project and push your changes. A visible GitHub commit history signals consistency and passion to recruiters scanning your profile.', emoji: '🛠️' },
+  { id: 26, title: 'Review a system design concept', description: 'Study one system design topic — caching, load balancing, DB sharding, or message queues. Mid-level and senior roles almost always include a system design round.', emoji: '📐' },
 ];
 
 function getDailyTasks(pool, count = 3) {

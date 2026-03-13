@@ -24,7 +24,7 @@ const STATUS_OPTIONS = [
   { value: 'no_reply', label: 'No Reply', color: '#F0F0F0', textColor: '#777' },
 ];
 
-function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryChange, onLocationChange, onNoteSave, onDeleteRequest }) {
+function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryChange, onTitleChange, onLocationChange, onNoteSave, onDeleteRequest }) {
   const navigate = useNavigate();
   const [showDropdown, setShowDropdown] = useState(false);
   const [showTypeDropdown, setShowTypeDropdown] = useState(false);
@@ -32,6 +32,8 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
   const [editingNotes, setEditingNotes] = useState(false);
   const [salary, setSalary] = useState(job?.salaryRange || '');
   const [editingSalary, setEditingSalary] = useState(false);
+  const [title, setTitle] = useState(job?.title || '');
+  const [editingTitle, setEditingTitle] = useState(false);
   const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
   const [typeDropdownPos, setTypeDropdownPos] = useState({ top: 0, left: 0 });
   const badgeRef = useRef(null);
@@ -127,6 +129,13 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
     }
   };
 
+  const handleTitleBlur = () => {
+    setEditingTitle(false);
+    if (title !== (job?.title || '')) {
+      onTitleChange(app.jobId, title);
+    }
+  };
+
   return (
     <tr>
       <td style={{ color: '#aaa', fontSize: '12px', textAlign: 'center' }}>{index}</td>
@@ -165,7 +174,22 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
           {job?.company || '-'}
         </span>
       </td>
-      <td>{job?.title || '-'}</td>
+      <td className="tracker-cell-title">
+        {editingTitle ? (
+          <input
+            className="notes-input"
+            value={title}
+            onChange={e => setTitle(e.target.value)}
+            onBlur={handleTitleBlur}
+            onKeyDown={e => e.key === 'Enter' && e.target.blur()}
+            autoFocus
+          />
+        ) : (
+          <span className="notes-display" onClick={() => setEditingTitle(true)}>
+            {title || '-'}
+          </span>
+        )}
+      </td>
       <td className="tracker-cell-salary">
         {editingSalary ? (
           <input
@@ -370,6 +394,14 @@ function HomeScreen() {
     }
   };
 
+  const handleTitleChange = async (jobId, title) => {
+    try {
+      await updateJob({ id: jobId, title });
+    } catch (err) {
+      console.error('Failed to update title:', err);
+    }
+  };
+
   const handleSalaryChange = async (jobId, salaryRange) => {
     try {
       await updateJob({ id: jobId, salaryRange });
@@ -497,6 +529,7 @@ function HomeScreen() {
                   onStatusChange={handleStatusChange}
                   onTypeChange={handleTypeChange}
                   onSalaryChange={handleSalaryChange}
+                  onTitleChange={handleTitleChange}
                   onLocationChange={handleLocationChange}
                   onNoteSave={handleNoteSave}
                   onDeleteRequest={handleDeleteRequest}

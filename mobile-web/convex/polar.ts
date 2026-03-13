@@ -8,11 +8,13 @@ import { components } from "./_generated/api";
 //   POLAR_ORGANIZATION_TOKEN  — Polar org access token
 //   POLAR_WEBHOOK_SECRET      — Polar webhook signing secret
 //   POLAR_PRODUCT_PREMIUM_MONTHLY — Polar product ID for premium monthly plan
+//   POLAR_PRODUCT_PREMIUM_YEARLY  — Polar product ID for premium yearly plan
 //   POLAR_SERVER (optional)   — "sandbox" or "production" (defaults to "sandbox")
 
 export const polar = new Polar(components.polar, {
   products: {
     premiumMonthly: process.env.POLAR_PRODUCT_PREMIUM_MONTHLY ?? "",
+    premiumYearly: process.env.POLAR_PRODUCT_PREMIUM_YEARLY ?? "",
   },
   getUserInfo: async (ctx) => {
     const identity = await ctx.auth.getUserIdentity();

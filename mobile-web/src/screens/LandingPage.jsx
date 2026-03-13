@@ -403,7 +403,7 @@ function LandingPage() {
                 <li><CheckIcon /> Sankey diagram analytics</li>
                 <li><CheckIcon /> Conversion rate stats</li>
               </ul>
-              <button className="lp-pricing-btn-primary" onClick={() => navigate('/register')}>
+              <button className="lp-pricing-btn-primary" onClick={() => navigate(`/register?plan=pro&interval=${isYearly ? 'yearly' : 'monthly'}`)}>
                 Get started
               </button>
             </motion.div>
