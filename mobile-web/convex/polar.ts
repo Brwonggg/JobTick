@@ -12,6 +12,7 @@ import { components } from "./_generated/api";
 //   POLAR_SERVER (optional)   — "sandbox" or "production" (defaults to "sandbox")
 
 export const polar = new Polar(components.polar, {
+  server: (process.env.POLAR_SERVER as "sandbox" | "production") ?? "sandbox",
   products: {
     premiumMonthly: process.env.POLAR_PRODUCT_PREMIUM_MONTHLY ?? "",
     premiumYearly: process.env.POLAR_PRODUCT_PREMIUM_YEARLY ?? "",

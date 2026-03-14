@@ -1,3 +1,66 @@
+# Deploy mobile-web to Vercel (Production)
+
+## Context
+Deploy the mobile-web React frontend to Vercel for production. The app uses Convex (backend), Clerk (auth), and Polar (payments) — all currently on dev/sandbox. **No code changes needed** — everything is already environment-variable driven.
+
+## Order of Operations
+
+### 1. Clerk → Production
+_Dashboard only — no code changes_
+- [ ] Switch Clerk app to production (or create a production instance)
+- [ ] Note the **production publishable key** (`pk_live_...`)
+- [ ] Note the **production JWT issuer domain**
+- [ ] Set up webhook endpoint:
+  - URL: `https://<prod-convex>.convex.site/clerk-webhook`
+  - Events: `user.created`, `user.updated`
+  - Save the **signing secret** for step 3
+
+### 2. Polar → Production
+_Dashboard only — no code changes_
+- [ ] Switch from sandbox to production in Polar dashboard
+- [ ] Create production products (premium monthly + yearly), note their IDs
+- [ ] Create webhook endpoint:
+  - URL: `https://<prod-convex>.convex.site/polar/events`
+  - Events: `subscription.created`, `subscription.updated`, `subscription.active`, `subscription.canceled`, `subscription.revoked`
+  - Save the **webhook secret** for step 3
+- [ ] Create a production **organization token**
+
+### 3. Convex → Production Deployment
+_CLI + dashboard — no code changes_
+- [ ] Run `cd mobile-web && npx convex deploy --prod`
+- [ ] Set env vars in Convex dashboard (production deployment):
+  - `CLERK_JWT_ISSUER_DOMAIN` — from step 1
+  - `CLERK_WEBHOOK_SECRET` — from step 1 webhook signing secret
+  - `POLAR_ORGANIZATION_TOKEN` — from step 2
+  - `POLAR_WEBHOOK_SECRET` — from step 2
+  - `POLAR_PRODUCT_PREMIUM_MONTHLY` — from step 2 product ID
+  - `POLAR_PRODUCT_PREMIUM_YEARLY` — from step 2 product ID
+  - `POLAR_SERVER` — `production`
+- [ ] Sync Polar products: `CONVEX_DEPLOYMENT=prod:unique-swan-477 npx convex run polar:syncProducts`
+
+### 4. Vercel → Deploy Frontend
+_CLI or dashboard — no code changes_
+- [ ] Create Vercel project (root directory: `mobile-web/`, framework: Vite)
+- [ ] Set env vars in Vercel dashboard (Production):
+  - `VITE_CONVEX_URL` — production Convex URL from step 3
+  - `VITE_CLERK_PUBLISHABLE_KEY` — `pk_live_...` from step 1
+  - `VITE_CONVEX_SITE_URL` — production Convex site URL from step 3
+- [ ] Deploy: `npx vercel --prod`
+
+### 5. Verify
+- [ ] Visit `jobtick.vercel.app`
+- [ ] Sign up via Clerk — confirm user appears in Convex production
+- [ ] Load home screen — confirm Convex queries work
+- [ ] Test subscription checkout — confirm Polar production flow
+- [ ] Check Convex dashboard logs for webhook activity
+
+### When You Add jobtick.dev Later
+- Add custom domain in Vercel dashboard
+- Update Clerk's allowed origins to include `jobtick.dev`
+- No env var or code changes needed
+
+---
+
 # Interview Response Coach Feature
 
 ## Tasks

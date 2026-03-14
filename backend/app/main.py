@@ -17,7 +17,7 @@ from app.core.rate_limit import limiter
 logger = logging.getLogger(__name__)
 from app.api.v1 import api_router
 from app.db.base import engine, Base, SessionLocal
-from app.models.job import Job, JobSource
+from app.models.job import Job, JobSource  # selective import needed for _backfill_ai_briefs
 
 try:
     from apscheduler.schedulers.asyncio import AsyncIOScheduler
@@ -31,6 +31,9 @@ import app.models.resume  # noqa
 import app.models.outcome  # noqa
 import app.models.feedback  # noqa
 import app.models.ai_usage  # noqa
+import app.models.job  # noqa
+import app.models.application  # noqa
+import app.models.score_audit  # noqa
 
 # Create tables in development only; use Alembic migrations in production
 if settings.ENVIRONMENT == "development":

@@ -396,7 +396,9 @@ async def get_sync_status():
 
 
 @router.post("/sync")
+@limiter.limit("2/hour")
 async def sync_jobs(
+    request: Request,
     query: str = "software engineer",
     location: str = "Singapore",
     country: str = "sg",
@@ -424,7 +426,9 @@ async def sync_jobs(
 
 
 @router.post("/regenerate-descriptions")
+@limiter.limit("2/hour")
 async def regenerate_descriptions(
+    request: Request,
     force: bool = False,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)

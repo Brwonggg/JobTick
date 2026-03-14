@@ -4910,6 +4910,15 @@
   color: #000;
 }
 
+.tracker-cell-location {
+  position: relative;
+  white-space: nowrap;
+}
+.location-text {
+  color: var(--text);
+  font-size: 13px;
+}
+
 .tracker-cell-status {
   position: relative;
 }

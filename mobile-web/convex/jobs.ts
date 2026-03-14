@@ -181,6 +181,21 @@ export const updateJob = mutation({
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
 
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_clerkId", (q) => q.eq("clerkId", identity.subject))
+      .unique();
+    if (!user) throw new Error("User not found");
+
+    // Only allow users who have an application for this job to modify it
+    const app = await ctx.db
+      .query("applications")
+      .withIndex("by_userId_jobId", (q) =>
+        q.eq("userId", user._id).eq("jobId", args.id)
+      )
+      .unique();
+    if (!app) throw new Error("Not authorized to modify this job");
+
     const updates: Record<string, unknown> = { updatedAt: Date.now() };
     if (args.jobType !== undefined) updates.jobType = args.jobType;
     if (args.salaryRange !== undefined) updates.salaryRange = args.salaryRange;

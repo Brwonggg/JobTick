@@ -151,6 +151,9 @@ async def upload_resume(
 
     Returns the created resume with parsed data.
     """
+    # Enforce daily quota: free tier gets 5 uploads per day
+    check_daily_ai_quota(db, current_user, "upload", 5)
+
     # Parse the resume file
     result = await parse_resume_file(file)
 
@@ -167,6 +170,7 @@ async def upload_resume(
     db.commit()
     db.refresh(resume)
 
+    log_ai_usage(db, current_user, "upload")
     return resume
 
 
@@ -198,6 +202,9 @@ async def create_resume_from_form_endpoint(
             detail="Please provide information in at least one section."
         )
 
+    # Enforce daily quota: free tier gets 5 form-created resumes per day
+    check_daily_ai_quota(db, current_user, "create_form", 5)
+
     parsed_data = await create_resume_from_form(
         education_text=form_data.education,
         experience_text=form_data.experience,
@@ -216,6 +223,7 @@ async def create_resume_from_form_endpoint(
     db.add(resume)
     db.commit()
     db.refresh(resume)
+    log_ai_usage(db, current_user, "create_form")
     return resume
 
 

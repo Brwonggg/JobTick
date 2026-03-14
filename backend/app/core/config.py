@@ -2,7 +2,7 @@
 Application configuration settings.
 """
 from typing import List, Union
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import field_validator
 
 
@@ -74,9 +74,11 @@ class Settings(BaseSettings):
     # Hunter.io API (for email lookup, optional)
     HUNTER_API_KEY: str = ""
 
-    class Config:
-        env_file = ".env"
-        case_sensitive = True
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        case_sensitive=True,
+        extra="ignore",
+    )
 
 
 settings = Settings()

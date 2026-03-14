@@ -46,7 +46,7 @@ function SettingsScreen() {
     const product = isYearly ? products?.premiumYearly : products?.premiumMonthly;
     const productId = product?.id;
     if (!productId) {
-      setActionError('Product not configured. Run "npx convex run polar:syncProducts" to sync.');
+      setActionError('Subscription plans are temporarily unavailable. Please try again later.');
       return;
     }
     setUpgradeLoading(true);

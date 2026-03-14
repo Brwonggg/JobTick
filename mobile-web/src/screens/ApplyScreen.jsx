@@ -63,7 +63,7 @@ function ApplyScreen() {
         setBriefingError('Failed to generate briefing. Please try again.');
       })
       .finally(() => setBriefingLoading(false));
-  }, [job, jobId, generateInsights, briefingLoading]);
+  }, [job, jobId, generateInsights, briefingLoading, canUseCompanyBriefing]);
 
   // Rotate insight tips while loading
   useEffect(() => {
