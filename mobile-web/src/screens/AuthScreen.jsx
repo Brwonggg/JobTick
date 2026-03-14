@@ -131,7 +131,7 @@ function AuthScreen() {
               Auth, search, and career growth powered by AI.
             </h1>
             <p className="auth-left-desc">
-              We lean on JobTailor AI so every application stays relevant. No clutter, no surprises—just your growth.
+              We lean on JobTick AI so every application stays relevant. No clutter, no surprises—just your growth.
             </p>
           </div>
 
@@ -145,9 +145,9 @@ function AuthScreen() {
         {/* Right panel */}
         <div className="auth-right-panel">
           <div className="auth-header-mini">
-            <img src="/logo.png" alt="JobTailor" className="auth-logo-icon" />
+            <img src="/logo.png" alt="JobTick" className="auth-logo-icon" />
             <div className="auth-brand-info">
-              <h2>JobTailor</h2>
+              <h2>JobTick</h2>
               <p>Your AI career companion</p>
             </div>
           </div>
@@ -259,7 +259,7 @@ function AuthScreen() {
             )}
 
             <div className="auth-footer-text">
-              By continuing you agree to the JobTailor Terms and confirm data is stored privately per-user via secure AI processing.
+              By continuing you agree to the JobTick Terms and confirm data is stored privately per-user via secure AI processing.
             </div>
           </div>
         </div>

@@ -1,6 +1,6 @@
-# JobTailor Backend
+# JobTick Backend
 
-FastAPI backend for the JobTailor job search and resume tailoring application.
+FastAPI backend for the JobTick job search and resume tailoring application.
 
 ## Tech Stack
 
@@ -89,11 +89,11 @@ cp .env.example .env
 
 ```bash
 # Create PostgreSQL database
-createdb jobtailor_db
+createdb jobtick_db
 
 # Or via psql
 psql -U postgres
-CREATE DATABASE jobtailor_db;
+CREATE DATABASE jobtick_db;
 ```
 
 ### 6. Create Database Tables
@@ -218,7 +218,7 @@ alembic upgrade head
 pg_isready
 
 # Test connection
-psql -U postgres -d jobtailor_db
+psql -U postgres -d jobtick_db
 ```
 
 ### Import Errors
@@ -231,4 +231,4 @@ pip install -r requirements.txt
 
 ## License
 
-Proprietary - JobTailor
+Proprietary - JobTick

@@ -1,4 +1,4 @@
-# JobTailor - Quick Start Guide
+# JobTick - Quick Start Guide
 
 ## ✅ What's Running
 
@@ -72,7 +72,7 @@ curl -X POST "http://localhost:8000/api/v1/auth/register" \
 
 ### Backend Structure
 - ✅ FastAPI application running on port 8000
-- ✅ SQLite database (jobtailor.db)
+- ✅ SQLite database (jobtick.db)
 - ✅ User authentication with JWT tokens
 - ✅ Database models (User, Resume, Job, Application)
 - ✅ API endpoints for all core features
@@ -123,7 +123,7 @@ Should return: `{"status":"healthy"}`
 ### View Server Logs
 The server is running in the background. To see logs:
 ```bash
-cd jobtailor/backend
+cd jobtick/backend
 # Logs are in the task output file
 ```
 
@@ -139,7 +139,7 @@ taskkill /PID <process_id> /F
 
 ### Restart the Server
 ```bash
-cd jobtailor/backend
+cd jobtick/backend
 venv\Scripts\activate
 uvicorn app.main:app --reload --port 8000
 ```
@@ -154,7 +154,7 @@ To run the mobile app, you need to:
 
 2. **Set up mobile app:**
    ```bash
-   cd jobtailor/mobile
+   cd jobtick/mobile
    npm install
    npm start
    ```
@@ -175,7 +175,7 @@ To run the mobile app, you need to:
 - Then run the mobile app setup
 
 ### 3. Add Your OpenAI API Key (Optional)
-Edit `jobtailor/backend/.env`:
+Edit `jobtick/backend/.env`:
 ```
 OPENAI_API_KEY=your-actual-api-key-here
 ```
@@ -200,15 +200,15 @@ netstat -ano | findstr :8000
 ### Database errors?
 ```bash
 # Recreate database
-cd jobtailor/backend
-rm jobtailor.db
+cd jobtick/backend
+rm jobtick.db
 venv/Scripts/python.exe init_db.py
 ```
 
 ### Module import errors?
 ```bash
 # Make sure you're in the backend directory
-cd jobtailor/backend
+cd jobtick/backend
 
 # Run with PYTHONPATH
 PYTHONPATH=. venv/Scripts/python.exe app/main.py
@@ -216,14 +216,14 @@ PYTHONPATH=. venv/Scripts/python.exe app/main.py
 
 ## 📚 Documentation
 
-- **Backend README:** [jobtailor/backend/README.md](backend/README.md)
-- **Mobile README:** [jobtailor/mobile/README.md](mobile/README.md)
+- **Backend README:** [jobtick/backend/README.md](backend/README.md)
+- **Mobile README:** [jobtick/mobile/README.md](mobile/README.md)
 - **Product Requirements:** [prd.md](prd.md)
 - **Full Setup Guide:** [GETTING_STARTED.md](GETTING_STARTED.md)
 
 ## 🎉 You're All Set!
 
-Your JobTailor backend is **LIVE** and ready to use!
+Your JobTick backend is **LIVE** and ready to use!
 
 Visit **http://localhost:8000/docs** to start testing the API.
 

@@ -1,4 +1,4 @@
-# JobTailor - Current Status
+# JobTick - Current Status
 
 ## Access Links
 
@@ -26,13 +26,13 @@
 
 ### 1. Start Backend
 ```bash
-cd c:\Users\Brand\jobtailor
+cd c:\Users\Brand\jobtick
 npm run backend
 ```
 
 ### 2. Start Web App
 ```bash
-cd c:\Users\Brand\jobtailor
+cd c:\Users\Brand\jobtick
 npm run web
 ```
 Then open: **http://localhost:3003**
@@ -78,7 +78,7 @@ Then open: **http://localhost:3003**
 ## Project Structure
 
 ```
-jobtailor/
+jobtick/
 ├── backend/           # FastAPI backend
 ├── mobile/            # React Native + Expo app
 ├── mobile-web/        # React + Vite web app

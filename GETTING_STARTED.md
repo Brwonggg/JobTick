@@ -1,10 +1,10 @@
-# JobTailor - Getting Started Guide
+# JobTick - Getting Started Guide
 
-Complete setup guide for the JobTailor application.
+Complete setup guide for the JobTick application.
 
 ## Overview
 
-JobTailor is a job search application with AI-powered resume tailoring, consisting of:
+JobTick is a job search application with AI-powered resume tailoring, consisting of:
 - **Backend:** FastAPI (Python) - REST API
 - **Mobile:** React Native with Expo - iOS & Android app
 - **Database:** PostgreSQL
@@ -39,7 +39,7 @@ JobTailor is a job search application with AI-powered resume tailoring, consisti
 ## Project Structure
 
 ```
-jobtailor/
+jobtick/
 ├── backend/          # FastAPI backend
 │   ├── app/
 │   │   ├── api/      # API endpoints
@@ -67,7 +67,7 @@ jobtailor/
 #### 1.1 Create Virtual Environment
 
 ```bash
-cd jobtailor/backend
+cd jobtick/backend
 
 # Create virtual environment
 python -m venv venv
@@ -89,11 +89,11 @@ pip install -r requirements.txt
 
 ```bash
 # Create database
-createdb jobtailor_db
+createdb jobtick_db
 
 # Or via psql:
 psql -U postgres
-CREATE DATABASE jobtailor_db;
+CREATE DATABASE jobtick_db;
 \q
 ```
 
@@ -104,7 +104,7 @@ CREATE DATABASE jobtailor_db;
 cp .env.example .env
 
 # Edit .env file and set:
-# - DATABASE_URL=postgresql://postgres:yourpassword@localhost/jobtailor_db
+# - DATABASE_URL=postgresql://postgres:yourpassword@localhost/jobtick_db
 # - SECRET_KEY (generate with: openssl rand -hex 32)
 # - OPENAI_API_KEY=your-openai-api-key
 ```
@@ -146,7 +146,7 @@ uvicorn app.main:app --reload
 #### 2.1 Install Node.js Dependencies
 
 ```bash
-cd jobtailor/mobile
+cd jobtick/mobile
 
 # Install packages
 npm install
@@ -293,12 +293,12 @@ Solution:
 
 ```bash
 # Terminal 1: Start backend
-cd jobtailor/backend
+cd jobtick/backend
 source venv/bin/activate  # or venv\Scripts\activate on Windows
 python app/main.py
 
 # Terminal 2: Start mobile app
-cd jobtailor/mobile
+cd jobtick/mobile
 npm start
 ```
 
@@ -438,4 +438,4 @@ Since you're bootstrapping (<$500/month):
 
 You now have a fully functional development environment. Start building features according to the [prd.md](prd.md) timeline!
 
-Good luck with JobTailor! 🚀
+Good luck with JobTick! 🚀

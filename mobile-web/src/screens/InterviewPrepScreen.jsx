@@ -56,7 +56,7 @@ const PREP_TIPS = [
   'Finalizing your interview prep package...',
 ];
 
-const STORAGE_KEY = 'jobtailor-interview-prep';
+const STORAGE_KEY = 'jobtick-interview-prep';
 
 function loadSaved() {
   try {

@@ -1,8 +1,8 @@
-# JobTailor V1 - Resume Parsing & AI Tailoring
+# JobTick V1 - Resume Parsing & AI Tailoring
 
 ## What's New in V1
 
-I've successfully implemented the core AI features for JobTailor:
+I've successfully implemented the core AI features for JobTick:
 
 ### Features Implemented
 

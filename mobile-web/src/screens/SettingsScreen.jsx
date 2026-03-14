@@ -18,6 +18,22 @@ function SettingsScreen() {
   const [isYearly, setIsYearly] = useState(searchParams.get('interval') === 'yearly');
   const autoUpgradeTriggered = useRef(false);
 
+  // Auto-trigger checkout when redirected from registration with ?upgrade=true
+  useEffect(() => {
+    if (
+      searchParams.get('upgrade') === 'true' &&
+      !autoUpgradeTriggered.current &&
+      !isPremium &&
+      products &&
+      !isLoading
+    ) {
+      autoUpgradeTriggered.current = true;
+      // Clean up URL params
+      setSearchParams({}, { replace: true });
+      handleUpgrade();
+    }
+  }, [products, isLoading, isPremium]);
+
   if (isLoading || user === undefined) {
     return (
       <div className="settings-page">
@@ -63,22 +79,6 @@ function SettingsScreen() {
       setPortalLoading(false);
     }
   };
-
-  // Auto-trigger checkout when redirected from registration with ?upgrade=true
-  useEffect(() => {
-    if (
-      searchParams.get('upgrade') === 'true' &&
-      !autoUpgradeTriggered.current &&
-      !isPremium &&
-      products &&
-      !isLoading
-    ) {
-      autoUpgradeTriggered.current = true;
-      // Clean up URL params
-      setSearchParams({}, { replace: true });
-      handleUpgrade();
-    }
-  }, [products, isLoading, isPremium]);
 
   return (
     <div className="settings-page">

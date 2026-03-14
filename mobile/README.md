@@ -1,6 +1,6 @@
-# JobTailor Mobile App
+# JobTick Mobile App
 
-React Native mobile application for JobTailor, built with Expo.
+React Native mobile application for JobTick, built with Expo.
 
 ## Tech Stack
 
@@ -55,7 +55,7 @@ mobile/
 
 2. **Navigate to mobile directory:**
    ```bash
-   cd jobtailor/mobile
+   cd jobtick/mobile
    ```
 
 3. **Install dependencies:**
@@ -242,4 +242,4 @@ This is a solo project, but the structure is ready for collaboration:
 
 ## License
 
-Proprietary - JobTailor
+Proprietary - JobTick

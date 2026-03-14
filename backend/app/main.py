@@ -1,5 +1,5 @@
 """
-JobTailor FastAPI Application
+JobTick FastAPI Application
 Main application entry point.
 """
 import logging

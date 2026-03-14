@@ -46,7 +46,7 @@ const RegisterScreen = ({ navigation }: any) => {
           Create Account
         </Text>
         <Text variant="bodyLarge" style={styles.subtitle}>
-          Join JobTailor today
+          Join JobTick today
         </Text>
 
         <TextInput

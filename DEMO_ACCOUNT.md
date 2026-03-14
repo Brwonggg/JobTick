@@ -238,7 +238,7 @@ For full AI features - Yes, add your OpenAI key to `.env`
 **A:** Yes! Create as many as you want for testing.
 
 ### Q: Will my data persist?
-**A:** Yes! It's stored in SQLite database at `backend/jobtailor.db`
+**A:** Yes! It's stored in SQLite database at `backend/jobtick.db`
 
 ### Q: Can I delete my account?
 **A:** Not yet in the UI, but you can register new ones anytime.

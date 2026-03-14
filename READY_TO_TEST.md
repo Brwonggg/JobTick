@@ -1,4 +1,4 @@
-# 🎉 JobTailor App - Ready to Test!
+# 🎉 JobTick App - Ready to Test!
 
 ## ✅ All Systems Operational
 
@@ -139,7 +139,7 @@ Expected: ❌ Error: "Email already registered"
 
 ### Database
 - **Type:** SQLite
-- **Location:** backend/jobtailor.db
+- **Location:** backend/jobtick.db
 - **Users:** 2 demo accounts created
 
 ### Tech Stack
@@ -252,7 +252,7 @@ curl http://localhost:3000
 - Email: demo@example.com
 - Password: password123
 
-**Enjoy exploring your JobTailor app!**
+**Enjoy exploring your JobTick app!**
 
 ---
 

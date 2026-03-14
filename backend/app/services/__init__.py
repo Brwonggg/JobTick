@@ -1,4 +1,4 @@
-"""Services module for JobTailor backend."""
+"""Services module for JobTick backend."""
 
 from app.services.storage import save_upload_file, delete_file, validate_file
 from app.services.document_parser import extract_text_from_file, clean_text

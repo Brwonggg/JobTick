@@ -1,7 +1,7 @@
 {
-  "name": "jobtailor-mobile-web",
+  "name": "jobtick-mobile-web",
   "version": "1.0.0",
-  "description": "JobTailor Mobile Web App",
+  "description": "JobTick Mobile Web App",
   "private": true,
   "dependencies": {
     "@clerk/clerk-react": "^5.61.1",

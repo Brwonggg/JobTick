@@ -68,7 +68,7 @@ If you have an iOS or Android phone:
    const API_URL = 'http://YOUR-COMPUTER-IP:8000/api/v1';
    // Find your IP with: ipconfig (Windows)
    ```
-4. Run: `cd jobtailor/mobile && npx expo start --tunnel`
+4. Run: `cd jobtick/mobile && npx expo start --tunnel`
 5. Scan QR code with Expo Go app
 
 ### Option 4: Downgrade Expo (If needed)
@@ -76,7 +76,7 @@ If you have an iOS or Android phone:
 If you need the web version urgently:
 
 ```bash
-cd jobtailor/mobile
+cd jobtick/mobile
 npm install -g expo-cli@6.3.10
 npx expo start --web
 ```
@@ -86,7 +86,7 @@ npx expo start --web
 Alternative approach bypassing Expo:
 
 ```bash
-cd jobtailor/mobile
+cd jobtick/mobile
 npm install --save-dev @expo/webpack-config
 npx expo start --web
 ```

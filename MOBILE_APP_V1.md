@@ -1,8 +1,8 @@
-# JobTailor Mobile App V1 - User Experience
+# JobTick Mobile App V1 - User Experience
 
 ## 🎉 Your Complete Mobile App is Ready!
 
-I've built a fully functional mobile web app that you can use right now in your browser. This is what users will experience when using JobTailor!
+I've built a fully functional mobile web app that you can use right now in your browser. This is what users will experience when using JobTick!
 
 ---
 
@@ -134,7 +134,7 @@ Three options with visual cards:
   - Advanced analytics
   - No ads
   - $9.99/month
-- About JobTailor
+- About JobTick
 - Logout button
 
 ---
@@ -329,7 +329,7 @@ All features connect to your FastAPI backend:
 ## 🎓 What You Can Learn From This
 
 ### User Experience Insights
-- See how users will interact with JobTailor
+- See how users will interact with JobTick
 - Understand the complete user journey
 - Test the AI tailoring levels
 - Experience the value proposition
@@ -385,6 +385,6 @@ This is your **V1 MVP** - ready to demo, test with users, and iterate on!
 
 ---
 
-**🎉 Congratulations! You now have a complete JobTailor mobile app experience!**
+**🎉 Congratulations! You now have a complete JobTick mobile app experience!**
 
 **Open it now:** http://localhost:3000

@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "JobTailor",
-    "slug": "jobtailor",
+    "name": "JobTick",
+    "slug": "jobtick",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -16,14 +16,14 @@
     ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.jobtailor.app"
+      "bundleIdentifier": "com.jobtick.app"
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#1E40AF"
       },
-      "package": "com.jobtailor.app",
+      "package": "com.jobtick.app",
       "permissions": [
         "READ_EXTERNAL_STORAGE",
         "WRITE_EXTERNAL_STORAGE"

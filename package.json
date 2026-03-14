@@ -1,7 +1,7 @@
 {
-  "name": "jobtailor",
+  "name": "jobtick",
   "version": "1.0.0",
-  "description": "JobTailor - AI Resume Tailoring App (Web + Mobile)",
+  "description": "JobTick - AI Resume Tailoring App (Web + Mobile)",
   "private": true,
   "scripts": {
     "backend": "cd backend && python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000",

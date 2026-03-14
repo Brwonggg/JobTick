@@ -160,7 +160,7 @@ function LandingPage() {
         <div className="lp-header-inner">
           <div className="lp-header-left">
             <div className="lp-logo" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
-              <img src="/logo.png" alt="JobTailor" className="lp-logo-img" />
+              <img src="/logo.png" alt="JobTick" className="lp-logo-img" />
             </div>
 
             <nav className="lp-nav">
@@ -222,7 +222,6 @@ function LandingPage() {
                   <button className="lp-btn-start" onClick={() => navigate('/register')}>
                     Start Free <ArrowRightIcon />
                   </button>
-                  <span className="lp-hero-note">Complete your setup to unlock your theme.</span>
                 </motion.div>
               </div>
 
@@ -411,20 +410,6 @@ function LandingPage() {
         </section>
       </main>
 
-      {/* Footer */}
-      <footer className="lp-footer">
-        <div className="lp-footer-inner">
-          <div className="lp-footer-logo">
-            <img src="/logo.png" alt="JobTailor" className="lp-logo-img lp-footer-logo-img" />
-          </div>
-          <div className="lp-footer-links">
-            <a href="#">Privacy</a>
-            <a href="#">Terms</a>
-            <a href="#">Twitter</a>
-          </div>
-          <p className="lp-footer-copy">Made with intention · Built for flow.</p>
-        </div>
-      </footer>
     </div>
   );
 }
