@@ -113,7 +113,7 @@ function drawSectionHeader(doc, title, y) {
   doc.setLineWidth(0.75);
   doc.setDrawColor(0, 0, 0);
   doc.line(MARGIN_LEFT, y, PAGE_W - MARGIN_RIGHT, y);
-  y += 10;
+  y += 14;
   return y;
 }
 

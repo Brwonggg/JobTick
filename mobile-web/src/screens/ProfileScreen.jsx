@@ -57,7 +57,15 @@ function ProfileScreen() {
 
   // Convex reactive queries
   const resumes = useQuery(api.resumes.list) ?? [];
+  const jobs = useQuery(api.jobs.list, { limit: 100 }) ?? [];
+  const applications = useQuery(api.applications.list) ?? [];
   const loading = resumes === undefined;
+
+  // Applied jobs with URLs (for tailor dropdown, same order as applied jobs table)
+  const appliedJobOptions = applications
+    .filter(a => a.status !== 'saved')
+    .map(a => jobs.find(j => j._id === a.jobId))
+    .filter(j => j && j.sourceUrl);
 
   // Convex mutations
   const generateUploadUrl = useMutation(api.resumes.generateUploadUrl);
@@ -71,6 +79,17 @@ function ProfileScreen() {
   useEffect(() => {
     if (resumes.length > 0 && !selectedResume) {
       setSelectedResume(resumes[0]._id);
+    }
+  }, [resumes]);
+
+  // Sync master resume from DB (source of truth) into local state
+  useEffect(() => {
+    if (resumes.length > 0) {
+      const dbMaster = resumes.find(r => r.isMaster);
+      if (dbMaster) {
+        setMasterResumeId(dbMaster._id);
+        localStorage.setItem('masterResumeId', dbMaster._id);
+      }
     }
   }, [resumes]);
 
@@ -176,21 +195,28 @@ function ProfileScreen() {
   };
 
   const setAsMasterResume = async (resumeId) => {
+    const prevMasterId = masterResumeId;
     const isToggleOff = masterResumeId === resumeId;
-    // Unset previous master
-    if (masterResumeId && masterResumeId !== resumeId) {
-      await updateResume({ id: masterResumeId, isMaster: false });
-    }
-    if (isToggleOff) {
-      // Toggling off
-      setMasterResumeId(null);
-      localStorage.removeItem('masterResumeId');
-      await updateResume({ id: resumeId, isMaster: false });
-    } else {
-      // Setting new master
-      setMasterResumeId(resumeId);
-      localStorage.setItem('masterResumeId', resumeId);
-      await updateResume({ id: resumeId, isMaster: true });
+    try {
+      if (isToggleOff) {
+        setMasterResumeId(null);
+        localStorage.removeItem('masterResumeId');
+        await updateResume({ id: resumeId, isMaster: false });
+      } else {
+        // Unset previous master
+        if (masterResumeId && masterResumeId !== resumeId) {
+          await updateResume({ id: masterResumeId, isMaster: false });
+        }
+        setMasterResumeId(resumeId);
+        localStorage.setItem('masterResumeId', resumeId);
+        await updateResume({ id: resumeId, isMaster: true });
+      }
+    } catch (err) {
+      // Revert on failure
+      setMasterResumeId(prevMasterId);
+      if (prevMasterId) localStorage.setItem('masterResumeId', prevMasterId);
+      else localStorage.removeItem('masterResumeId');
+      showToast('Failed to update master resume');
     }
   };
 
@@ -905,6 +931,32 @@ function ProfileScreen() {
 
                   <div className="card">
                     <div className="card-title">Job URL</div>
+                    {appliedJobOptions.length > 0 && (
+                      <div style={{
+                        maxHeight: '180px',
+                        overflowY: 'auto',
+                        border: '1.5px solid var(--border)',
+                        borderRadius: 'var(--radius)',
+                        marginBottom: '8px',
+                        fontSize: '15px',
+                      }}>
+                        {appliedJobOptions.map(j => (
+                          <div
+                            key={j._id}
+                            onClick={() => setJobUrl(j.sourceUrl)}
+                            style={{
+                              padding: '10px 16px',
+                              cursor: 'pointer',
+                              borderBottom: '1px solid var(--border)',
+                            }}
+                            onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-secondary, #f5f5f5)'}
+                            onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                          >
+                            {j.company} — {j.title}
+                          </div>
+                        ))}
+                      </div>
+                    )}
                     <input
                       type="url"
                       className="form-input"

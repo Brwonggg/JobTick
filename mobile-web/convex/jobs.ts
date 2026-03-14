@@ -174,6 +174,8 @@ export const updateJob = mutation({
     salaryRange: v.optional(v.string()),
     location: v.optional(v.string()),
     title: v.optional(v.string()),
+    company: v.optional(v.string()),
+    sourceUrl: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
@@ -184,8 +186,33 @@ export const updateJob = mutation({
     if (args.salaryRange !== undefined) updates.salaryRange = args.salaryRange;
     if (args.location !== undefined) updates.location = args.location;
     if (args.title !== undefined) updates.title = args.title;
+    if (args.company !== undefined) updates.company = args.company;
+    if (args.sourceUrl !== undefined) updates.sourceUrl = args.sourceUrl;
 
     await ctx.db.patch(args.id, updates);
+  },
+});
+
+export const createManualJob = mutation({
+  args: {},
+  returns: v.id("jobs"),
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Not authenticated");
+
+    const now = Date.now();
+    return await ctx.db.insert("jobs", {
+      externalId: `manual-${now}-${Math.random().toString(36).slice(2, 8)}`,
+      source: "manual",
+      title: "",
+      company: "",
+      description: "",
+      jobType: "Full-time",
+      postedAt: now,
+      isActive: true,
+      createdAt: now,
+      updatedAt: now,
+    });
   },
 });
 

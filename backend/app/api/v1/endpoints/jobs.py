@@ -3,7 +3,8 @@ Job management endpoints.
 """
 import re
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from app.core.rate_limit import limiter
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, and_
 
@@ -18,6 +19,7 @@ from app.models.job import JobType
 from app.services.job_aggregator import JobAggregatorService, clean_title, generate_ai_brief, generate_ai_description, TECH_SKILLS, SOFT_SKILLS
 from app.services.company_insights import generate_company_insights
 from app.core.config import settings
+from app.core.ai_quota import check_daily_ai_quota, log_ai_usage
 
 router = APIRouter()
 
@@ -496,7 +498,9 @@ async def get_job_match(
 
 
 @router.get("/{job_id}/insights")
+@limiter.limit("10/minute")
 async def get_job_insights(
+    request: Request,
     job_id: str,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
@@ -526,6 +530,9 @@ async def get_job_insights(
     if cache_key in _insights_cache:
         return _insights_cache[cache_key]
 
+    # Enforce daily quota: free tier gets 10 insights per day
+    check_daily_ai_quota(db, current_user, "insights", 10)
+
     # Generate and cache insights
     insights = await generate_company_insights(job, university=university)
 
@@ -551,4 +558,5 @@ async def get_job_insights(
     insights["key_people"] = key_people
 
     _insights_cache[cache_key] = insights
+    log_ai_usage(db, current_user, "insights")
     return insights

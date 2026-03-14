@@ -24,7 +24,7 @@ const STATUS_OPTIONS = [
   { value: 'no_reply', label: 'No Reply', color: '#F0F0F0', textColor: '#777' },
 ];
 
-function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryChange, onTitleChange, onLocationChange, onNoteSave, onDeleteRequest }) {
+function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryChange, onTitleChange, onLocationChange, onCompanyChange, onLinkChange, onNoteSave, onDeleteRequest }) {
   const navigate = useNavigate();
   const [showDropdown, setShowDropdown] = useState(false);
   const [showTypeDropdown, setShowTypeDropdown] = useState(false);
@@ -34,6 +34,10 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
   const [editingSalary, setEditingSalary] = useState(false);
   const [title, setTitle] = useState(job?.title || '');
   const [editingTitle, setEditingTitle] = useState(false);
+  const [company, setCompany] = useState(job?.company || '');
+  const [editingCompany, setEditingCompany] = useState(false);
+  const [linkUrl, setLinkUrl] = useState(job?.sourceUrl || '');
+  const [editingLink, setEditingLink] = useState(false);
   const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
   const [typeDropdownPos, setTypeDropdownPos] = useState({ top: 0, left: 0 });
   const badgeRef = useRef(null);
@@ -136,16 +140,35 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
     }
   };
 
+  const handleCompanyBlur = () => {
+    setEditingCompany(false);
+    if (company !== (job?.company || '')) {
+      onCompanyChange(app.jobId, company);
+    }
+  };
+
+  const handleLinkSave = () => {
+    setEditingLink(false);
+    if (linkUrl !== (job?.sourceUrl || '')) {
+      onLinkChange(app.jobId, linkUrl);
+    }
+  };
+
+  const handleLinkCancel = () => {
+    setEditingLink(false);
+    setLinkUrl(job?.sourceUrl || '');
+  };
+
   return (
     <tr>
-      <td style={{ color: '#aaa', fontSize: '12px', textAlign: 'center' }}>{index}</td>
+      <td style={{ color: '#aaa', fontSize: '12px', textAlign: 'center', cursor: 'pointer' }} onClick={() => navigate(`/apply/${app.jobId}`, { state: { job } })}>{index}</td>
       <td className="tracker-cell-type">
         <div className="status-badge-wrapper">
           <span
             ref={typeBadgeRef}
             className="status-badge"
             style={{ background: currentType.color, color: currentType.textColor }}
-            onClick={handleTypeBadgeClick}
+            onClick={e => { e.stopPropagation(); handleTypeBadgeClick(); }}
           >
             {currentType.label} ▾
           </span>
@@ -160,7 +183,7 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
                   key={opt.value}
                   className="status-dropdown-item"
                   style={{ background: opt.color, color: opt.textColor }}
-                  onClick={() => { setOptimisticType(opt.value); onTypeChange(app.jobId, opt.value); setShowTypeDropdown(false); }}
+                  onClick={e => { e.stopPropagation(); setOptimisticType(opt.value); onTypeChange(app.jobId, opt.value); setShowTypeDropdown(false); }}
                 >
                   {opt.label}
                 </div>
@@ -170,9 +193,21 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
         </div>
       </td>
       <td className="tracker-cell-company">
-        <span style={{ cursor: 'pointer' }} onClick={() => navigate(`/apply/${app.jobId}`, { state: { job } })}>
-          {job?.company || '-'}
-        </span>
+        {editingCompany ? (
+          <input
+            className="notes-input"
+            value={company}
+            onChange={e => setCompany(e.target.value)}
+            onBlur={handleCompanyBlur}
+            onKeyDown={e => e.key === 'Enter' && e.target.blur()}
+            onClick={e => e.stopPropagation()}
+            autoFocus
+          />
+        ) : (
+          <span className="notes-display" onClick={e => { e.stopPropagation(); setEditingCompany(true); }}>
+            {company || '-'}
+          </span>
+        )}
       </td>
       <td className="tracker-cell-title">
         {editingTitle ? (
@@ -182,10 +217,11 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
             onChange={e => setTitle(e.target.value)}
             onBlur={handleTitleBlur}
             onKeyDown={e => e.key === 'Enter' && e.target.blur()}
+            onClick={e => e.stopPropagation()}
             autoFocus
           />
         ) : (
-          <span className="notes-display" onClick={() => setEditingTitle(true)}>
+          <span className="notes-display" onClick={e => { e.stopPropagation(); setEditingTitle(true); }}>
             {title || '-'}
           </span>
         )}
@@ -198,10 +234,11 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
             onChange={e => setSalary(e.target.value)}
             onBlur={handleSalaryBlur}
             onKeyDown={e => e.key === 'Enter' && e.target.blur()}
+            onClick={e => e.stopPropagation()}
             autoFocus
           />
         ) : (
-          <span className="notes-display" onClick={() => setEditingSalary(true)}>
+          <span className="notes-display" onClick={e => { e.stopPropagation(); setEditingSalary(true); }}>
             {salary || '-'}
           </span>
         )}
@@ -212,7 +249,7 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
             ref={badgeRef}
             className="status-badge"
             style={{ background: currentStatus.color, color: currentStatus.textColor }}
-            onClick={handleBadgeClick}
+            onClick={e => { e.stopPropagation(); handleBadgeClick(); }}
           >
             {currentStatus.label} ▾
           </span>
@@ -227,7 +264,7 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
                   key={opt.value}
                   className="status-dropdown-item"
                   style={{ background: opt.color, color: opt.textColor }}
-                  onClick={() => { setOptimisticStatus(opt.value); onStatusChange(app._id, opt.value, app.appliedAt); setShowDropdown(false); }}
+                  onClick={e => { e.stopPropagation(); setOptimisticStatus(opt.value); onStatusChange(app._id, opt.value, app.appliedAt); setShowDropdown(false); }}
                 >
                   {opt.label}
                 </div>
@@ -242,14 +279,14 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
             ref={locationBadgeRef}
             className="location-text"
             style={{ cursor: 'pointer' }}
-            onClick={handleLocationBadgeClick}
+            onClick={e => { e.stopPropagation(); handleLocationBadgeClick(); }}
           >
             {optimisticLocation || job?.location || '-'}
           </span>
           {showLocationDropdown && (() => {
             const loc = optimisticLocation || job?.location || '';
             const options = ['Remote', 'Hybrid'];
-            if (loc && loc !== 'Remote' && loc !== 'Hybrid') options.push(loc);
+            const customLoc = (loc && loc !== 'Remote' && loc !== 'Hybrid') ? loc : '';
             return (
               <div
                 ref={locationDropdownRef}
@@ -261,20 +298,42 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
                     key={opt}
                     className="status-dropdown-item"
                     style={{ background: opt === loc ? '#E0E7FF' : '#fff', color: '#333' }}
-                    onClick={() => { setOptimisticLocation(opt); onLocationChange(app.jobId, opt); setShowLocationDropdown(false); }}
+                    onClick={e => { e.stopPropagation(); setOptimisticLocation(opt); onLocationChange(app.jobId, opt); setShowLocationDropdown(false); }}
                   >
                     {opt}
                   </div>
                 ))}
+                <div style={{ padding: '4px 8px', borderTop: '1px solid #eee' }}>
+                  <input
+                    type="text"
+                    placeholder="Type location..."
+                    defaultValue={customLoc}
+                    autoFocus={false}
+                    onClick={e => e.stopPropagation()}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter' && e.target.value.trim()) {
+                        const val = e.target.value.trim();
+                        setOptimisticLocation(val);
+                        onLocationChange(app.jobId, val);
+                        setShowLocationDropdown(false);
+                      }
+                    }}
+                    style={{
+                      width: '100%', padding: '6px 8px', border: '1px solid #ddd',
+                      borderRadius: '4px', fontSize: '12px', fontFamily: 'inherit',
+                      boxSizing: 'border-box',
+                    }}
+                  />
+                </div>
               </div>
             );
           })()}
         </div>
       </td>
-      <td>{app.appliedAt ? new Date(app.appliedAt).toLocaleDateString() : '-'}</td>
+      <td>{app.appliedAt ? new Date(app.appliedAt).toLocaleDateString(undefined, { year: '2-digit', month: 'numeric', day: 'numeric' }) : '-'}</td>
       <td className="tracker-cell-notes">
-        <span className="notes-display" onClick={() => setEditingNotes(true)}>
-          {notes || 'Click to add...'}
+        <span className="notes-display" data-tooltip={notes || undefined} onClick={e => { e.stopPropagation(); setEditingNotes(true); }}>
+          {notes ? notes.split('\n')[0] : 'Click to add...'}
         </span>
         {editingNotes && (
           <div className="confirm-overlay" onClick={handleNoteClose}>
@@ -296,19 +355,47 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
       </td>
       <td style={{ textAlign: 'center' }}>
         {job?.sourceUrl ? (
-          <a href={job.sourceUrl} target="_blank" rel="noopener noreferrer" title={job.sourceUrl} style={{ color: '#3B82F6' }}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
-              <polyline points="15 3 21 3 21 9"/>
-              <line x1="10" y1="14" x2="21" y2="3"/>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}>
+            <a href={job.sourceUrl} target="_blank" rel="noopener noreferrer" title={job.sourceUrl} style={{ color: '#3B82F6' }} onClick={e => e.stopPropagation()}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+                <polyline points="15 3 21 3 21 9"/>
+                <line x1="10" y1="14" x2="21" y2="3"/>
+              </svg>
+            </a>
+          </div>
+        ) : job?.source === 'manual' ? (
+          <button onClick={e => { e.stopPropagation(); setEditingLink(true); }} title="Add link" style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '2px', color: '#94A3B8' }}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
             </svg>
-          </a>
+          </button>
         ) : '-'}
+        {editingLink && (
+          <div className="confirm-overlay" onClick={handleLinkCancel}>
+            <div className="confirm-dialog" onClick={e => e.stopPropagation()}>
+              <div className="confirm-title">Add Link</div>
+              <input
+                className="form-input"
+                value={linkUrl}
+                onChange={e => setLinkUrl(e.target.value)}
+                onKeyDown={e => e.key === 'Enter' && handleLinkSave()}
+                placeholder="Paste URL..."
+                autoFocus
+                style={{ marginBottom: '16px' }}
+              />
+              <div className="confirm-actions">
+                <button className="confirm-btn confirm-btn-cancel" onClick={handleLinkCancel}>Cancel</button>
+                <button className="confirm-btn confirm-btn-delete" style={{ background: '#3B82F6' }} onClick={handleLinkSave}>Save</button>
+              </div>
+            </div>
+          </div>
+        )}
       </td>
       <td className="tracker-cell-actions">
         <button
           className="delete-row-btn"
-          onClick={() => onDeleteRequest(app._id, job?.title || '', job?.company || '')}
+          onClick={e => { e.stopPropagation(); onDeleteRequest(app._id, job?.title || '', job?.company || ''); }}
           title="Delete"
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -344,6 +431,8 @@ function HomeScreen() {
   const updateApplication = useMutation(api.applications.update);
   const removeApplication = useMutation(api.applications.remove);
   const updateJob = useMutation(api.jobs.updateJob);
+  const createManualJob = useMutation(api.jobs.createManualJob);
+  const createApplication = useMutation(api.applications.create);
 
   const loading = allJobsQuery === undefined || applicationsQuery === undefined;
 
@@ -415,6 +504,31 @@ function HomeScreen() {
       await updateJob({ id: jobId, location });
     } catch (err) {
       console.error('Failed to update location:', err);
+    }
+  };
+
+  const handleCompanyChange = async (jobId, company) => {
+    try {
+      await updateJob({ id: jobId, company });
+    } catch (err) {
+      console.error('Failed to update company:', err);
+    }
+  };
+
+  const handleLinkChange = async (jobId, sourceUrl) => {
+    try {
+      await updateJob({ id: jobId, sourceUrl });
+    } catch (err) {
+      console.error('Failed to update link:', err);
+    }
+  };
+
+  const handleAddManualRow = async () => {
+    try {
+      const jobId = await createManualJob();
+      await createApplication({ jobId, status: 'not_started' });
+    } catch (err) {
+      console.error('Failed to add manual row:', err);
     }
   };
 
@@ -506,17 +620,17 @@ function HomeScreen() {
           <table className="tracker-table">
             <thead>
               <tr>
-                <th style={{width:'25px'}}>#</th>
-                <th style={{width:'80px'}}>Type</th>
-                <th style={{width:'150px'}}>Name</th>
-                <th style={{width:'160px'}}>Job Title</th>
-                <th style={{width:'80px'}}>Salary</th>
-                <th style={{width:'120px'}}>Status</th>
-                <th style={{width:'110px'}}>Location</th>
-                <th style={{width:'80px'}}>Date</th>
-                <th style={{width:'110px'}}>Notes</th>
-                <th style={{width:'35px'}}>Link</th>
-                <th style={{width:'40px'}}>Actions</th>
+                <th style={{width:'3%'}}>#</th>
+                <th style={{width:'8%'}}>Type</th>
+                <th style={{width:'15%'}}>Name</th>
+                <th style={{width:'15%'}}>Job Title</th>
+                <th style={{width:'7%'}}>Salary</th>
+                <th style={{width:'12%'}}>Status</th>
+                <th style={{width:'14%'}}>Location</th>
+                <th style={{width:'7%'}}>Date</th>
+                <th style={{width:'9%'}}>Notes</th>
+                <th style={{width:'3%'}}>Link</th>
+                <th style={{width:'7%'}}></th>
               </tr>
             </thead>
             <tbody>
@@ -531,6 +645,8 @@ function HomeScreen() {
                   onSalaryChange={handleSalaryChange}
                   onTitleChange={handleTitleChange}
                   onLocationChange={handleLocationChange}
+                  onCompanyChange={handleCompanyChange}
+                  onLinkChange={handleLinkChange}
                   onNoteSave={handleNoteSave}
                   onDeleteRequest={handleDeleteRequest}
                 />
@@ -583,6 +699,16 @@ function HomeScreen() {
                         URL parsing is a Pro feature. <a href="/#pricing" style={{ color: 'var(--accent)' }}>Upgrade</a>
                       </span>
                     )}
+                    <button
+                      onClick={handleAddManualRow}
+                      style={{
+                        padding: '8px 14px', borderRadius: '6px', border: '1px solid #ddd',
+                        background: '#fff', color: '#333', cursor: 'pointer',
+                        fontSize: '13px', fontWeight: '500', whiteSpace: 'nowrap',
+                      }}
+                    >
+                      + Manual
+                    </button>
                   </div>
                   {addJobError && (
                     <div style={{ color: '#C53030', fontSize: '12px', padding: '0 12px 8px' }}>{addJobError}</div>

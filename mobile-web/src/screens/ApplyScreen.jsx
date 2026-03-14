@@ -53,6 +53,7 @@ function ApplyScreen() {
   useEffect(() => {
     if (!canUseCompanyBriefing) return;
     if (!job || job.companyBriefing || triggeredRef.current || briefingLoading) return;
+    if (!job.description?.trim()) return;
     triggeredRef.current = true;
     setBriefingLoading(true);
     setBriefingError('');
@@ -164,7 +165,11 @@ function ApplyScreen() {
       )}
 
       {/* Company Intelligence Briefing */}
-      {!canUseCompanyBriefing ? (
+      {canUseCompanyBriefing && !job.description?.trim() ? (
+        <div className="intel-section">
+          <p className="text-muted">Company insights are not available for manually added jobs.</p>
+        </div>
+      ) : !canUseCompanyBriefing ? (
         <div style={{ margin: '20px 0' }}>
           <UpgradePrompt
             feature="Company Intelligence Briefing"

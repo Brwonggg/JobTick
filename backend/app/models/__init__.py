@@ -8,6 +8,7 @@ from app.models.application import Application, ApplicationStatus
 from app.models.outcome import OutcomeTracking
 from app.models.feedback import ResumeFeedback
 from app.models.score_audit import ScoreAuditLog
+from app.models.ai_usage import AIUsageLog
 
 __all__ = [
     "User",
@@ -22,4 +23,5 @@ __all__ = [
     "OutcomeTracking",
     "ResumeFeedback",
     "ScoreAuditLog",
+    "AIUsageLog",
 ]

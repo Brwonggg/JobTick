@@ -4773,7 +4773,7 @@
 
 /* ===== Tracker Spreadsheet ===== */
 .tracker-wrapper {
-  overflow-x: auto;
+  overflow-x: hidden;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   margin: 0 -16px;
@@ -4786,7 +4786,6 @@
 
 .tracker-table {
   width: 100%;
-  min-width: 950px;
   table-layout: fixed;
   border-collapse: collapse;
   font-size: 14px;
@@ -4821,6 +4820,7 @@
 
 .tracker-cell-company {
   font-weight: 600;
+  color: #000;
 }
 
 /* Status badge + dropdown */
@@ -4875,7 +4875,9 @@
   cursor: pointer;
   color: #999;
   font-size: 13px;
+  position: relative;
 }
+
 
 .notes-input {
   width: 100%;
@@ -4904,6 +4906,9 @@
 .tracker-cell-title .notes-display {
   color: var(--text);
 }
+.tracker-cell-company .notes-display {
+  color: #000;
+}
 
 .tracker-cell-status {
   position: relative;
@@ -4912,6 +4917,7 @@
 .tracker-cell-actions {
   text-align: center;
   width: 40px;
+  padding-right: 14px;
 }
 
 .delete-row-btn {
@@ -6009,6 +6015,22 @@
   transform: rotateY(180deg);
 }
 
+.flashcard-column {
+  min-height: auto;
+}
+
+.flashcard-column .flashcard-front {
+  position: relative;
+}
+
+.flashcard-column .flashcard-back {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
 .flashcard-flip-hint {
   display: flex;
   align-items: center;
@@ -6024,7 +6046,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  color: var(--text-muted);
+  color: var(--text);
   margin-bottom: 8px;
   margin-top: 8px;
 }
@@ -6452,6 +6474,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: 16px;
+  font-family: inherit;
   font-size: 14px;
   line-height: 1.6;
   width: 100%;

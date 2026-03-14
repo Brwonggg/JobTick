@@ -56,39 +56,8 @@ export function assertMaxJsonSize(
 
 /**
  * Validates a URL is safe for server-side fetching (prevents SSRF).
- * Blocks private/internal IPs and restricts to HTTPS job board domains.
+ * Blocks private/internal IPs and non-HTTP(S) schemes.
  */
-const ALLOWED_DOMAINS = [
-  "linkedin.com",
-  "indeed.com",
-  "greenhouse.io",
-  "lever.co",
-  "workday.com",
-  "jobvite.com",
-  "smartrecruiters.com",
-  "myworkdayjobs.com",
-  "ashbyhq.com",
-  "jobs.lever.co",
-  "boards.greenhouse.io",
-  "glassdoor.com",
-  "ziprecruiter.com",
-  "monster.com",
-  "angel.co",
-  "wellfound.com",
-  "hired.com",
-  "dice.com",
-  "simplyhired.com",
-  "seek.com",
-  "jobstreet.com",
-  "nodeflair.com",
-  "techinasia.com",
-  "mycareersfuture.gov.sg",
-  "jobsdb.com",
-  "glints.com",
-  "internsg.com",
-  "fastjobs.sg",
-];
-
 export function validateExternalUrl(url: string): void {
   let parsed: URL;
   try {
@@ -121,16 +90,6 @@ export function validateExternalUrl(url: string): void {
     hostname.endsWith(".local")
   ) {
     throw new Error("URL points to a restricted address");
-  }
-
-  // Verify domain is in allowlist
-  const matchesAllowed = ALLOWED_DOMAINS.some(
-    (d) => hostname === d || hostname.endsWith(`.${d}`)
-  );
-  if (!matchesAllowed) {
-    throw new Error(
-      "This job board is not yet supported. Please paste the job description directly instead."
-    );
   }
 }
 

@@ -3,15 +3,15 @@ Editor Pydantic schemas for the resume editor API.
 """
 from typing import Optional, List, Dict, Any
 from uuid import UUID
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class EditorRequest(BaseModel):
     """Request schema for the resume editor."""
     resume_id: UUID
-    job_description: str
+    job_description: str = Field(..., max_length=10000)
     mode: str = "suggestions"  # "suggestions" or "optimize"
-    num_candidates: int = 3  # Only used in optimize mode
+    num_candidates: int = Field(3, ge=1, le=5)  # Only used in optimize mode
 
 
 class SuggestionItem(BaseModel):

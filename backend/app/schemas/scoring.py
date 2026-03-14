@@ -3,13 +3,13 @@ Scoring Pydantic schemas for resume scoring API.
 """
 from typing import Optional, Dict, Any
 from uuid import UUID
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class ScoringRequest(BaseModel):
     """Request schema for scoring a resume against a job description."""
     resume_id: UUID
-    job_description: str
+    job_description: str = Field(..., max_length=10000)
     weights: Optional[Dict[str, float]] = None
 
 

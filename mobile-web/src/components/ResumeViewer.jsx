@@ -48,6 +48,8 @@ function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
     } else if (section === 'experience' || section === 'education' || section === 'projects') {
       if (field === 'achievements') {
         updated[section][index].achievements = editValue.split('\n').filter(Boolean);
+      } else if (field === 'technologies') {
+        updated[section][index].technologies = editValue.split(',').map(s => s.trim()).filter(Boolean);
       } else {
         updated[section][index][field] = editValue;
       }
@@ -263,9 +265,7 @@ function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
                   <strong>
                     <EditableField section="projects" index={i} field="name" value={proj.name} />
                   </strong>
-                  {proj.technologies && proj.technologies.length > 0 && (
-                    <span className="preview-tech"> | {proj.technologies.join(', ')}</span>
-                  )}
+                  <span className="preview-tech"> | <EditableField section="projects" index={i} field="technologies" value={proj.technologies?.join(', ') || ''} /></span>
                 </div>
                 {proj.dates && (
                   <div className="preview-dates">

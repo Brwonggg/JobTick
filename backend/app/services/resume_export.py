@@ -161,7 +161,7 @@ def _section_header(title, heading_style):
     return [
         Spacer(1, 10),
         Paragraph(title, heading_style),
-        HRFlowable(width="100%", thickness=0.75, color=colors.black, spaceAfter=4, spaceBefore=1),
+        HRFlowable(width="100%", thickness=0.75, color=colors.black, spaceAfter=8, spaceBefore=1),
     ]
 
 

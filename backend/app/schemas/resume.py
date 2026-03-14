@@ -4,12 +4,12 @@ Resume Pydantic schemas for API validation.
 from datetime import datetime
 from typing import Optional, Dict, Any
 from uuid import UUID
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class ResumeBase(BaseModel):
     """Base resume schema."""
-    title: str
+    title: str = Field(..., max_length=200)
     is_master: bool = False
 
 
@@ -20,7 +20,7 @@ class ResumeCreate(ResumeBase):
 
 class ResumeUpdate(BaseModel):
     """Schema for updating a resume."""
-    title: Optional[str] = None
+    title: Optional[str] = Field(None, max_length=200)
     parsed_data: Optional[Dict[str, Any]] = None
 
 
@@ -52,6 +52,6 @@ class ResumeUpload(BaseModel):
 class TailoringRequest(BaseModel):
     """Schema for resume tailoring request."""
     resume_id: UUID
-    job_description: str
+    job_description: str = Field(..., max_length=10000)
     tailoring_level: str = "rewrite"
     save_version: bool = False

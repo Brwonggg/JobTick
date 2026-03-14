@@ -1,6 +1,7 @@
 """
 Resume management endpoints.
 """
+import re
 from typing import List
 from pydantic import BaseModel
 from fastapi import APIRouter, Depends, HTTPException, Request, status, UploadFile, File, Form
@@ -24,6 +25,7 @@ from app.services.resume_creator import create_resume_from_form
 from app.schemas.scoring import ScoringRequest
 from app.schemas.editor import EditorRequest
 from app.services.bias_logging import log_score_event
+from app.core.ai_quota import check_daily_ai_quota, log_ai_usage
 
 router = APIRouter()
 
@@ -178,8 +180,10 @@ class ResumeCreateFromForm(BaseModel):
 
 
 @router.post("/create-from-form", response_model=ResumeSchema, status_code=status.HTTP_201_CREATED)
+@limiter.limit("5/minute")
 async def create_resume_from_form_endpoint(
-    request: ResumeCreateFromForm,
+    request: Request,
+    form_data: ResumeCreateFromForm,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
@@ -188,23 +192,23 @@ async def create_resume_from_form_endpoint(
     AI parses the text into structured resume data and saves it.
     """
     # At least one section must have content
-    if not any([request.education.strip(), request.experience.strip(), request.projects.strip(), request.skills.strip()]):
+    if not any([form_data.education.strip(), form_data.experience.strip(), form_data.projects.strip(), form_data.skills.strip()]):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Please provide information in at least one section."
         )
 
     parsed_data = await create_resume_from_form(
-        education_text=request.education,
-        experience_text=request.experience,
-        projects_text=request.projects,
-        skills_text=request.skills,
-        personal_info_text=request.personal_info,
+        education_text=form_data.education,
+        experience_text=form_data.experience,
+        projects_text=form_data.projects,
+        skills_text=form_data.skills,
+        personal_info_text=form_data.personal_info,
     )
 
     resume = Resume(
         user_id=current_user.id,
-        title=request.title,
+        title=form_data.title,
         is_master=True,
         parsed_data=parsed_data,
     )
@@ -216,8 +220,10 @@ async def create_resume_from_form_endpoint(
 
 
 @router.post("/tailor")
+@limiter.limit("5/minute")
 async def tailor_resume_endpoint(
-    request: TailoringRequest,
+    request: Request,
+    tailor_data: TailoringRequest,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
@@ -237,7 +243,7 @@ async def tailor_resume_endpoint(
     """
     # Get the resume
     resume = db.query(Resume).filter(
-        Resume.id == request.resume_id,
+        Resume.id == tailor_data.resume_id,
         Resume.user_id == current_user.id
     ).first()
 
@@ -253,20 +259,8 @@ async def tailor_resume_endpoint(
             detail="Resume has no parsed data. Please upload a resume file first."
         )
 
-    # Enforce rate limits: free tier gets 5 tailors per day
-    if current_user.subscription_tier == "free":
-        from datetime import datetime, timedelta
-        today_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
-        tailor_count_today = db.query(Resume).filter(
-            Resume.user_id == current_user.id,
-            Resume.is_master == False,
-            Resume.created_at >= today_start,
-        ).count()
-        if tailor_count_today >= 5:
-            raise HTTPException(
-                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail="Free tier limit reached (5 tailors/day). Upgrade to Pro for unlimited access."
-            )
+    # Enforce daily quota: free tier gets 5 tailors per day
+    check_daily_ai_quota(db, current_user, "tailor", 5)
 
     # Build learning context from past outcomes and feedback
     learning_parts = []
@@ -305,16 +299,16 @@ async def tailor_resume_endpoint(
     # Tailor the resume
     result = await tailor_resume(
         resume_data=resume.parsed_data,
-        job_description=request.job_description,
-        level=request.tailoring_level,
+        job_description=tailor_data.job_description,
+        level=tailor_data.tailoring_level,
         learning_context=learning_context
     )
 
     # Save as new version if requested
-    if request.save_version:
+    if tailor_data.save_version:
         tailored_resume = Resume(
             user_id=current_user.id,
-            title=f"{resume.title} - Tailored ({request.tailoring_level})",
+            title=f"{resume.title} - Tailored ({tailor_data.tailoring_level})",
             is_master=False,
             raw_file_url=resume.raw_file_url,  # Reference to original
             parsed_data=result.get("tailored_resume", result)
@@ -325,6 +319,7 @@ async def tailor_resume_endpoint(
 
         result["saved_resume_id"] = str(tailored_resume.id)
 
+    log_ai_usage(db, current_user, "tailor")
     return result
 
 
@@ -381,8 +376,9 @@ async def export_resume_endpoint(
             "txt": "text/plain"
         }
 
-        # Generate filename
-        filename = f"{resume.title.replace(' ', '_')}.{format}"
+        # Generate filename (sanitize to prevent header injection)
+        safe_title = re.sub(r'[^\w\-.]', '_', resume.title)
+        filename = f"{safe_title}.{format}"
 
         return StreamingResponse(
             file_buffer,
@@ -397,8 +393,10 @@ async def export_resume_endpoint(
 
 
 @router.post("/score")
+@limiter.limit("10/minute")
 async def score_resume_endpoint(
-    request: ScoringRequest,
+    request: Request,
+    score_data: ScoringRequest,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
@@ -409,7 +407,7 @@ async def score_resume_endpoint(
     ATS keyword matching and human readability metrics.
     """
     resume = db.query(Resume).filter(
-        Resume.id == request.resume_id,
+        Resume.id == score_data.resume_id,
         Resume.user_id == current_user.id
     ).first()
 
@@ -425,11 +423,16 @@ async def score_resume_endpoint(
             detail="Resume has no parsed data. Please upload a resume file first."
         )
 
+    # Enforce daily quota: free tier gets 10 scores per day
+    check_daily_ai_quota(db, current_user, "score", 10)
+
     result = await score_resume(
         resume_data=resume.parsed_data,
-        job_description=request.job_description,
-        weights=request.weights
+        job_description=score_data.job_description,
+        weights=score_data.weights
     )
+
+    log_ai_usage(db, current_user, "score")
 
     # Log for bias auditing (fire-and-forget)
     log_score_event(
@@ -445,8 +448,10 @@ async def score_resume_endpoint(
 
 
 @router.post("/editor")
+@limiter.limit("5/minute")
 async def editor_endpoint(
-    request: EditorRequest,
+    request: Request,
+    editor_data: EditorRequest,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
@@ -457,7 +462,7 @@ async def editor_endpoint(
     - **optimize**: Generates multiple versions, scores each, returns the best
     """
     resume = db.query(Resume).filter(
-        Resume.id == request.resume_id,
+        Resume.id == editor_data.resume_id,
         Resume.user_id == current_user.id
     ).first()
 
@@ -473,24 +478,29 @@ async def editor_endpoint(
             detail="Resume has no parsed data. Please upload a resume file first."
         )
 
-    if request.mode == "suggestions":
+    # Enforce daily quota: free tier gets 5 editor requests per day
+    check_daily_ai_quota(db, current_user, "editor", 5)
+
+    if editor_data.mode == "suggestions":
         suggestions = await generate_section_suggestions(
             resume_data=resume.parsed_data,
-            job_description=request.job_description
+            job_description=editor_data.job_description
         )
         # Also score the current resume
         current_score = await score_resume(
             resume_data=resume.parsed_data,
-            job_description=request.job_description
+            job_description=editor_data.job_description
         )
+        log_ai_usage(db, current_user, "editor")
         return {"suggestions": suggestions, "score": current_score}
 
-    elif request.mode == "optimize":
+    elif editor_data.mode == "optimize":
         result = await optimize_with_scoring(
             resume_data=resume.parsed_data,
-            job_description=request.job_description,
-            num_candidates=request.num_candidates
+            job_description=editor_data.job_description,
+            num_candidates=editor_data.num_candidates
         )
+        log_ai_usage(db, current_user, "editor")
         return result
 
     else:

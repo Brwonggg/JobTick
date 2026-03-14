@@ -30,6 +30,7 @@ import app.models.user  # noqa
 import app.models.resume  # noqa
 import app.models.outcome  # noqa
 import app.models.feedback  # noqa
+import app.models.ai_usage  # noqa
 
 # Create tables in development only; use Alembic migrations in production
 if settings.ENVIRONMENT == "development":

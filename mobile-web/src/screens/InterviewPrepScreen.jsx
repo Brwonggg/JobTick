@@ -21,11 +21,6 @@ const FIXED_ASK_QUESTIONS = [
   },
   {
     category: 'role_specific',
-    question: 'Can you describe the types of projects I would be working on if I were hired?',
-    why_its_good: 'This helps you gauge if the role aligns with your skills and interests.',
-  },
-  {
-    category: 'role_specific',
     question: 'In your eyes, what would a high achiever of this role look like or what would they be doing?',
     why_its_good: 'Shows you\'re already thinking about excelling, not just meeting expectations.',
   },
@@ -114,13 +109,13 @@ function InterviewPrepScreen() {
   const [flashcardMode, setFlashcardMode] = useState(false);
   const [flashcardIndex, setFlashcardIndex] = useState(0);
   const [flashcardFlipped, setFlashcardFlipped] = useState(false);
+  const [flippedCards, setFlippedCards] = useState({});
 
   const masterResume = resumes.find(r => r.isMaster);
   const effectiveResumeId = selectedResumeId || masterResume?._id || resumes[0]?._id;
 
   const interviewJobs = useMemo(() => {
     return applications
-      .filter(a => ['interview_scheduled', 'interviewed'].includes(a.status))
       .map(a => allJobs.find(j => j._id === a.jobId))
       .filter(Boolean);
   }, [applications, allJobs]);
@@ -360,7 +355,7 @@ function InterviewPrepScreen() {
                   <div className="prep-category-label">{label}</div>
                   {unique.map((q, i) => (
                     <div key={i} className="card prep-question-card" style={{ cursor: 'pointer' }}
-                      onClick={() => { setCoachQuestion(q); setCoachView('write'); setError(null); }}>
+                      onClick={() => { setCoachQuestion(q); setCoachResponse(''); setCoachView('write'); setError(null); }}>
                       <div style={{ fontWeight: 600, fontSize: '14px' }}>{q.question}</div>
                       <p style={{ color: 'var(--text-muted)', fontSize: '12px', margin: '4px 0 0' }}>
                         {q.why_they_ask}
@@ -534,83 +529,75 @@ function InterviewPrepScreen() {
 
   // Flashcard view
   if (flashcardMode && savedScripts?.length > 0) {
-    const script = savedScripts[flashcardIndex];
-    const answer = script.improvedResponse || script.originalResponse;
+    const grouped = {};
+    savedScripts.forEach(s => {
+      const cat = s.category || 'general';
+      if (!grouped[cat]) grouped[cat] = [];
+      grouped[cat].push(s);
+    });
+
     return (
       <div className="screen">
-        <h1 className="page-title">Flashcards</h1>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+        <div style={{ marginBottom: '16px' }}>
           <button className="btn btn-outline" style={{ fontSize: '13px' }}
-            onClick={() => { setFlashcardMode(false); setFlashcardIndex(0); setFlashcardFlipped(false); }}>
+            onClick={() => { setFlashcardMode(false); setFlippedCards({}); }}>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
             Back
           </button>
-          <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
-            {flashcardIndex + 1} / {savedScripts.length}
-          </span>
         </div>
 
-        <div className="flashcard-perspective">
-          <div
-            className={`flashcard flashcard-premium ${flashcardFlipped ? 'flipped' : ''}`}
-            onClick={() => setFlashcardFlipped(!flashcardFlipped)}
-          >
-            <div className="flashcard-face flashcard-front">
-              <div style={{ display: 'flex', gap: '6px', marginBottom: '12px' }}>
-                <span className="prep-severity-badge" style={{ background: '#6366f1', textTransform: 'capitalize' }}>
-                  {CATEGORY_LABELS[script.category] || script.category}
-                </span>
-                {script.assessment?.overall_score && (
-                  <span className="prep-severity-badge" style={{
-                    background: script.assessment.overall_score >= 7 ? '#059669' : script.assessment.overall_score >= 5 ? '#f59e0b' : '#ef4444',
-                  }}>
-                    {script.assessment.overall_score}/10
-                  </span>
-                )}
-              </div>
-              <div style={{ fontSize: '16px', fontWeight: 600, lineHeight: '1.5', flex: 1 }}>
-                {script.question}
-              </div>
-              <div className="flashcard-flip-hint">
-                <span>Tap to reveal answer</span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 3 21 3 21 9"/><path d="M21 3l-7 7"/><polyline points="9 21 3 21 3 15"/><path d="M3 21l7-7"/></svg>
-              </div>
+        {Object.entries(grouped).map(([category, scripts]) => (
+          <div key={category} style={{ marginBottom: '24px' }}>
+            <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text)', textTransform: 'uppercase', letterSpacing: '0.8px', marginBottom: '10px' }}>
+              {CATEGORY_LABELS[category] || category}
             </div>
-            <div className="flashcard-face flashcard-back">
-              <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                Your Script
-              </div>
-              <div style={{ fontSize: '13px', lineHeight: '1.7', whiteSpace: 'pre-wrap', overflow: 'auto', flex: 1 }}>
-                {answer}
-              </div>
-              <div className="flashcard-flip-hint">
-                <span>Tap to see question</span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 3 21 3 21 9"/><path d="M21 3l-7 7"/><polyline points="9 21 3 21 3 15"/><path d="M3 21l7-7"/></svg>
-              </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+              {scripts.map(script => {
+                const isExpanded = !!flippedCards[script._id];
+                const answer = script.improvedResponse || script.originalResponse;
+                return (
+                  <div key={script._id} className="fc-card" style={{
+                    width: '280px', minHeight: '120px',
+                    background: 'var(--bg-white)', border: '1px solid var(--border)',
+                    borderRadius: 'var(--radius)', boxShadow: 'var(--shadow-sm)',
+                    padding: '14px 16px', cursor: 'pointer',
+                    display: 'flex', flexDirection: 'column',
+                    transition: 'box-shadow 0.15s ease, width 0.2s ease',
+                  }}
+                    onClick={() => setFlippedCards(prev => ({ ...prev, [script._id]: !prev[script._id] }))}
+                    onMouseEnter={e => e.currentTarget.style.boxShadow = 'var(--shadow-md)'}
+                    onMouseLeave={e => e.currentTarget.style.boxShadow = 'var(--shadow-sm)'}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
+                      <div style={{ fontSize: '13px', fontWeight: 600, lineHeight: '1.4', flex: 1, color: 'var(--text)' }}>
+                        {script.question}
+                      </div>
+                      {script.assessment?.overall_score && (
+                        <span className="prep-severity-badge" style={{
+                          background: script.assessment.overall_score >= 7 ? '#059669' : script.assessment.overall_score >= 5 ? '#f59e0b' : '#ef4444',
+                          flexShrink: 0, fontSize: '10px',
+                        }}>
+                          {script.assessment.overall_score}/10
+                        </span>
+                      )}
+                    </div>
+                    {isExpanded && (
+                      <div style={{ marginTop: '10px', borderTop: '1px solid var(--border)', paddingTop: '10px', flex: 1, display: 'flex', flexDirection: 'column' }}>
+                        <div style={{ fontSize: '12px', lineHeight: '1.7', whiteSpace: 'pre-wrap', color: 'var(--text-secondary)', flex: 1, overflow: 'auto', maxHeight: '200px' }}>
+                          {answer}
+                        </div>
+                        <button className="btn btn-outline" style={{ fontSize: '11px', padding: '3px 8px', marginTop: '10px', color: '#ef4444', borderColor: '#ef4444', alignSelf: 'flex-start' }}
+                          onClick={(e) => { e.stopPropagation(); removeScript({ id: script._id }); }}>
+                          Delete
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
-        </div>
-
-        <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', marginTop: '16px' }}>
-          <button
-            className="btn btn-outline"
-            style={{ fontSize: '13px', padding: '8px 20px' }}
-            disabled={flashcardIndex === 0}
-            onClick={(e) => { e.stopPropagation(); setFlashcardIndex(i => i - 1); setFlashcardFlipped(false); }}
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
-            Prev
-          </button>
-          <button
-            className="btn btn-outline"
-            style={{ fontSize: '13px', padding: '8px 20px' }}
-            disabled={flashcardIndex === savedScripts.length - 1}
-            onClick={(e) => { e.stopPropagation(); setFlashcardIndex(i => i + 1); setFlashcardFlipped(false); }}
-          >
-            Next
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
-          </button>
-        </div>
+        ))}
       </div>
     );
   }
@@ -619,6 +606,25 @@ function InterviewPrepScreen() {
   return (
     <div className="screen">
       <div className="prep-setup-layout">
+        {savedScripts?.length > 0 && (
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <button
+              style={{ background: 'none', border: 'none', padding: '4px', cursor: 'pointer', lineHeight: 0, position: 'relative' }}
+              onClick={() => { setFlashcardMode(true); setFlashcardIndex(0); setFlashcardFlipped(false); }}
+              title={`Review Flashcards (${savedScripts.length})`}
+            >
+              <img src="/flashcards.png" alt="Review Flashcards" width="32" height="32" style={{ filter: 'brightness(0) saturate(100%) invert(35%) sepia(90%) saturate(1500%) hue-rotate(200deg) brightness(95%)' }} />
+              <span style={{
+                position: 'absolute', top: '-4px', right: '-6px',
+                background: '#ef4444', color: 'white', fontSize: '10px', fontWeight: 700,
+                width: '16px', height: '16px', borderRadius: '50%',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1,
+              }}>
+                {savedScripts.length}
+              </span>
+            </button>
+          </div>
+        )}
         <div className="card">
           <div className="card-title">Select Resume</div>
           <select
@@ -649,28 +655,6 @@ function InterviewPrepScreen() {
                 </option>
               ))}
             </select>
-          </div>
-        )}
-
-        {savedScripts?.length > 0 && (
-          <div className="card">
-            <div className="card-title">Flashcard Repository</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              {savedScripts.map(script => (
-                <ScriptCard key={script._id} script={script} onDelete={() => removeScript({ id: script._id })} />
-              ))}
-            </div>
-            <button
-              className="btn btn-outline"
-              style={{ width: '100%', marginTop: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
-              onClick={() => { setFlashcardMode(true); setFlashcardIndex(0); setFlashcardFlipped(false); }}
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="2" y="4" width="20" height="16" rx="2"/>
-                <path d="M2 8h20"/>
-              </svg>
-              Review Flashcards ({savedScripts.length})
-            </button>
           </div>
         )}
 
@@ -707,34 +691,33 @@ function InterviewPrepScreen() {
 function ScriptCard({ script, onDelete }) {
   const [expanded, setExpanded] = useState(false);
   return (
-    <div className="card prep-question-card">
+    <div className="card prep-question-card" style={{ cursor: 'pointer' }} onClick={() => setExpanded(!expanded)}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div style={{ fontWeight: 600, fontSize: '14px', marginBottom: '6px', flex: 1 }}>{script.question}</div>
-        {script.assessment?.overall_score && (
-          <span className="prep-severity-badge" style={{
-            background: script.assessment.overall_score >= 7 ? '#059669' : script.assessment.overall_score >= 5 ? '#f59e0b' : '#ef4444',
-            marginLeft: '8px', flexShrink: 0,
-          }}>
-            {script.assessment.overall_score}/10
-          </span>
-        )}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+          {script.assessment?.overall_score && (
+            <span className="prep-severity-badge" style={{
+              background: script.assessment.overall_score >= 7 ? '#059669' : script.assessment.overall_score >= 5 ? '#f59e0b' : '#ef4444',
+            }}>
+              {script.assessment.overall_score}/10
+            </span>
+          )}
+          <button className="delete-row-btn" title="Delete" onClick={(e) => { e.stopPropagation(); onDelete(); }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+            </svg>
+          </button>
+        </div>
       </div>
       <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'capitalize' }}>
         {CATEGORY_LABELS[script.category] || script.category}
       </span>
-      <button className="btn btn-secondary" style={{ fontSize: '12px', padding: '4px 10px', marginTop: '8px', display: 'block' }}
-        onClick={() => setExpanded(!expanded)}>
-        {expanded ? 'Hide' : 'View Script'}
-      </button>
       {expanded && (
         <div style={{ marginTop: '10px' }}>
-          <div style={{ fontSize: '13px', lineHeight: '1.6', color: 'var(--text-primary)', marginBottom: '10px', whiteSpace: 'pre-wrap' }}>
+          <div style={{ fontSize: '13px', lineHeight: '1.6', color: 'var(--text-primary)', whiteSpace: 'pre-wrap' }}>
             {script.improvedResponse || script.originalResponse}
           </div>
-          <button className="btn btn-outline" style={{ fontSize: '12px', padding: '4px 10px', color: '#ef4444', borderColor: '#ef4444' }}
-            onClick={onDelete}>
-            Delete
-          </button>
         </div>
       )}
     </div>

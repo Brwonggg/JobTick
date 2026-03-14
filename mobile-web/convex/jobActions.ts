@@ -39,7 +39,7 @@ export const addFromUrl = action({
 
     // Use Jina Reader to fetch and render the page as clean text (15s timeout)
     const controller = new AbortController();
-    const fetchTimer = setTimeout(() => controller.abort(), 15_000);
+    const fetchTimer = setTimeout(() => controller.abort(), 30_000);
     let response: Response;
     try {
       response = await fetch(`https://r.jina.ai/${fetchUrl}`, {
@@ -100,7 +100,8 @@ Return only valid JSON. If a field cannot be determined, use empty string or emp
 
     let cleanCompany = (parsed.company || "Unknown Company")
       .replace(/^[\s.·•\-–—]+/, '')
-      .trim();
+      .trim()
+      .replace(/\b\w/g, (c) => c.toUpperCase());
     if (!cleanCompany) cleanCompany = "Unknown Company";
 
     // Determine location: prefer LLM workArrangement, fall back to text keywords
