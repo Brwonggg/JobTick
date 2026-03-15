@@ -115,7 +115,13 @@ function AuthScreen() {
     }
   }, [isLoaded, isSignedIn]);
 
-  if (!isLoaded || signingOut) return null;
+  if (!isLoaded || signingOut) {
+    return (
+      <div className="auth-split" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div className="loading-spinner" />
+      </div>
+    );
+  }
 
   return (
     <div className="auth-split">
