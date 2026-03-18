@@ -84,7 +84,8 @@ function AuthScreen() {
       console.log('Sign-in error:', err);
       const msg = err.errors?.[0]?.message || err.message || '';
       if (msg.toLowerCase().includes('strategy') || msg.toLowerCase().includes('verification')) {
-        setLoginError('This account uses Google sign-in. Please use "Continue with Google" above.');
+        handleGoogleSignIn();
+        return;
       } else {
         setLoginError(msg || 'Sign in failed. Please try again.');
       }
