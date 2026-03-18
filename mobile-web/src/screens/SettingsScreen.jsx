@@ -1,4 +1,4 @@
-import { useQuery, useAction } from 'convex/react';
+import { useQuery, useAction, useMutation } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import { useSubscription } from '../hooks/useSubscription';
 import { PolarEmbedCheckout } from '@polar-sh/checkout/embed';
@@ -7,7 +7,8 @@ import { useSearchParams } from 'react-router-dom';
 
 function SettingsScreen() {
   const user = useQuery(api.users.getCurrentUser);
-  const { isPremium, tier, usage, isLoading } = useSubscription();
+  const { isPremium, tier, usage, isLoading, devToggleAvailable, devTestingFree } = useSubscription();
+  const devToggle = useMutation(api.subscriptions.devToggleTier);
   const products = useQuery(api.polar.getConfiguredProducts);
   const generateCheckoutLink = useAction(api.polar.generateCheckoutLink);
   const generatePortalUrl = useAction(api.polar.generateCustomerPortalUrl);
@@ -95,6 +96,17 @@ function SettingsScreen() {
             {isPremium ? 'Pro' : 'Free'}
           </span>
         </div>
+        {devToggleAvailable && (
+          <div className="settings-row">
+            <span className="settings-label">Test as Free</span>
+            <button
+              onClick={() => devToggle()}
+              style={{ padding: '4px 12px', fontSize: '12px', borderRadius: '4px', border: '1px solid #ddd', background: devTestingFree ? '#ef4444' : '#e5e7eb', color: devTestingFree ? '#fff' : '#333', cursor: 'pointer' }}
+            >
+              {devTestingFree ? 'ON' : 'OFF'}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Usage Section */}

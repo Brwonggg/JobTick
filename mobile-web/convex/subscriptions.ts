@@ -9,6 +9,16 @@ import {
   type MonthlyFeature,
 } from "./lib/usageLimits";
 
+// Emails that always have premium access regardless of subscription status
+const PERMANENT_PREMIUM_EMAILS = new Set(["brandonwlc360@gmail.com"]);
+
+function getEffectiveTier(user: { email?: string; subscriptionTier: string; devTestingFree?: boolean }): string {
+  if (user.email && PERMANENT_PREMIUM_EMAILS.has(user.email.toLowerCase())) {
+    return user.devTestingFree ? "free" : "premium";
+  }
+  return user.subscriptionTier;
+}
+
 // Returns the current user's subscription info and usage data for the frontend
 export const getSubscriptionStatus = query({
   args: {},
@@ -24,7 +34,8 @@ export const getSubscriptionStatus = query({
 
     if (!user) return null;
 
-    const isPremium = user.subscriptionTier === "premium";
+    const isPremium = getEffectiveTier(user) === "premium";
+    const devToggleAvailable = !!(user.email && PERMANENT_PREMIUM_EMAILS.has(user.email.toLowerCase()));
 
     // For premium users, no need to compute limits
     if (isPremium) {
@@ -32,6 +43,7 @@ export const getSubscriptionStatus = query({
         tier: "premium" as const,
         isPremium: true,
         usage: null, // unlimited
+        ...(devToggleAvailable && { devToggleAvailable: true, devTestingFree: false }),
       };
     }
 
@@ -71,6 +83,7 @@ export const getSubscriptionStatus = query({
           remaining: Math.max(0, FREE_LIFETIME_LIMITS.applications - applications.length),
         },
       },
+      ...(devToggleAvailable && { devToggleAvailable: true, devTestingFree: true }),
     };
   },
 });
@@ -85,7 +98,7 @@ export const getUserTier = internalQuery({
       .withIndex("by_clerkId", (q) => q.eq("clerkId", args.clerkId))
       .unique();
     if (!user) return null;
-    return { userId: user._id, subscriptionTier: user.subscriptionTier };
+    return { userId: user._id, subscriptionTier: getEffectiveTier(user) };
   },
 });
 
@@ -103,7 +116,7 @@ export const checkAndIncrementUsage = internalMutation({
     if (!user) throw new Error("User not found");
 
     // Premium users always pass
-    if (user.subscriptionTier === "premium") return;
+    if (getEffectiveTier(user) === "premium") return;
 
     const feature = args.feature as MonthlyFeature;
     await enforceMonthlyLimit(ctx, user._id, user.subscriptionTier, feature);
@@ -120,8 +133,25 @@ export const enforcePremiumOnly = internalQuery({
       .withIndex("by_clerkId", (q) => q.eq("clerkId", args.clerkId))
       .unique();
     if (!user) throw new Error("User not found");
-    if (user.subscriptionTier !== "premium") {
+    if (getEffectiveTier(user) !== "premium") {
       throw new Error("This feature requires a Pro subscription. Upgrade to Pro for access.");
     }
+  },
+});
+
+// Dev-only: toggle between free/premium for testing (restricted to admin emails)
+export const devToggleTier = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Not authenticated");
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_clerkId", (q) => q.eq("clerkId", identity.subject))
+      .unique();
+    if (!user || !PERMANENT_PREMIUM_EMAILS.has(user.email.toLowerCase())) {
+      throw new Error("Unauthorized");
+    }
+    await ctx.db.patch(user._id, { devTestingFree: !user.devTestingFree });
   },
 });

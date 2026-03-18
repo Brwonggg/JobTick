@@ -65,13 +65,15 @@ export function useSubscription() {
     };
   }
 
-  const { isPremium, tier, usage } = status;
+  const { isPremium, tier, usage, devToggleAvailable, devTestingFree } = status;
 
   return {
     isLoading: false,
     isPremium,
     tier,
     usage,
+    devToggleAvailable: !!devToggleAvailable,
+    devTestingFree: !!devTestingFree,
     // Monthly limited features (free users have caps, premium unlimited)
     canTailor: isPremium || (usage?.resumeTailoring?.remaining > 0),
     canInterviewPrep: isPremium || (usage?.interviewPrep?.remaining > 0),

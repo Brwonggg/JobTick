@@ -35,6 +35,7 @@ export default defineSchema({
     subscriptionTier: v.union(v.literal("free"), v.literal("premium")),
     preferences: v.optional(v.record(v.string(), v.union(v.string(), v.boolean(), v.number()))),
     bannedAt: v.optional(v.number()),
+    devTestingFree: v.optional(v.boolean()),
     rateLimitViolations: v.optional(v.number()),
     createdAt: v.number(),
     updatedAt: v.number(),

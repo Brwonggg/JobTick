@@ -45,6 +45,14 @@ function AuthScreen() {
     setActiveTab(location.pathname === '/register' ? 'register' : 'login');
   }, [location.pathname]);
 
+  // Auto-trigger Google OAuth after redirect from failed password attempt
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.get('auto_google') === 'true' && signInLoaded) {
+      handleGoogleSignIn();
+    }
+  }, [signInLoaded]);
+
   const switchTab = (tab) => {
     setActiveTab(tab);
     navigate(tab === 'register' ? '/register' : '/login', { replace: true });
@@ -81,10 +89,9 @@ function AuthScreen() {
         navigate(upgradeRedirect, { replace: true });
       }
     } catch (err) {
-      console.log('Sign-in error:', err);
       const msg = err.errors?.[0]?.message || err.message || '';
       if (msg.toLowerCase().includes('strategy') || msg.toLowerCase().includes('verification')) {
-        handleGoogleSignIn();
+        window.location.href = `${location.pathname}?auto_google=true`;
         return;
       } else {
         setLoginError(msg || 'Sign in failed. Please try again.');
