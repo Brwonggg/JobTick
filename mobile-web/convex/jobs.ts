@@ -187,7 +187,11 @@ export const updateJob = mutation({
       .unique();
     if (!user) throw new Error("User not found");
 
-    // Only allow users who have an application for this job to modify it
+    // Only allow modifying manual jobs where the user has an application
+    const job = await ctx.db.get(args.id);
+    if (!job) throw new Error("Job not found");
+    if (job.source !== "manual") throw new Error("Cannot modify scraped jobs");
+
     const app = await ctx.db
       .query("applications")
       .withIndex("by_userId_jobId", (q) =>
@@ -272,7 +276,7 @@ export const upsertJob = internalMutation({
   },
 });
 
-export const markExpiredJobs = mutation({
+export const markExpiredJobs = internalMutation({
   args: {},
   returns: v.number(),
   handler: async (ctx) => {
@@ -294,7 +298,7 @@ export const markExpiredJobs = mutation({
 });
 
 // One-off: fix jobType for existing jobs whose title contains "intern"
-export const fixInternJobTypes = mutation({
+export const fixInternJobTypes = internalMutation({
   args: {},
   returns: v.number(),
   handler: async (ctx) => {
@@ -312,7 +316,7 @@ export const fixInternJobTypes = mutation({
 });
 
 // One-off: normalize job locations to "Country, City", "Remote", or "Hybrid"
-export const fixLocations = mutation({
+export const fixLocations = internalMutation({
   args: {},
   returns: v.number(),
   handler: async (ctx) => {
@@ -436,6 +440,8 @@ export const getCompanyLogo = action({
   args: { company: v.string() },
   returns: v.object({ logoUrl: v.string() }),
   handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Not authenticated");
     // SECURITY: Input length validation
     assertMaxLength(args.company, 200, "company");
     // Try Clearbit logo API (free, no key needed)

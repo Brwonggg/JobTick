@@ -20,10 +20,11 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.2.1",
-    "vite": "^5.0.11"
+    "vite": "^5.0.11",
+    "vite-plugin-mkcert": "^1.17.10"
   },
   "scripts": {
-    "dev": "vite --host 0.0.0.0 --port 3000",
+    "dev": "vite --host jobtick.dev --port 3000",
     "build": "vite build",
     "preview": "vite preview"
   }

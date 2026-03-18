@@ -30,10 +30,11 @@ export const record = mutation({
     if (!user) throw new Error("User not found");
 
     const app = await ctx.db.get(args.applicationId);
+    if (!app || app.userId !== user._id) throw new Error("Not found");
     const now = Date.now();
 
     let daysSinceApplied: number | undefined;
-    if (app?.appliedAt) {
+    if (app.appliedAt) {
       daysSinceApplied = Math.floor((now - app.appliedAt) / (1000 * 60 * 60 * 24));
     }
 
@@ -92,6 +93,9 @@ export const recordFeedback = mutation({
       .withIndex("by_clerkId", (q) => q.eq("clerkId", identity.subject))
       .unique();
     if (!user) throw new Error("User not found");
+
+    const resume = await ctx.db.get(args.resumeId);
+    if (!resume || resume.userId !== user._id) throw new Error("Not found");
 
     return await ctx.db.insert("resumeFeedback", {
       userId: user._id,

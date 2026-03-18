@@ -61,7 +61,7 @@ export async function chatCompletion(
           estimatedCost: cost,
         });
       } catch (e) {
-        // Cost tracking failed silently — budget cap may not trigger
+        console.error("Cost tracking failed — budget cap may not trigger:", e);
       }
     }
   }

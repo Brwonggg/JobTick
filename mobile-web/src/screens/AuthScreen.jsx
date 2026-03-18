@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation, Navigate } from 'react-router-dom';
-import { useAuth, useSignIn, useSignUp, useClerk } from '@clerk/clerk-react';
+import { useAuth, useSignIn, useSignUp } from '@clerk/clerk-react';
 
 function AuthScreen() {
   const navigate = useNavigate();
@@ -8,8 +8,6 @@ function AuthScreen() {
   const { isLoaded, isSignedIn } = useAuth();
   const { signIn, setActive: setSignInActive, isLoaded: signInLoaded } = useSignIn();
   const { signUp, setActive: setSignUpActive, isLoaded: signUpLoaded } = useSignUp();
-  const { signOut } = useClerk();
-  const [signingOut, setSigningOut] = useState(false);
 
   const [activeTab, setActiveTab] = useState(
     location.pathname === '/register' ? 'register' : 'login'
@@ -28,6 +26,13 @@ function AuthScreen() {
   const [registerError, setRegisterError] = useState('');
   const [registerLoading, setRegisterLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [clerkTimedOut, setClerkTimedOut] = useState(false);
+
+  useEffect(() => {
+    if (isLoaded) return;
+    const timer = setTimeout(() => setClerkTimedOut(true), 10000);
+    return () => clearTimeout(timer);
+  }, [isLoaded]);
 
   const searchParams = new URLSearchParams(location.search);
   const planParam = searchParams.get('plan');
@@ -66,13 +71,23 @@ function AuthScreen() {
     setLoginLoading(true);
     setLoginError('');
     try {
-      const result = await signIn.create({ identifier: loginEmail, password: loginPassword });
+      const result = await signIn.create({
+        identifier: loginEmail,
+        strategy: 'password',
+        password: loginPassword,
+      });
       if (result.status === 'complete') {
         await setSignInActive({ session: result.createdSessionId });
         navigate(upgradeRedirect, { replace: true });
       }
     } catch (err) {
-      setLoginError(err.errors?.[0]?.message || 'Sign in failed. Please try again.');
+      console.log('Sign-in error:', err);
+      const msg = err.errors?.[0]?.message || err.message || '';
+      if (msg.toLowerCase().includes('strategy') || msg.toLowerCase().includes('verification')) {
+        setLoginError('This account uses Google sign-in. Please use "Continue with Google" above.');
+      } else {
+        setLoginError(msg || 'Sign in failed. Please try again.');
+      }
     } finally {
       setLoginLoading(false);
     }
@@ -106,21 +121,30 @@ function AuthScreen() {
     }
   };
 
-  // If user is signed in and lands on /login or /register, sign them out
-  // so the auth form is accessible (explicitly visiting login = wanting to re-auth)
-  useEffect(() => {
-    if (isLoaded && isSignedIn && !signingOut) {
-      setSigningOut(true);
-      signOut({ redirectUrl: location.pathname }).finally(() => setSigningOut(false));
-    }
-  }, [isLoaded, isSignedIn]);
-
-  if (!isLoaded || signingOut) {
+  if (!isLoaded) {
     return (
-      <div className="auth-split" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div className="auth-split" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '12px' }}>
         <div className="loading-spinner" />
+        {clerkTimedOut && (
+          <div style={{ textAlign: 'center', maxWidth: '300px' }}>
+            <p style={{ fontSize: '13px', color: '#999', marginBottom: '12px' }}>
+              Authentication is taking longer than expected.
+            </p>
+            <button
+              onClick={() => window.location.reload()}
+              style={{ padding: '8px 20px', borderRadius: '6px', border: '1px solid #ddd', background: '#fff', color: '#333', cursor: 'pointer', fontSize: '13px' }}
+            >
+              Refresh page
+            </button>
+          </div>
+        )}
       </div>
     );
+  }
+
+  // If already signed in, redirect away from auth page
+  if (isSignedIn) {
+    return <Navigate to={upgradeRedirect} replace />;
   }
 
   return (

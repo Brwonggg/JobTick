@@ -5,14 +5,26 @@ import { ConvexProviderWithClerk } from 'convex/react-clerk';
 import { ConvexReactClient } from 'convex/react';
 import App from './App';
 
-const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL);
+const clerkKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
+const convexUrl = import.meta.env.VITE_CONVEX_URL;
 
-ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode>
-    <ClerkProvider publishableKey={import.meta.env.VITE_CLERK_PUBLISHABLE_KEY}>
-      <ConvexProviderWithClerk client={convex} useAuth={useAuth}>
-        <App />
-      </ConvexProviderWithClerk>
-    </ClerkProvider>
-  </React.StrictMode>
-);
+if (!clerkKey || !convexUrl) {
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', fontFamily: 'system-ui', gap: '8px' }}>
+      <p style={{ fontSize: '16px', color: '#555' }}>Configuration error</p>
+      <p style={{ fontSize: '13px', color: '#999' }}>Authentication is not configured. Please contact support.</p>
+    </div>
+  );
+} else {
+  const convex = new ConvexReactClient(convexUrl);
+
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    <React.StrictMode>
+      <ClerkProvider publishableKey={clerkKey}>
+        <ConvexProviderWithClerk client={convex} useAuth={useAuth}>
+          <App />
+        </ConvexProviderWithClerk>
+      </ClerkProvider>
+    </React.StrictMode>
+  );
+}
