@@ -7,6 +7,7 @@ import {
   OUTCOME_VALUES,
   FEEDBACK_ACTIONS,
 } from "./lib/validators";
+import { getEffectiveTier } from "./subscriptions";
 
 export const record = mutation({
   args: {
@@ -141,7 +142,7 @@ export const stats = query({
     if (!user) return null;
 
     // SUBSCRIPTION: Conversion rate stats are premium only
-    if (user.subscriptionTier !== "premium") return null;
+    if (getEffectiveTier(user) !== "premium") return null;
 
     const outcomes = await ctx.db
       .query("outcomeTracking")

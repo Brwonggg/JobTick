@@ -7,6 +7,7 @@ import { rateLimiter } from "./lib/rateLimits";
 import { enforceAISecurityGate } from "./lib/securityGate";
 import { toPublicUrl } from "./jobActions";
 import { enforceLifetimeLimit } from "./lib/usageLimits";
+import { getEffectiveTier } from "./subscriptions";
 
 // ---- Queries ----
 
@@ -76,7 +77,7 @@ export const create = mutation({
     if (!user) throw new Error("User not found");
 
     // SUBSCRIPTION: Free users limited to 2 resume uploads
-    await enforceLifetimeLimit(ctx, user._id, user.subscriptionTier, "resumes", "resume_uploads");
+    await enforceLifetimeLimit(ctx, user._id, getEffectiveTier(user), "resumes", "resume_uploads");
 
     const now = Date.now();
     return await ctx.db.insert("resumes", {

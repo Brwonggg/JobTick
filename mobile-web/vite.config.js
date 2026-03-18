@@ -6,7 +6,7 @@ import path from 'path'
 export default defineConfig({
   plugins: [react(), mkcert()],
   server: {
-    port: 3000,
+    port: 443,
     host: 'jobtick.dev',
     https: true
   },

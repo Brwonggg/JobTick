@@ -10,11 +10,11 @@ import {
 } from "./lib/usageLimits";
 
 // Emails that always have premium access regardless of subscription status
-const PERMANENT_PREMIUM_EMAILS = new Set(["brandonwlc360@gmail.com"]);
+export const PERMANENT_PREMIUM_EMAILS = new Set(["brandonwlc360@gmail.com"]);
 
-function getEffectiveTier(user: { email?: string; subscriptionTier: string; devTestingFree?: boolean }): string {
+export function getEffectiveTier(user: { email?: string; subscriptionTier: string; devTestingFree?: boolean }): string {
   if (user.email && PERMANENT_PREMIUM_EMAILS.has(user.email.toLowerCase())) {
-    return user.devTestingFree ? "free" : "premium";
+    return "premium";
   }
   return user.subscriptionTier;
 }

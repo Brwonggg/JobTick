@@ -3,6 +3,7 @@ import { mutation, query } from "./_generated/server";
 import { assertMaxLength, assertInEnum, APPLICATION_STATUSES } from "./lib/validators";
 import { rateLimiter } from "./lib/rateLimits";
 import { enforceLifetimeLimit } from "./lib/usageLimits";
+import { getEffectiveTier } from "./subscriptions";
 
 export const list = query({
   args: {},
@@ -97,7 +98,7 @@ export const create = mutation({
     if (!user) throw new Error("User not found");
 
     // SUBSCRIPTION: Free users limited to 10 applications
-    await enforceLifetimeLimit(ctx, user._id, user.subscriptionTier, "applications", "applications");
+    await enforceLifetimeLimit(ctx, user._id, getEffectiveTier(user), "applications", "applications");
 
     const now = Date.now();
     return await ctx.db.insert("applications", {

@@ -24,7 +24,7 @@
     "vite-plugin-mkcert": "^1.17.10"
   },
   "scripts": {
-    "dev": "vite --host jobtick.dev --port 3000",
+    "dev": "vite --host jobtick.dev --port 443",
     "build": "vite build",
     "preview": "vite preview"
   }
