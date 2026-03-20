@@ -214,7 +214,7 @@ export const tailor = action({
   "tailored_resume": {
     "personal_info": { "name": "", "email": "", "phone": "", "location": "", "linkedin": "", "github": "" },
     "experience": [{ "title": "", "company": "", "location": "", "dates": "", "achievements": [] }],
-    "projects": [{ "name": "", "technologies": [], "dates": "", "achievements": [] }],
+    "projects": [{ "name": "", "description": "", "technologies": [], "dates": "", "achievements": [] }],
     "skills": { "category_name": ["skill1", "skill2"] },
     "education": [{ "degree": "Bachelor's", "field": "Computer Science", "institution": "", "location": "", "dates": "", "gpa": "" }]
   },
@@ -239,6 +239,13 @@ SKILLS RULES:
 - You MUST NOT invent new categories or add skills the candidate never listed.
 - Example: if the original has "Languages: Python" — you CANNOT add "JavaScript" or any other language not already listed.
 
+ENTRY SELECTION RULES:
+- If the resume has MORE than 3 experience entries, select ONLY the TOP 3 most relevant experiences for the target job. If 3 or fewer, keep all.
+- If the resume has MORE than 3 project entries, select ONLY the TOP 3 most relevant projects for the target job. If 3 or fewer, keep all.
+- Evaluate each section independently.
+- "Most relevant" = strongest alignment with the job's required skills, technologies, and responsibilities.
+- Within each selected entry, keep ALL bullet points — rephrase them per the rules below, but do not remove any.
+
 EXPERIENCE & PROJECT ACHIEVEMENT RULES:
 - ONLY rephrase/paraphrase the user's existing bullet points to sound more professional and job-relevant. ALL content must originate from what the user actually wrote.
 - Use Google's XYZ impact formula when rephrasing: "Accomplished [X] as measured by [Y], by doing [Z]"
@@ -257,6 +264,7 @@ EXPERIENCE & PROJECT ACHIEVEMENT RULES:
 - Preserve all original numbers, metrics, and quantified results exactly. Front-load metrics when possible (e.g., "Reduced latency by 40%" not "Worked on reducing latency, achieving 40% improvement").
 - AVOID vague filler bullets with no substance (e.g., "Worked on the mobile app", "Helped with backend tasks").
 - Each bullet should be concise — aim for 1–2 lines (under 150 characters when possible). Cut filler words.
+- Do NOT end bullet points with a period/full stop. Bullet points should not have trailing punctuation.
 - Reorder bullets within each role so the most impressive and job-relevant achievement appears first.
 - Never start bullets with "I", "my", or articles like "the" or "a".
 - Every bullet must pass the "So what?" test: it should answer what you did, what the result was, and why it matters for THIS role. If a bullet reads like a job duty rather than an achievement, rewrite it to emphasize impact.
@@ -350,13 +358,16 @@ ${args.skillsText}
 - Extract and structure ALL information provided
 - CRITICAL: Extract personal_info from the "Personal Information" section. The name, email, phone, LinkedIn, and GitHub MUST be populated in the personal_info object
 - CRITICAL: PRESERVE ALL USER INPUT - Do NOT truncate, summarize, or remove any sentences or information provided by the user
-- CRITICAL: Correct all grammar, spelling, punctuation, and capitalization errors. Ensure the first letter of every sentence is capitalized. If the user writes in broken English, short forms, or informal language, rewrite it in fluent, professional English
+- CRITICAL: Correct all grammar, spelling, and capitalization errors. Ensure the first letter of every sentence is capitalized. If the user writes in broken English, short forms, or informal language, rewrite it in fluent, professional English
+- CRITICAL: Do NOT end bullet points with a period/full stop. Bullet points should not have trailing punctuation
 - Expand all abbreviations and short forms (e.g., "SWE" → "Software Engineer", "ML" → "Machine Learning", "mgmt" → "management", "dev" → "developed", "inc" → "increased", "rev" → "revenue", "ntu" → "Nanyang Technological University", "dsai" → "Data Science and Artificial Intelligence", "sg" → "Singapore")
 - If descriptions are short or vague, you may paraphrase them into stronger professional bullet points. But if descriptions are already detailed, preserve ALL content without removing any sentences
 - Start every bullet point with a strong past-tense action verb (e.g., Developed, Engineered, Implemented, Optimized, Spearheaded, Architected, Leveraged, Streamlined)
 - Keep bullet points concise (one line each) but ensure ALL points from user input are included
+- CRITICAL: For projects, parse the user's description into the "achievements" array as individual bullet points — exactly the same way you handle experience descriptions. The "description" field should be an empty string ""
 - If the user mentions metrics or numbers, always include them. If percentages or figures can be reasonably inferred, include them
-- CRITICAL DATE FORMAT: ALL dates must use this exact format: abbreviated month (NO period) + year, separated by en dash. Examples: "Aug 2022 – May 2023", "June 2020 – Present", "Jan 2021 – Dec 2021". Use 3-letter abbreviations (Jan, Feb, Mar, Apr, Aug, Sep, Oct, Nov, Dec) and full names for May, June, July. Always use en dash (–) not hyphen (-). Be consistent across ALL date fields
+- CRITICAL DATE FORMAT: ALL dates must use this exact format: abbreviated month (NO period) + 4-digit year, separated by en dash. Examples: "Aug 2022 – May 2023", "June 2020 – Present", "Jan 2021 – Dec 2021". Use 3-letter abbreviations (Jan, Feb, Mar, Apr, Aug, Sep, Oct, Nov, Dec) and full names for May, June, July. Always use en dash (–) not hyphen (-). Be consistent across ALL date fields
+- CRITICAL: If the user provides 2-digit years (e.g. "aug 26", "june 30"), expand them to 4-digit years by prepending "20" (e.g. "Aug 2026", "June 2030"). NEVER change, guess, or alter the years the user provided — use exactly what they typed, only expanding 2-digit to 4-digit format
 - For skills, categorize them appropriately (Languages, Frameworks, Tools, Libraries, Databases, Certifications, or domain-specific categories)
 - CRITICAL: Users may place skills in the wrong category (e.g. Python under Frameworks). You MUST reclassify every skill into its correct category regardless of which section the user placed it in. For example: Python, Java, JavaScript, TypeScript, C++, C, Go, Rust, SQL, R, Swift, Kotlin are Languages. React, Angular, Vue, Next.js, Node.js, Django, Flask, Spring, Express are Frameworks/Libraries. Git, Docker, AWS, Azure, GCP, Linux, Kubernetes, Jenkins, Jira are Tools/Platforms. PostgreSQL, MongoDB, MySQL, Redis, DynamoDB are Databases
 - If dates are not provided, leave the dates field as an empty string "" — never use "Unknown" or placeholder text

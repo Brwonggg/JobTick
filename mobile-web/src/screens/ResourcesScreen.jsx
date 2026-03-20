@@ -27,20 +27,20 @@ function ResourcesScreen() {
   const { canUseCompanyResources } = useSubscription();
   const companies = useQuery(api.resources.getCompanies);
   const hasTechProfile = useQuery(api.resources.hasTechProfile);
-  const [generating, setGenerating] = useState(null);
+  const [generating, setGenerating] = useState(new Set());
   const generateResources = useAction(api.resourceActions.generate);
 
   const loading = companies === undefined || hasTechProfile === undefined;
   const showBlogs = hasTechProfile || (companies && companies.length > 0) || true;
 
   const handleGenerate = async (companyName, companyKey) => {
-    setGenerating(companyKey);
+    setGenerating(prev => new Set(prev).add(companyKey));
     try {
       await generateResources({ companyName });
     } catch (err) {
       console.error('Failed to generate resources:', err);
     } finally {
-      setGenerating(null);
+      setGenerating(prev => { const next = new Set(prev); next.delete(companyKey); return next; });
     }
   };
 
@@ -176,7 +176,7 @@ function ResourcesScreen() {
                   <p className="resources-desc" style={{ marginBottom: '12px' }}>
                     Find engineering blogs and open source projects for this company.
                   </p>
-                  {generating === companyKey ? (
+                  {generating.has(companyKey) ? (
                     <div className="tailor-tip-container" style={{ margin: '0 auto' }}>
                       <p className="tailor-tip-text entering">Finding resources...</p>
                     </div>

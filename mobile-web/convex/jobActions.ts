@@ -39,7 +39,7 @@ export const addFromUrl = action({
 
     // Use Jina Reader to fetch and render the page as clean text (15s timeout)
     const controller = new AbortController();
-    const fetchTimer = setTimeout(() => controller.abort(), 30_000);
+    const fetchTimer = setTimeout(() => controller.abort(), 15_000);
     let response: Response;
     try {
       response = await fetch(`https://r.jina.ai/${fetchUrl}`, {
@@ -54,7 +54,7 @@ export const addFromUrl = action({
     }
     if (!response.ok) throw new Error(`Failed to fetch URL (${response.status})`);
 
-    const text = (await response.text()).slice(0, 15_000);
+    const text = (await response.text()).slice(0, 8_000);
 
     if (text.length < 50) throw new Error("Could not extract content from this URL");
 
@@ -86,7 +86,7 @@ Return only valid JSON. If a field cannot be determined, use empty string or emp
         },
         { role: "user", content: text },
       ],
-      { model: "gpt-4o-mini", temperature: 0, costCtx: ctx }
+      { model: "gpt-4o-mini", temperature: 0, maxTokens: 1000, costCtx: ctx }
     );
 
     // Post-process: clean title, company, and detect remote

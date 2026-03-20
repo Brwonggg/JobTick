@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation } from 'convex/react';
 import { api } from '../../convex/_generated/api';
+import { useErrorToast } from '../hooks/useErrorToast';
 
 /**
  * Parse a structured description (with **Headers** and - bullet points) into React elements.
@@ -58,6 +59,7 @@ function JobDetailModal({ job, isOpen, onClose, isBookmarked, onBookmarkToggle }
   const [isApplying, setIsApplying] = useState(false);
   const navigate = useNavigate();
   const createApplication = useMutation(api.applications.create);
+  const { showErrorToast } = useErrorToast();
 
   const matchData = useQuery(api.jobs.getMatch, isOpen && job?._id ? { jobId: job._id } : "skip");
   const applicationStatus = useQuery(api.applications.getByJobId, isOpen && job?._id ? { jobId: job._id } : "skip");
@@ -87,7 +89,7 @@ function JobDetailModal({ job, isOpen, onClose, isBookmarked, onBookmarkToggle }
       }
     } catch (error) {
       console.error('Failed to track application:', error);
-      alert('Failed to track application. Please try again.');
+      showErrorToast(error.message);
       setIsApplying(false);
       return;
     }

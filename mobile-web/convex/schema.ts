@@ -195,6 +195,14 @@ export default defineSchema({
     .index("by_userId", ["userId"])
     .index("by_userId_createdAt", ["userId", "createdAt"]),
 
+  interviewPrepSessions: defineTable({
+    userId: v.id("users"),
+    resumeId: v.optional(v.id("resumes")),
+    jobId: v.optional(v.id("jobs")),
+    prepData: v.any(),
+    createdAt: v.number(),
+  }).index("by_userId", ["userId"]),
+
   systemSettings: defineTable({
     killswitch: v.boolean(),
     killswitchReason: v.optional(v.string()),

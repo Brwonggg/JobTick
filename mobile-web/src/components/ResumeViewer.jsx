@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { useMutation } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import exportResumePdf from '../utils/exportResumePdf';
+import { useErrorToast } from '../hooks/useErrorToast';
 
 function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
   const data = resume.parsedData || {};
   const [editing, setEditing] = useState(null); // { section, index, field }
   const [editValue, setEditValue] = useState('');
   const [saving, setSaving] = useState(false);
+  const { showErrorToast } = useErrorToast();
   const [localData, setLocalData] = useState(data);
 
   const updateResume = useMutation(api.resumes.update);
@@ -50,6 +52,15 @@ function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
         updated[section][index].achievements = editValue.split('\n').filter(Boolean);
       } else if (field === 'technologies') {
         updated[section][index].technologies = editValue.split(',').map(s => s.trim()).filter(Boolean);
+      } else if (section === 'education' && field === 'degree') {
+        const inIdx = editValue.indexOf(' in ');
+        if (inIdx !== -1) {
+          updated[section][index].degree = editValue.substring(0, inIdx);
+          updated[section][index].field = editValue.substring(inIdx + 4);
+        } else {
+          updated[section][index].degree = editValue;
+          updated[section][index].field = '';
+        }
       } else {
         updated[section][index][field] = editValue;
       }
@@ -79,7 +90,7 @@ function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
       exportResumePdf(localData, resume.title || 'resume');
     } catch (err) {
       console.error('PDF export failed:', err);
-      alert('PDF export failed. Please try again.');
+      showErrorToast('PDF export failed. Please try again.');
     }
   };
 
@@ -190,8 +201,13 @@ function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
               </div>
               <div className="preview-item-sub">
                 <em>
-                  <EditableField section="education" index={i} field="degree" value={edu.degree} />
-                  {edu.field && <> in <EditableField section="education" index={i} field="field" value={edu.field} /></>}
+                  <span
+                    className="editable-field"
+                    onClick={() => startEdit('education', i, 'degree', [edu.degree, edu.field].filter(Boolean).join(' in '))}
+                    title="Click to edit"
+                  >
+                    {[edu.degree, edu.field].filter(Boolean).join(' in ') || '(empty)'}
+                  </span>
                 </em>
               </div>
               {edu.achievements && edu.achievements.length > 0 && (
@@ -273,14 +289,20 @@ function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
                   </div>
                 )}
               </div>
-              {proj.achievements && proj.achievements.length > 0 && (
+              {proj.achievements && proj.achievements.length > 0 ? (
                 <div className="editable-bullets" onClick={() => startEdit('projects', i, 'achievements', proj.achievements.join('\n'))}>
                   <ul className="preview-bullets">
                     {proj.achievements.map((a, j) => <li key={j}>{a}</li>)}
                   </ul>
                 </div>
-              )}
-              {editing?.section === 'projects' && editing?.index === i && editing?.field === 'achievements' && (
+              ) : proj.description ? (
+                <div className="editable-bullets" onClick={() => startEdit('projects', i, 'description', proj.description)}>
+                  <ul className="preview-bullets">
+                    <li>{proj.description}</li>
+                  </ul>
+                </div>
+              ) : null}
+              {editing?.section === 'projects' && editing?.index === i && (editing?.field === 'achievements' || editing?.field === 'description') && (
                 <div className="inline-edit">
                   <textarea
                     className="form-textarea"

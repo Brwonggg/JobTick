@@ -5,6 +5,7 @@ import { api } from '../../convex/_generated/api';
 import OutcomePrompt from '../components/OutcomePrompt';
 import { JobAddingContext } from '../App';
 import { useSubscription } from '../hooks/useSubscription';
+import { useErrorToast } from '../hooks/useErrorToast';
 import UpgradePrompt from '../components/UpgradePrompt';
 
 const TYPE_OPTIONS = [
@@ -411,8 +412,11 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
 function HomeScreen() {
   const navigate = useNavigate();
   const { isPremium, canUseUrlParsing, canAddApplication, usage } = useSubscription();
+  const { showErrorToast } = useErrorToast();
   const [deleteConfirm, setDeleteConfirm] = useState({ show: false, appId: null, jobTitle: '', company: '' });
   const [showConversionPopover, setShowConversionPopover] = useState(false);
+  const [pendingManualRow, setPendingManualRow] = useState(null);
+  const appCountBeforeAdd = useRef(null);
   const conversionRef = useRef(null);
 
 
@@ -446,6 +450,10 @@ function HomeScreen() {
   // Applied jobs tracker data
   const appliedApps = applications.filter(a => a.status !== 'saved');
 
+  // Show optimistic pending row until real data arrives from Convex
+  const showPendingRow = pendingManualRow && appCountBeforeAdd.current !== null
+    && applications.length <= appCountBeforeAdd.current;
+
   const stats = useMemo(() => ({
     applied: appliedApps.filter(a => a.status === 'applied').length,
     interview: appliedApps.filter(a => ['interview_scheduled', 'interviewed'].includes(a.status)).length,
@@ -464,6 +472,7 @@ function HomeScreen() {
       await updateApplication(updates);
     } catch (err) {
       console.error('Failed to update status:', err);
+      showErrorToast(err.message);
     }
   };
 
@@ -472,6 +481,7 @@ function HomeScreen() {
       await updateApplication({ id: appId, notes });
     } catch (err) {
       console.error('Failed to save notes:', err);
+      showErrorToast(err.message);
     }
   };
 
@@ -480,6 +490,7 @@ function HomeScreen() {
       await updateJob({ id: jobId, jobType: newType });
     } catch (err) {
       console.error('Failed to update type:', err);
+      showErrorToast(err.message);
     }
   };
 
@@ -488,6 +499,7 @@ function HomeScreen() {
       await updateJob({ id: jobId, title });
     } catch (err) {
       console.error('Failed to update title:', err);
+      showErrorToast(err.message);
     }
   };
 
@@ -496,6 +508,7 @@ function HomeScreen() {
       await updateJob({ id: jobId, salaryRange });
     } catch (err) {
       console.error('Failed to update salary:', err);
+      showErrorToast(err.message);
     }
   };
 
@@ -504,6 +517,7 @@ function HomeScreen() {
       await updateJob({ id: jobId, location });
     } catch (err) {
       console.error('Failed to update location:', err);
+      showErrorToast(err.message);
     }
   };
 
@@ -512,6 +526,7 @@ function HomeScreen() {
       await updateJob({ id: jobId, company });
     } catch (err) {
       console.error('Failed to update company:', err);
+      showErrorToast(err.message);
     }
   };
 
@@ -520,16 +535,28 @@ function HomeScreen() {
       await updateJob({ id: jobId, sourceUrl });
     } catch (err) {
       console.error('Failed to update link:', err);
+      showErrorToast(err.message);
     }
   };
 
-  const handleAddManualRow = async () => {
-    try {
-      const jobId = await createManualJob();
-      await createApplication({ jobId, status: 'not_started' });
-    } catch (err) {
-      console.error('Failed to add manual row:', err);
-    }
+  const handleAddManualRow = () => {
+    appCountBeforeAdd.current = applications.length;
+    const tempId = `pending-${Date.now()}`;
+    setPendingManualRow({
+      _id: tempId,
+      jobId: tempId,
+      status: 'not_started',
+      notes: '',
+      appliedAt: undefined,
+    });
+    createManualJob()
+      .then(jobId => createApplication({ jobId, status: 'not_started' }))
+      .catch(err => {
+        console.error('Failed to add manual row:', err);
+        showErrorToast(err.message);
+        setPendingManualRow(null);
+        appCountBeforeAdd.current = null;
+      });
   };
 
   const handleDeleteRequest = (appId, jobTitle, company) => {
@@ -541,6 +568,7 @@ function HomeScreen() {
       await removeApplication({ id: deleteConfirm.appId });
     } catch (err) {
       console.error('Failed to delete application:', err);
+      showErrorToast(err.message);
     }
     setDeleteConfirm({ show: false, appId: null, jobTitle: '', company: '' });
   };
@@ -651,6 +679,23 @@ function HomeScreen() {
                   onDeleteRequest={handleDeleteRequest}
                 />
               ))}
+              {showPendingRow && (
+                <TrackerRow
+                  key={pendingManualRow._id}
+                  app={pendingManualRow}
+                  job={{ _id: pendingManualRow._id, title: '', company: '', jobType: 'Full-time', source: 'manual' }}
+                  index={appliedApps.length + 1}
+                  onStatusChange={() => {}}
+                  onTypeChange={() => {}}
+                  onSalaryChange={() => {}}
+                  onTitleChange={() => {}}
+                  onLocationChange={() => {}}
+                  onCompanyChange={() => {}}
+                  onLinkChange={() => {}}
+                  onNoteSave={() => {}}
+                  onDeleteRequest={() => {}}
+                />
+              )}
               {!isPremium && usage?.applications && (
                 <tr>
                   <td colSpan="11" style={{ padding: '8px 12px' }}>

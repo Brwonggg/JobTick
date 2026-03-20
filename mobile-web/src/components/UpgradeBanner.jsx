@@ -12,7 +12,7 @@ export default function UpgradeBanner() {
 
   const priceLabel = products?.premiumMonthly?.price
     ? `$${products.premiumMonthly.price}/mo`
-    : '$20/mo';
+    : '$12/mo';
 
   return (
     <div className="upgrade-banner">

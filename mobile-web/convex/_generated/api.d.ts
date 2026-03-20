@@ -14,6 +14,7 @@ import type * as dailyActions from "../dailyActions.js";
 import type * as http from "../http.js";
 import type * as interviewCoachActions from "../interviewCoachActions.js";
 import type * as interviewPrepActions from "../interviewPrepActions.js";
+import type * as interviewPrepSessions from "../interviewPrepSessions.js";
 import type * as interviewScripts from "../interviewScripts.js";
 import type * as jobActions from "../jobActions.js";
 import type * as jobs from "../jobs.js";
@@ -47,6 +48,7 @@ declare const fullApi: ApiFromModules<{
   http: typeof http;
   interviewCoachActions: typeof interviewCoachActions;
   interviewPrepActions: typeof interviewPrepActions;
+  interviewPrepSessions: typeof interviewPrepSessions;
   interviewScripts: typeof interviewScripts;
   jobActions: typeof jobActions;
   jobs: typeof jobs;

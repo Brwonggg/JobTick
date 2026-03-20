@@ -17,6 +17,7 @@ import LandingPage from './screens/LandingPage';
 import TopNav from './components/TopNav';
 import UpgradeBanner from './components/UpgradeBanner';
 import AuthGuard from './components/AuthGuard';
+import { ErrorToastProvider } from './hooks/useErrorToast';
 import './styles/App.css';
 
 export const TailoringContext = createContext(null);
@@ -149,11 +150,13 @@ class ErrorBoundary extends Component {
 function App() {
   return (
     <Router>
-      <TailoringProvider>
-        <JobAddingProvider>
-          <AppLayout />
-        </JobAddingProvider>
-      </TailoringProvider>
+      <ErrorToastProvider>
+        <TailoringProvider>
+          <JobAddingProvider>
+            <AppLayout />
+          </JobAddingProvider>
+        </TailoringProvider>
+      </ErrorToastProvider>
     </Router>
   );
 }

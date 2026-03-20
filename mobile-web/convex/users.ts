@@ -32,6 +32,20 @@ export const getOrCreateUser = mutation({
 
     if (existing) return existing._id;
 
+    // Fallback: if same email exists under a different clerkId, merge accounts
+    // This handles sign-in via different methods (e.g. email vs Google) for the same person
+    const email = args.email || identity.email || "";
+    if (email) {
+      const byEmail = await ctx.db
+        .query("users")
+        .withIndex("by_email", (q) => q.eq("email", email))
+        .unique();
+      if (byEmail) {
+        await ctx.db.patch(byEmail._id, { clerkId, updatedAt: Date.now() });
+        return byEmail._id;
+      }
+    }
+
     const now = Date.now();
     return await ctx.db.insert("users", {
       clerkId,

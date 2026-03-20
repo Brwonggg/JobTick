@@ -8,10 +8,12 @@ import SuggestionCard from '../components/SuggestionCard';
 import ResumeCreator from '../components/ResumeCreator';
 import ResumeViewer from '../components/ResumeViewer';
 import { useSubscription } from '../hooks/useSubscription';
+import { useErrorToast } from '../hooks/useErrorToast';
 import UpgradePrompt from '../components/UpgradePrompt';
 
 function ProfileScreen() {
   const { isPremium, canUploadResume, canTailor, canUsePdfParsing, usage } = useSubscription();
+  const { showErrorToast } = useErrorToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState(() => searchParams.get('tab') || 'resumes');
 
@@ -160,7 +162,7 @@ function ProfileScreen() {
       setRenameValue('');
     } catch (err) {
       console.error('Rename failed:', err);
-      showToast('Rename failed. Please try again.');
+      showErrorToast('Rename failed. Please try again.');
     }
   };
 
@@ -171,7 +173,7 @@ function ProfileScreen() {
       setDeleteConfirm(null);
     } catch (err) {
       console.error('Delete failed:', err);
-      showToast('Delete failed. Please try again.');
+      showErrorToast('Delete failed. Please try again.');
     }
   };
 
@@ -182,7 +184,7 @@ function ProfileScreen() {
       setDeleteConfirm(null);
     } catch (err) {
       console.error('Bulk delete failed:', err);
-      showToast('Delete failed. Please try again.');
+      showErrorToast('Delete failed. Please try again.');
     }
   };
 
@@ -216,7 +218,7 @@ function ProfileScreen() {
       setMasterResumeId(prevMasterId);
       if (prevMasterId) localStorage.setItem('masterResumeId', prevMasterId);
       else localStorage.removeItem('masterResumeId');
-      showToast('Failed to update master resume');
+      showErrorToast('Failed to update master resume');
     }
   };
 
@@ -439,7 +441,7 @@ function ProfileScreen() {
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="#F59E0B" stroke="#F59E0B" strokeWidth="2" style={{ verticalAlign: 'middle', marginRight: '6px' }}>
                     <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
                   </svg>
-                  Click the star to set your master resume — this helps us find jobs that match all your skills.
+                  Click the star to set your master resume — this pre-fills your details in email templates so you don't have to type them every time.
                 </p>
                 {resumes.length === 0 ? (
                   <p style={{ color: '#64748B' }}>No resumes uploaded yet</p>
@@ -554,10 +556,14 @@ function ProfileScreen() {
         <ResumeCreator
           onComplete={async (preview) => {
             if (preview?.parsed_data) {
-              await createResume({
-                title: preview.title || 'My Resume',
-                parsedData: preview.parsed_data,
-              });
+              try {
+                await createResume({
+                  title: preview.title || 'My Resume',
+                  parsedData: preview.parsed_data,
+                });
+              } catch (e) {
+                showErrorToast(e.message);
+              }
             }
             setActiveTab('resumes');
           }}
@@ -645,7 +651,7 @@ function ProfileScreen() {
                           </div>
                           <div className="tailor-compare-col tailor-compare-col-new">
                             {(tailored.experience || []).map((exp, i) => {
-                              const origExp = orig.experience?.[i];
+                              const origExp = (orig.experience || []).find(o => o.title === exp.title && o.company === exp.company);
                               return (
                                 <div key={i} className="tailor-compare-item">
                                   <div className="tailor-compare-item-title">{exp.title}{exp.company ? ` — ${exp.company}` : ''}</div>
@@ -701,7 +707,7 @@ function ProfileScreen() {
                           </div>
                           <div className="tailor-compare-col tailor-compare-col-new">
                             {(tailored.projects || []).map((proj, i) => {
-                              const origProj = orig.projects?.[i];
+                              const origProj = (orig.projects || []).find(o => o.name === proj.name);
                               return (
                                 <div key={i} className="tailor-compare-item">
                                   <div className="tailor-compare-item-title">{proj.name}</div>
@@ -872,7 +878,7 @@ function ProfileScreen() {
                           setActiveTab('resumes');
                           setSearchParams({ tab: 'resumes' });
                         } catch (e) {
-                          alert('Failed to save: ' + e.message);
+                          showErrorToast(e.message);
                         }
                       }}
                     >
@@ -928,6 +934,10 @@ function ProfileScreen() {
                       </p>
                     )}
                   </div>
+
+                  <p style={{ fontSize: '13px', color: '#64748B', margin: '0 0 12px 0', padding: '0 4px' }}>
+                    If your resume has more than 3 experiences or projects, the AI will select the top 3 most relevant for the job.
+                  </p>
 
                   <div className="card">
                     <div className="card-title">Job URL</div>

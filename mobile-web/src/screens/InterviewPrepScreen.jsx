@@ -30,6 +30,11 @@ const FIXED_ASK_QUESTIONS = [
     why_its_good: 'Demonstrates forward-thinking commitment and a results-oriented mindset.',
   },
   {
+    category: 'role_specific',
+    question: 'If you were to hire me, is there any specific projects you could utilise my skills on?',
+    why_its_good: 'Shows confidence and eagerness to contribute immediately, while subtly prompting the interviewer to visualise you in the role.',
+  },
+  {
     category: 'company_specific',
     question: 'How does the company support professional development for its employees?',
     why_its_good: 'This indicates your commitment to growth and helps you assess the company culture.',
@@ -75,6 +80,8 @@ function InterviewPrepScreen() {
   const savedScripts = useQuery(api.interviewScripts.list);
   const saveScript = useMutation(api.interviewScripts.save);
   const removeScript = useMutation(api.interviewScripts.remove);
+  const savedSession = useQuery(api.interviewPrepSessions.getSession);
+  const clearSession = useMutation(api.interviewPrepSessions.clearSession);
 
   const [saved] = useState(loadSaved);
   const [selectedResumeId, setSelectedResumeId] = useState(saved.selectedResumeId ?? null);
@@ -94,7 +101,16 @@ function InterviewPrepScreen() {
   const [coachDecisions, setCoachDecisions] = useState(saved.coachDecisions ?? {});
   const [coachView, setCoachView] = useState(saved.coachView ?? 'pick'); // 'pick' | 'write' | 'results' | 'scripts'
 
-  // Persist state to sessionStorage
+  // Load prep data from Convex if available and no local data
+  useEffect(() => {
+    if (!prepData && savedSession?.prepData) {
+      setPrepData(savedSession.prepData);
+      if (savedSession.resumeId) setSelectedResumeId(savedSession.resumeId);
+      if (savedSession.jobId) setSelectedJobId(savedSession.jobId);
+    }
+  }, [savedSession]);
+
+  // Persist coaching state to sessionStorage (ephemeral within-session)
   useEffect(() => {
     if (generating) return;
     try {
@@ -163,6 +179,7 @@ function InterviewPrepScreen() {
     setCoachDecisions({});
     setCoachView('pick');
     try { sessionStorage.removeItem(STORAGE_KEY); } catch {}
+    clearSession().catch(() => {});
   };
 
   // Coach handlers

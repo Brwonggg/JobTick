@@ -110,6 +110,14 @@ export const generate = action({
       { model: "gpt-4o-mini", temperature: 0.4, costCtx: ctx }
     );
 
+    // Persist prep session for cross-device access
+    await ctx.runMutation(internal.interviewPrepSessions.saveSession, {
+      clerkId: identity.subject,
+      resumeId: args.resumeId,
+      jobId: args.jobId,
+      prepData: result,
+    });
+
     return result;
   },
 });

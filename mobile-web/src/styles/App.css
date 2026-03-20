@@ -2650,6 +2650,26 @@
   animation: toastSlideOut 0.3s ease-in forwards;
 }
 
+.toast-notification.toast-error {
+  background: #DC2626;
+  box-shadow: 0 8px 24px rgba(220, 38, 38, 0.3);
+}
+
+.toast-notification .toast-dismiss {
+  background: none;
+  border: none;
+  color: white;
+  cursor: pointer;
+  padding: 0 0 0 8px;
+  font-size: 18px;
+  line-height: 1;
+  opacity: 0.8;
+}
+
+.toast-notification .toast-dismiss:hover {
+  opacity: 1;
+}
+
 @keyframes toastSlideIn {
   0% {
     opacity: 0;
@@ -6411,7 +6431,7 @@
   color: var(--text-secondary);
 }
 .tailor-diff-original { color: var(--slate-600); }
-.tailor-diff-tailored { color: var(--blue-700); }
+.tailor-diff-tailored { color: #059669; }
 
 .tailor-diff-col-old {
   background: #FAFAFA;
@@ -6421,8 +6441,8 @@
   background: #F8FAFC;
 }
 .tailor-diff-changed {
-  background: #EFF6FF;
-  border-left: 3px solid var(--blue-500);
+  background: #ECFDF5;
+  border-left: 3px solid #10B981;
   padding-left: 12px;
   margin-left: -15px;
 }
@@ -6431,8 +6451,8 @@
 .tailor-compare-col-old { background: #FAFAFA; border-right: 1px solid var(--border); }
 .tailor-compare-col-new { background: #F8FAFC; }
 .tailor-changed {
-  background: rgba(59, 130, 246, 0.08);
-  border-left: 3px solid var(--blue-500);
+  background: rgba(16, 185, 129, 0.08);
+  border-left: 3px solid #10B981;
   padding-left: 8px;
   margin-left: -11px;
   color: var(--blue-800);

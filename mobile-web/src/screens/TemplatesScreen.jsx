@@ -202,6 +202,54 @@ function TemplatesScreen() {
     const placeholders = extractPlaceholders(template.body);
     const initial = {};
     placeholders.forEach(p => { initial[p] = ''; });
+
+    // Pre-fill from master resume where we're confident about the mapping
+    const master = resumes.find(r => r.isMaster);
+    if (master?.parsedData) {
+      const pd = master.parsedData;
+      const prefill = {};
+
+      const name = pd.personal_info?.name;
+      if (name) {
+        prefill['Your Name'] = name;
+        prefill['First Last'] = name;
+      }
+
+      const edu = pd.education?.[0];
+      const field = edu?.field
+        || (edu?.degree?.match(/\bin\s+(.+)/i)?.[1]);
+      if (field) {
+        prefill['Your Field / Skill'] = field;
+        prefill['Major'] = field;
+      }
+      if (edu?.institution) {
+        prefill['University Name'] = edu.institution;
+      }
+      if (edu?.dates) {
+        const yearMatch = edu.dates.match(/(\d{4})\s*$/);
+        if (yearMatch) prefill['Year'] = yearMatch[1];
+      }
+
+      const EDU_KEYWORDS = /university|college|institute|school of|polytechnic|academia/i;
+      const institutionNames = (pd.education || [])
+        .map(e => e.institution?.toLowerCase()).filter(Boolean);
+      const isEducation = (company) => {
+        const c = company.toLowerCase();
+        return EDU_KEYWORDS.test(c)
+          || institutionNames.some(inst => c.includes(inst) || inst.includes(c));
+      };
+      const realExp = (pd.experience || []).find(
+        e => e.company && !isEducation(e.company)
+      );
+      if (realExp) {
+        prefill['Previous Company'] = realExp.company;
+      }
+
+      for (const [key, val] of Object.entries(prefill)) {
+        if (key in initial && val) initial[key] = val;
+      }
+    }
+
     setPlaceholderValues(initial);
     setFillingTemplate(template);
   };

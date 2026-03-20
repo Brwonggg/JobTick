@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useAction } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import exportResumePdf from '../utils/exportResumePdf';
+import { useErrorToast } from '../hooks/useErrorToast';
 
 const STEPS = [
   {
@@ -30,6 +31,9 @@ const STEPS = [
   {
     key: 'experience',
     label: 'Experience',
+    instructions: [
+      'Add all your experiences — during tailoring, the top 3 most relevant will be selected for each job',
+    ],
     fields: [
       { key: 'title', label: 'Job Title', type: 'text', required: true, placeholder: 'e.g. Software Engineering Intern' },
       { key: 'company', label: 'Company Name', type: 'text', required: true, placeholder: 'e.g. Meta' },
@@ -41,9 +45,13 @@ const STEPS = [
   {
     key: 'projects',
     label: 'Projects',
+    instructions: [
+      'Add all your projects — during tailoring, the top 3 most relevant will be selected for each job',
+    ],
     fields: [
       { key: 'name', label: 'Project Name', type: 'text', required: true, placeholder: 'e.g. JobTracker' },
       { key: 'technologies', label: 'Technologies Used', type: 'text', required: true, placeholder: 'e.g. React, Node.js, MongoDB, Docker' },
+      { key: 'dates', label: 'Dates (optional)', type: 'text', required: false, placeholder: 'e.g. Aug 2022 - May 2023' },
       { key: 'links', label: 'Links (optional)', type: 'text', required: false, placeholder: 'GitHub, demo, or live URL' },
       { key: 'description', label: 'Description', type: 'textarea', required: true, placeholder: 'Describe what the project does, your specific role, and any impressive metrics (users, stars, performance)', rows: 5 },
     ],
@@ -63,6 +71,7 @@ const STEPS = [
 
 function ResumeCreator({ onComplete }) {
   const formatFromForm = useAction(api.resumes.formatFromForm);
+  const { showErrorToast } = useErrorToast();
   const [step, setStep] = useState(0);
   const [formData, setFormData] = useState({
     personal: {
@@ -247,7 +256,7 @@ ${exp.description}`
       // Format multiple projects
       const projectsText = formData.projects.map(proj =>
         `${proj.name}
-${proj.technologies}${proj.links ? `\n${proj.links}` : ''}
+${proj.technologies}${proj.dates ? `\n${proj.dates}` : ''}${proj.links ? `\n${proj.links}` : ''}
 
 ${proj.description}`
       ).join('\n\n---\n\n');
@@ -376,7 +385,7 @@ Tools: ${formData.skills.tools}${formData.skills.databases ? `\nDatabases: ${for
       exportResumePdf(preview.parsed_data, title || 'resume');
     } catch (err) {
       console.error('PDF export failed:', err);
-      alert('PDF export failed. Please try again.');
+      showErrorToast('PDF export failed. Please try again.');
     }
   };
 

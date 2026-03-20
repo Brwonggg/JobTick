@@ -18,7 +18,7 @@ _Dashboard only — no code changes_
 ### 2. Polar → Production
 _Dashboard only — no code changes_
 - [ ] Switch from sandbox to production in Polar dashboard
-- [ ] Create production products (premium monthly + yearly), note their IDs
+- [ ] Create production products (premium monthly + quarterly), note their IDs
 - [ ] Create webhook endpoint:
   - URL: `https://<prod-convex>.convex.site/polar/events`
   - Events: `subscription.created`, `subscription.updated`, `subscription.active`, `subscription.canceled`, `subscription.revoked`
@@ -34,7 +34,7 @@ _CLI + dashboard — no code changes_
   - `POLAR_ORGANIZATION_TOKEN` — from step 2
   - `POLAR_WEBHOOK_SECRET` — from step 2
   - `POLAR_PRODUCT_PREMIUM_MONTHLY` — from step 2 product ID
-  - `POLAR_PRODUCT_PREMIUM_YEARLY` — from step 2 product ID
+  - `POLAR_PRODUCT_PREMIUM_QUARTERLY` — from step 2 product ID
   - `POLAR_SERVER` — `production`
 - [ ] Sync Polar products: `CONVEX_DEPLOYMENT=prod:unique-swan-477 npx convex run polar:syncProducts`
 
@@ -58,6 +58,31 @@ _CLI or dashboard — no code changes_
 - Add custom domain in Vercel dashboard
 - Update Clerk's allowed origins to include `jobtick.dev`
 - No env var or code changes needed
+
+---
+
+# Fix: Domain Access & Cross-Device Data Sync
+
+## Tasks
+- [x] Remove `127.0.0.1 jobtick.dev` from Windows hosts file (manual — requires Admin)
+- [x] Add email-based account merging in `getOrCreateUser` (`mobile-web/convex/users.ts`)
+- [ ] User: Verify Vercel env vars match production Convex deployment
+
+## Review
+
+### Changes Made
+
+**1. Hosts file (manual fix)**
+- The Windows hosts file at `C:\Windows\System32\drivers\etc\hosts` had `127.0.0.1 jobtick.dev`, which redirected the domain to localhost on this machine. This caused ERR_CONNECTION_REFUSED since no local server was running. User needs to remove this line manually (requires Administrator).
+
+**2. Email-based account merging — `mobile-web/convex/users.ts`**
+- Modified the `getOrCreateUser` mutation to add an email fallback when looking up users.
+- Previously: only looked up by `clerkId`. If not found, created a new user — which could create duplicate accounts if the same email signed in via different Clerk methods (email vs Google).
+- Now: if `clerkId` lookup fails, checks for an existing user with the same email. If found, updates the existing record's `clerkId` to the current one (merging accounts). If not found at all, creates a new user as before.
+- This is a ~10-line addition with no schema changes.
+
+### Still Needed (manual)
+- User should verify that `VITE_CONVEX_URL` in Vercel dashboard matches the intended Convex deployment. If local dev was using a different database than production, data saved locally won't appear in production.
 
 ---
 

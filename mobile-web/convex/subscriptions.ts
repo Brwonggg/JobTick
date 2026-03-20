@@ -14,7 +14,7 @@ export const PERMANENT_PREMIUM_EMAILS = new Set(["brandonwlc360@gmail.com"]);
 
 export function getEffectiveTier(user: { email?: string; subscriptionTier: string; devTestingFree?: boolean }): string {
   if (user.email && PERMANENT_PREMIUM_EMAILS.has(user.email.toLowerCase())) {
-    return "premium";
+    return user.devTestingFree ? "free" : "premium";
   }
   return user.subscriptionTier;
 }

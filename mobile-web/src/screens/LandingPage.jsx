@@ -100,7 +100,7 @@ const ease = [0.16, 1, 0.3, 1];
 function LandingPage() {
   const navigate = useNavigate();
   const [scrolled, setScrolled] = useState(false);
-  const [isYearly, setIsYearly] = useState(false);
+  const [isQuarterly, setIsQuarterly] = useState(false);
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
   const featureRefs = useRef([]);
 
@@ -326,20 +326,20 @@ function LandingPage() {
             >
               <div className="lp-pricing-toggle">
                 <button
-                  className={`lp-pricing-toggle-btn${!isYearly ? ' active' : ''}`}
-                  onClick={() => setIsYearly(false)}
+                  className={`lp-pricing-toggle-btn${!isQuarterly ? ' active' : ''}`}
+                  onClick={() => setIsQuarterly(false)}
                 >
                   Monthly
                 </button>
                 <button
-                  className={`lp-pricing-toggle-btn lp-pricing-toggle-btn-yearly${isYearly ? ' active' : ''}`}
-                  onClick={() => setIsYearly(true)}
+                  className={`lp-pricing-toggle-btn lp-pricing-toggle-btn-quarterly${isQuarterly ? ' active' : ''}`}
+                  onClick={() => setIsQuarterly(true)}
                 >
-                  Yearly <span className="lp-pricing-discount">-20%</span>
+                  Quarterly <span className="lp-pricing-discount">-33%</span>
                 </button>
                 <div
                   className="lp-pricing-toggle-pill"
-                  style={{ transform: isYearly ? 'translateX(140px)' : 'translateX(0)' }}
+                  style={{ transform: isQuarterly ? 'translateX(140px)' : 'translateX(0)' }}
                 />
               </div>
             </motion.div>
@@ -387,7 +387,7 @@ function LandingPage() {
               <div className="lp-pricing-badge">Most popular</div>
               <h3 className="lp-pricing-plan-name">Pro</h3>
               <div className="lp-pricing-price">
-                <span className="lp-pricing-amount">${isYearly ? '16' : '20'}</span>
+                <span className="lp-pricing-amount">${isQuarterly ? '8' : '12'}</span>
                 <span className="lp-pricing-period">/mo</span>
               </div>
               <p className="lp-pricing-features-label">EVERYTHING IN FREE, PLUS</p>
@@ -402,7 +402,7 @@ function LandingPage() {
                 <li><CheckIcon /> Sankey diagram analytics</li>
                 <li><CheckIcon /> Conversion rate stats</li>
               </ul>
-              <button className="lp-pricing-btn-primary" onClick={() => navigate(`/register?plan=pro&interval=${isYearly ? 'yearly' : 'monthly'}`)}>
+              <button className="lp-pricing-btn-primary" onClick={() => navigate(`/register?plan=pro&interval=${isQuarterly ? 'quarterly' : 'monthly'}`)}>
                 Get started
               </button>
             </motion.div>

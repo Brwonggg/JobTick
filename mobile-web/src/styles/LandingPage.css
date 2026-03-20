@@ -715,7 +715,7 @@
   color: #fff;
 }
 
-.lp-pricing-toggle-btn-yearly {
+.lp-pricing-toggle-btn-quarterly {
   width: 140px;
   display: flex;
   align-items: center;
@@ -728,7 +728,7 @@
   font-size: 12px;
 }
 
-.lp-pricing-toggle-btn-yearly.active .lp-pricing-discount {
+.lp-pricing-toggle-btn-quarterly.active .lp-pricing-discount {
   color: #22c55e;
 }
 

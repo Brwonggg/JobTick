@@ -16,7 +16,7 @@ function SettingsScreen() {
   const [upgradeLoading, setUpgradeLoading] = useState(false);
   const [portalLoading, setPortalLoading] = useState(false);
   const [actionError, setActionError] = useState(null);
-  const [isYearly, setIsYearly] = useState(searchParams.get('interval') === 'yearly');
+  const [isQuarterly, setIsQuarterly] = useState(searchParams.get('interval') === 'quarterly');
   const autoUpgradeTriggered = useRef(false);
 
   // Auto-trigger checkout when redirected from registration with ?upgrade=true
@@ -44,9 +44,15 @@ function SettingsScreen() {
   }
 
   const handleUpgrade = async () => {
-    const product = isYearly ? products?.premiumYearly : products?.premiumMonthly;
+    const product = isQuarterly ? products?.premiumQuarterly : products?.premiumMonthly;
     const productId = product?.id;
     if (!productId) {
+      console.error('Product not found for checkout:', {
+        isQuarterly,
+        productsLoaded: products !== undefined,
+        monthlyExists: !!products?.premiumMonthly,
+        quarterlyExists: !!products?.premiumQuarterly,
+      });
       setActionError('Subscription plans are temporarily unavailable. Please try again later.');
       return;
     }
@@ -166,26 +172,26 @@ function SettingsScreen() {
             </p>
             <div className="settings-interval-toggle">
               <button
-                className={`settings-interval-btn${!isYearly ? ' active' : ''}`}
-                onClick={() => setIsYearly(false)}
+                className={`settings-interval-btn${!isQuarterly ? ' active' : ''}`}
+                onClick={() => setIsQuarterly(false)}
               >
                 Monthly
               </button>
               <button
-                className={`settings-interval-btn${isYearly ? ' active' : ''}`}
-                onClick={() => setIsYearly(true)}
+                className={`settings-interval-btn${isQuarterly ? ' active' : ''}`}
+                onClick={() => setIsQuarterly(true)}
               >
-                Yearly <span style={{ fontSize: '0.75rem', opacity: 0.7 }}>-20%</span>
+                Quarterly <span style={{ fontSize: '0.75rem', color: '#22c55e' }}>-33%</span>
               </button>
             </div>
             <button
               className="settings-btn settings-btn-primary"
               onClick={handleUpgrade}
-              disabled={upgradeLoading || !(isYearly ? products?.premiumYearly : products?.premiumMonthly)}
+              disabled={upgradeLoading}
             >
-              {upgradeLoading ? 'Loading...' : `Upgrade to Pro — ${isYearly
-                ? (products?.premiumYearly?.price ? `$${products.premiumYearly.price}/mo` : '$16/mo')
-                : (products?.premiumMonthly?.price ? `$${products.premiumMonthly.price}/mo` : '$20/mo')
+              {upgradeLoading ? 'Loading...' : `Upgrade to Pro — ${isQuarterly
+                ? (products?.premiumQuarterly?.price ? `$${products.premiumQuarterly.price}/mo` : '$8/mo')
+                : (products?.premiumMonthly?.price ? `$${products.premiumMonthly.price}/mo` : '$12/mo')
               }`}
             </button>
           </div>

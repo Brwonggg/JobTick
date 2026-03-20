@@ -1,6 +1,9 @@
 import { v } from "convex/values";
 import { mutation, query, action, internalMutation } from "./_generated/server";
 import { assertMaxLength, assertNumberBounds } from "./lib/validators";
+import { rateLimiter } from "./lib/rateLimits";
+import { enforceLifetimeLimit } from "./lib/usageLimits";
+import { getEffectiveTier } from "./subscriptions";
 
 
 // ---- Queries ----
@@ -229,6 +232,46 @@ export const createManualJob = mutation({
       jobType: "Full-time",
       postedAt: now,
       isActive: true,
+      createdAt: now,
+      updatedAt: now,
+    });
+  },
+});
+
+export const createManualJobWithApplication = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Not authenticated");
+
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_clerkId", (q) => q.eq("clerkId", identity.subject))
+      .unique();
+    if (!user) throw new Error("User not found");
+
+    await rateLimiter.limit(ctx, "createApplication", { key: identity.subject, throws: true });
+    await enforceLifetimeLimit(ctx, user._id, getEffectiveTier(user), "applications", "applications");
+
+    const now = Date.now();
+
+    const jobId = await ctx.db.insert("jobs", {
+      externalId: `manual-${now}-${Math.random().toString(36).slice(2, 8)}`,
+      source: "manual",
+      title: "",
+      company: "",
+      description: "",
+      jobType: "Full-time",
+      postedAt: now,
+      isActive: true,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    await ctx.db.insert("applications", {
+      userId: user._id,
+      jobId,
+      status: "not_started",
       createdAt: now,
       updatedAt: now,
     });
