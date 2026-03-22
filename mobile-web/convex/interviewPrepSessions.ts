@@ -15,7 +15,7 @@ export const getSession = query({
     return await ctx.db
       .query("interviewPrepSessions")
       .withIndex("by_userId", (q) => q.eq("userId", user._id))
-      .unique();
+      .first();
   },
 });
 
@@ -33,8 +33,8 @@ export const clearSession = mutation({
     const existing = await ctx.db
       .query("interviewPrepSessions")
       .withIndex("by_userId", (q) => q.eq("userId", user._id))
-      .unique();
-    if (existing) await ctx.db.delete(existing._id);
+      .collect();
+    for (const session of existing) await ctx.db.delete(session._id);
     return null;
   },
 });
@@ -52,12 +52,12 @@ export const saveSession = internalMutation({
       .withIndex("by_clerkId", (q) => q.eq("clerkId", args.clerkId))
       .unique();
     if (!user) return;
-    // Upsert: delete existing, insert new
+    // Upsert: delete all existing (handles duplicates), insert new
     const existing = await ctx.db
       .query("interviewPrepSessions")
       .withIndex("by_userId", (q) => q.eq("userId", user._id))
-      .unique();
-    if (existing) await ctx.db.delete(existing._id);
+      .collect();
+    for (const session of existing) await ctx.db.delete(session._id);
     await ctx.db.insert("interviewPrepSessions", {
       userId: user._id,
       resumeId: args.resumeId,
