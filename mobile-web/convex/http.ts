@@ -1,6 +1,6 @@
 import { httpRouter } from "convex/server";
 import { httpAction } from "./_generated/server";
-import { api, internal } from "./_generated/api";
+import { internal } from "./_generated/api";
 import { Webhook } from "svix";
 import { polar } from "./polar";
 
@@ -44,10 +44,11 @@ http.route({
     const { type, data } = payload;
 
     if (type === "user.created" || type === "user.updated") {
+      const clerkId = data.id as string;
       const emailAddresses = data.email_addresses as Array<{ email_address: string }> | undefined;
       const email = emailAddresses?.[0]?.email_address ?? "";
 
-      await ctx.runMutation(api.users.getOrCreateUser, { email });
+      await ctx.runMutation(internal.users.getOrCreateUserInternal, { clerkId, email });
     }
 
     return new Response(null, { status: 200 });
