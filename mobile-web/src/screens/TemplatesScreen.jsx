@@ -111,6 +111,41 @@ Best regards,
 [Your Name]`,
   },
   {
+    id: 'spray-pray-networking',
+    category: 'Outreach',
+    title: 'Spray & Pray Networking',
+    body: `Subject: Learning More About [Company Name] — [Your Name]
+
+Hi [Contact Name],
+
+I hope you are doing well. My name is [Your Name], and I am a [Your Current Role / Status] at [University Name] with a strong interest in [Industry / Field].
+
+One of the qualities that stands out to me about [Company Name] is its commitment to [What Draws You to the Company]. Given your success, I wanted to reach out and learn more about how [Relevant Topic] has played a role in your career and the key steps you have taken to achieve your success at the firm.
+
+Would you be available for a quick call this week? I would be happy to work around your schedule. I have attached my resume for more context on my background.
+
+Best regards,
+[Your Name]`,
+  },
+  {
+    id: 'targeted-outreach',
+    category: 'Outreach',
+    title: 'Targeted Outreach',
+    body: `Subject: Fellow [Common Ground] — Coffee Chat Request
+
+Hi [Contact Name],
+
+My name is [Your Name] and I am currently a [Your Current Role / Status] at [University Name] studying [Major]. As someone who [Shared Connection or Common Ground], I wanted to learn more about your experience at [Company Name] and how you found your interest in [Industry / Field].
+
+Would you be available for a coffee chat this week to speak about your experience at the firm? I understand you must be busy, but I would be more than happy to find a time that works best for your schedule.
+
+I have attached my resume for your reference. I look forward to hearing back from you soon.
+
+[Your Name]
+[University Name]
+[LinkedIn URL] | [Email Address] | [Phone Number]`,
+  },
+  {
     id: 'follow-up',
     category: 'Application',
     title: 'Follow-Up After Applying',
