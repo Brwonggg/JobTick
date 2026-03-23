@@ -190,8 +190,8 @@ function SettingsScreen() {
               disabled={upgradeLoading}
             >
               {upgradeLoading ? 'Loading...' : `Upgrade to Pro — ${isQuarterly
-                ? (products?.premiumQuarterly?.price ? `$${products.premiumQuarterly.price}/mo` : '$8/mo')
-                : (products?.premiumMonthly?.price ? `$${products.premiumMonthly.price}/mo` : '$12/mo')
+                ? (products?.premiumQuarterly?.prices?.[0]?.priceAmount ? `$${products.premiumQuarterly.prices[0].priceAmount / 100}/mo` : '$8/mo')
+                : (products?.premiumMonthly?.prices?.[0]?.priceAmount ? `$${products.premiumMonthly.prices[0].priceAmount / 100}/mo` : '$12/mo')
               }`}
             </button>
           </div>

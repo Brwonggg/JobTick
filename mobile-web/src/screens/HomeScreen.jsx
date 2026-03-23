@@ -161,9 +161,9 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
   };
 
   return (
-    <tr>
-      <td style={{ color: '#aaa', fontSize: '12px', textAlign: 'center', cursor: 'pointer' }} onClick={() => navigate(`/apply/${app.jobId}`, { state: { job } })}>{index}</td>
-      <td className="tracker-cell-type">
+    <tr onClick={() => navigate(`/apply/${app.jobId}`, { state: { job } })} style={{ cursor: 'pointer' }}>
+      <td style={{ color: '#aaa', fontSize: '12px', textAlign: 'center' }}>{index}</td>
+      <td className="tracker-cell-type mobile-hide">
         <div className="status-badge-wrapper">
           <span
             ref={typeBadgeRef}
@@ -227,7 +227,7 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
           </span>
         )}
       </td>
-      <td className="tracker-cell-salary">
+      <td className="tracker-cell-salary mobile-hide">
         {editingSalary ? (
           <input
             className="notes-input"
@@ -244,7 +244,7 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
           </span>
         )}
       </td>
-      <td className="tracker-cell-status">
+      <td className="tracker-cell-status mobile-hide">
         <div className="status-badge-wrapper">
           <span
             ref={badgeRef}
@@ -274,7 +274,7 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
           )}
         </div>
       </td>
-      <td className="tracker-cell-location">
+      <td className="tracker-cell-location mobile-hide">
         <div className="status-badge-wrapper">
           <span
             ref={locationBadgeRef}
@@ -331,8 +331,8 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
           })()}
         </div>
       </td>
-      <td>{app.appliedAt ? new Date(app.appliedAt).toLocaleDateString(undefined, { year: '2-digit', month: 'numeric', day: 'numeric' }) : '-'}</td>
-      <td className="tracker-cell-notes">
+      <td className="mobile-hide">{app.appliedAt ? new Date(app.appliedAt).toLocaleDateString(undefined, { year: '2-digit', month: 'numeric', day: 'numeric' }) : '-'}</td>
+      <td className="tracker-cell-notes mobile-hide">
         <span className="notes-display" data-tooltip={notes || undefined} onClick={e => { e.stopPropagation(); setEditingNotes(true); }}>
           {notes ? notes.split('\n')[0] : 'Click to add...'}
         </span>
@@ -354,7 +354,7 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
           </div>
         )}
       </td>
-      <td style={{ textAlign: 'center' }}>
+      <td className="mobile-hide" style={{ textAlign: 'center' }}>
         {job?.sourceUrl ? (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}>
             <a href={job.sourceUrl} target="_blank" rel="noopener noreferrer" title={job.sourceUrl} style={{ color: '#3B82F6' }} onClick={e => e.stopPropagation()}>
@@ -393,7 +393,7 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
           </div>
         )}
       </td>
-      <td className="tracker-cell-actions">
+      <td className="tracker-cell-actions mobile-hide">
         <button
           className="delete-row-btn"
           onClick={e => { e.stopPropagation(); onDeleteRequest(app._id, job?.title || '', job?.company || ''); }}
@@ -649,15 +649,15 @@ function HomeScreen() {
             <thead>
               <tr>
                 <th style={{width:'3%'}}>#</th>
-                <th style={{width:'8%'}}>Type</th>
+                <th className="mobile-hide" style={{width:'8%'}}>Type</th>
                 <th style={{width:'15%'}}>Name</th>
                 <th style={{width:'15%'}}>Job Title</th>
-                <th style={{width:'7%'}}>Salary</th>
-                <th style={{width:'12%'}}>Status</th>
-                <th style={{width:'14%'}}>Location</th>
-                <th style={{width:'7%'}}>Date</th>
-                <th style={{width:'9%'}}>Notes</th>
-                <th style={{width:'3%'}}>Link</th>
+                <th className="mobile-hide" style={{width:'7%'}}>Salary</th>
+                <th className="mobile-hide" style={{width:'12%'}}>Status</th>
+                <th className="mobile-hide" style={{width:'14%'}}>Location</th>
+                <th className="mobile-hide" style={{width:'7%'}}>Date</th>
+                <th className="mobile-hide" style={{width:'9%'}}>Notes</th>
+                <th className="mobile-hide" style={{width:'3%'}}>Link</th>
                 <th style={{width:'7%'}}></th>
               </tr>
             </thead>
@@ -693,7 +693,7 @@ function HomeScreen() {
                   onCompanyChange={() => {}}
                   onLinkChange={() => {}}
                   onNoteSave={() => {}}
-                  onDeleteRequest={() => {}}
+                  onDeleteRequest={() => { setPendingManualRow(null); appCountBeforeAdd.current = null; }}
                 />
               )}
               {!isPremium && usage?.applications && (

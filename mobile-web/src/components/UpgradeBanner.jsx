@@ -10,8 +10,8 @@ export default function UpgradeBanner() {
 
   if (isLoading || isPremium) return null;
 
-  const priceLabel = products?.premiumMonthly?.price
-    ? `$${products.premiumMonthly.price}/mo`
+  const priceLabel = products?.premiumMonthly?.prices?.[0]?.priceAmount
+    ? `$${products.premiumMonthly.prices[0].priceAmount / 100}/mo`
     : '$12/mo';
 
   return (
