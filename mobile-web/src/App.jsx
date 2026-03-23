@@ -15,6 +15,7 @@ import InterviewPrepScreen from './screens/InterviewPrepScreen';
 import SettingsScreen from './screens/SettingsScreen';
 import LandingPage from './screens/LandingPage';
 import TopNav from './components/TopNav';
+import BottomNav from './components/BottomNav';
 import UpgradeBanner from './components/UpgradeBanner';
 import AuthGuard from './components/AuthGuard';
 import { ErrorToastProvider } from './hooks/useErrorToast';
@@ -114,6 +115,7 @@ function AppLayout() {
           </Routes>
         </ErrorBoundary>
       </div>
+      <BottomNav />
     </div>
   );
 }
