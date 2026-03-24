@@ -4350,8 +4350,9 @@
   }
 
   .sankey-svg {
-    min-height: 160px;
-    max-height: 200px;
+    min-height: 280px;
+    max-height: none;
+    width: 100%;
   }
 
   .mobile-daily-btn {
