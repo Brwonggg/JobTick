@@ -4608,9 +4608,9 @@
     text-align: center;
   }
 
-  /* Profile tab bar — visible on mobile only */
+  /* Profile tab bar — hidden on mobile, navigation via bottom nav dropdown */
   .profile-tab-bar {
-    display: flex !important;
+    display: none !important;
     gap: 8px;
     margin-bottom: 16px;
   }

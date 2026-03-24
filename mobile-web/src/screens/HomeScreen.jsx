@@ -612,6 +612,7 @@ function HomeScreen() {
       <div className="card card-compact" style={{ marginTop: '16px' }}>
         <div className="card-title" style={{ fontWeight: '600', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           Applied Jobs
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           {isPremium && (
             <div
               ref={conversionRef}
@@ -651,6 +652,16 @@ function HomeScreen() {
               )}
             </div>
           )}
+          <button
+            className="mobile-add-btn"
+            onClick={handleAddManualRow}
+            title="Add manually"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+          </button>
+          </div>
         </div>
         <div className="tracker-wrapper">
           <table className="tracker-table">
@@ -753,6 +764,7 @@ function HomeScreen() {
                       </span>
                     )}
                     <button
+                      className="mobile-hide"
                       onClick={handleAddManualRow}
                       style={{
                         padding: '8px 14px', borderRadius: '6px', border: '1px solid #ddd',
