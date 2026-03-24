@@ -61,6 +61,13 @@ function TrackerRow({ app, job, index, isMobile, onStatusChange, onTypeChange, o
   useEffect(() => { setOptimisticType(null); }, [job?.jobType]);
   useEffect(() => { setOptimisticLocation(null); }, [job?.location]);
 
+  // Sync local state when props change (e.g. after editing in JobDetailScreen)
+  useEffect(() => { setCompany(job?.company || ''); }, [job?.company]);
+  useEffect(() => { setTitle(job?.title || ''); }, [job?.title]);
+  useEffect(() => { setSalary(job?.salaryRange || ''); }, [job?.salaryRange]);
+  useEffect(() => { setNotes(app.notes || ''); }, [app.notes]);
+  useEffect(() => { setLinkUrl(job?.sourceUrl || ''); }, [job?.sourceUrl]);
+
   // Close dropdowns on outside click or scroll
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -162,7 +169,7 @@ function TrackerRow({ app, job, index, isMobile, onStatusChange, onTypeChange, o
 
   return (
     <tr onClick={() => navigate(isMobile ? `/job/${app.jobId}` : `/apply/${app.jobId}`, { state: { job, app } })} style={{ cursor: 'pointer' }}>
-      <td style={{ color: '#aaa', fontSize: '12px', textAlign: 'center' }}><span className="mobile-status-dot" style={{ background: currentStatus.color }}></span>{index}</td>
+      <td style={{ color: '#aaa', fontSize: '12px', textAlign: 'center' }}><span className="mobile-status-dot" style={{ background: currentStatus.textColor }}></span>{index}</td>
       <td className="tracker-cell-type mobile-hide">
         <div className="status-badge-wrapper">
           <span
@@ -428,6 +435,18 @@ function HomeScreen() {
     return () => mql.removeEventListener('change', handler);
   }, []);
 
+  // Close stats popover on outside click (mobile only)
+  useEffect(() => {
+    if (!isMobile || !showConversionPopover) return;
+    const handler = (e) => {
+      if (conversionRef.current && !conversionRef.current.contains(e.target)) {
+        setShowConversionPopover(false);
+      }
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [isMobile, showConversionPopover]);
+
   const { addingJob, addJobError, setAddJobError, linkUrl, setLinkUrl, handleAddFromUrl } = useContext(JobAddingContext);
 
   // Convex reactive queries
@@ -625,6 +644,7 @@ function HomeScreen() {
             <div
               ref={conversionRef}
               className="conversion-popover-trigger"
+              onClick={isMobile ? () => setShowConversionPopover(v => !v) : undefined}
               onMouseEnter={() => setShowConversionPopover(true)}
               onMouseLeave={() => setShowConversionPopover(false)}
             >
