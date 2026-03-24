@@ -354,7 +354,7 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
           </div>
         )}
       </td>
-      <td className="mobile-hide" style={{ textAlign: 'center' }}>
+      <td style={{ textAlign: 'center' }}>
         {job?.sourceUrl ? (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}>
             <a href={job.sourceUrl} target="_blank" rel="noopener noreferrer" title={job.sourceUrl} style={{ color: '#3B82F6' }} onClick={e => e.stopPropagation()}>
@@ -393,7 +393,7 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
           </div>
         )}
       </td>
-      <td className="tracker-cell-actions mobile-hide">
+      <td className="tracker-cell-actions">
         <button
           className="delete-row-btn"
           onClick={e => { e.stopPropagation(); onDeleteRequest(app._id, job?.title || '', job?.company || ''); }}
@@ -657,7 +657,7 @@ function HomeScreen() {
                 <th className="mobile-hide" style={{width:'14%'}}>Location</th>
                 <th className="mobile-hide" style={{width:'7%'}}>Date</th>
                 <th className="mobile-hide" style={{width:'9%'}}>Notes</th>
-                <th className="mobile-hide" style={{width:'3%'}}>Link</th>
+                <th style={{width:'3%'}}>Link</th>
                 <th style={{width:'7%'}}></th>
               </tr>
             </thead>
