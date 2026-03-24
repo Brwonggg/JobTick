@@ -4349,6 +4349,11 @@
     padding-bottom: 84px;
   }
 
+  .sankey-svg-vertical {
+    min-height: 300px;
+    max-height: 420px;
+  }
+
   /* --- Bottom Nav (mobile) --- */
   .bottom-nav {
     display: flex;
@@ -4517,9 +4522,22 @@
     display: none !important;
   }
 
-  .tracker-table {
-    table-layout: auto;
+  .tracker-wrapper {
+    max-width: 100vw;
   }
+
+  .tracker-table {
+    table-layout: fixed;
+    width: 100%;
+  }
+
+  /* Override inline th widths for the 5 visible mobile columns */
+  .tracker-table th { width: auto !important; }
+  .tracker-table th:first-child { width: 8% !important; }
+  .tracker-table th:nth-child(3) { width: 30% !important; }
+  .tracker-table th:nth-child(4) { width: 35% !important; }
+  .tracker-table th:nth-last-child(2) { width: 12% !important; }
+  .tracker-table th:last-child { width: 15% !important; }
 }
 
 @media (max-width: 500px) {
