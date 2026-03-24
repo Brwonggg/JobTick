@@ -4354,6 +4354,10 @@
     max-height: 420px;
   }
 
+  .daily-subtitle {
+    display: none;
+  }
+
   /* --- Bottom Nav (mobile) --- */
   .bottom-nav {
     display: flex;
@@ -4527,17 +4531,57 @@
   }
 
   .tracker-table {
-    table-layout: fixed;
+    table-layout: auto;
     width: 100%;
   }
 
-  /* Override inline th widths for the 5 visible mobile columns */
-  .tracker-table th { width: auto !important; }
-  .tracker-table th:first-child { width: 8% !important; }
-  .tracker-table th:nth-child(3) { width: 30% !important; }
-  .tracker-table th:nth-child(4) { width: 35% !important; }
-  .tracker-table th:nth-last-child(2) { width: 12% !important; }
-  .tracker-table th:last-child { width: 15% !important; }
+  .tracker-table th,
+  .tracker-table td {
+    width: auto !important;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    padding: 6px 4px;
+    font-size: 12px;
+  }
+
+  .tracker-table th:first-child,
+  .tracker-table td:first-child {
+    width: 20px !important;
+    text-align: center;
+  }
+
+  /* Profile tab bar — visible on mobile only */
+  .profile-tab-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .profile-tab-btn {
+    flex: 1;
+    padding: 10px 0;
+    border: 1px solid #E5E7EB;
+    border-radius: 10px;
+    background: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    color: #888;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .profile-tab-btn.active {
+    background: #111;
+    color: #fff;
+    border-color: #111;
+  }
+}
+
+/* Profile tab bar — hidden on desktop */
+.profile-tab-bar {
+  display: none;
 }
 
 @media (max-width: 500px) {
