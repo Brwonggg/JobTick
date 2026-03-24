@@ -4358,6 +4358,10 @@
     display: none;
   }
 
+  .auth-left-panel {
+    display: none;
+  }
+
   /* --- Bottom Nav (mobile) --- */
   .bottom-nav {
     display: flex;
