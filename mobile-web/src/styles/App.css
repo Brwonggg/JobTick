@@ -4363,6 +4363,10 @@
     display: none;
   }
 
+  .delete-row-btn {
+    min-height: unset !important;
+  }
+
   /* Template cards: show only category + title on mobile */
   .template-card-body {
     display: none !important;
