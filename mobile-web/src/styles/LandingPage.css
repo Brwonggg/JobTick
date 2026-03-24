@@ -894,27 +894,21 @@
 
 /* ---- Mobile-only overrides ---- */
 @media (max-width: 768px) {
-  /* Header: center logo + nav, hide auth buttons (hero CTA is primary) */
+  /* Header: logo left, Log In + Sign Up right, hide nav links */
   .lp-header {
     height: auto;
   }
 
   .lp-header-inner {
-    flex-direction: column;
-    gap: 4px;
     padding: 8px 16px;
   }
 
-  .lp-header-left {
-    gap: 16px;
-  }
-
   .lp-nav {
-    gap: 16px;
+    display: none;
   }
 
   .lp-header-actions {
-    display: none;
+    display: flex;
   }
 
   /* Main: reduce top padding so hero is in view */
@@ -946,5 +940,9 @@
   .lp-hero-demo-wrap {
     max-width: 100%;
     overflow: hidden;
+  }
+
+  .lp-hero-demo-wrap .rtd-container {
+    max-width: 100%;
   }
 }
