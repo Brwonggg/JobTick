@@ -4349,9 +4349,13 @@
     padding-bottom: 84px;
   }
 
-  .sankey-svg-vertical {
-    min-height: 300px;
-    max-height: 420px;
+  .sankey-svg {
+    min-height: 160px;
+    max-height: 200px;
+  }
+
+  .mobile-daily-btn {
+    display: none;
   }
 
   .daily-subtitle {

@@ -210,7 +210,7 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
           </span>
         )}
       </td>
-      <td className="tracker-cell-title">
+      <td className="tracker-cell-title mobile-hide">
         {editingTitle ? (
           <input
             className="notes-input"
@@ -659,7 +659,7 @@ function HomeScreen() {
                 <th style={{width:'3%'}}>#</th>
                 <th className="mobile-hide" style={{width:'8%'}}>Type</th>
                 <th style={{width:'15%'}}>Name</th>
-                <th style={{width:'15%'}}>Job Title</th>
+                <th className="mobile-hide" style={{width:'15%'}}>Job Title</th>
                 <th className="mobile-hide" style={{width:'7%'}}>Salary</th>
                 <th className="mobile-hide" style={{width:'12%'}}>Status</th>
                 <th className="mobile-hide" style={{width:'14%'}}>Location</th>
