@@ -162,8 +162,7 @@ function TrackerRow({ app, job, index, isMobile, onStatusChange, onTypeChange, o
 
   return (
     <tr onClick={() => navigate(isMobile ? `/job/${app.jobId}` : `/apply/${app.jobId}`, { state: { job, app } })} style={{ cursor: 'pointer' }}>
-      <td className="mobile-status-slit" style={{ background: currentStatus.color }}></td>
-      <td style={{ color: '#aaa', fontSize: '12px', textAlign: 'center' }}>{index}</td>
+      <td style={{ color: '#aaa', fontSize: '12px', textAlign: 'center' }}><span className="mobile-status-dot" style={{ background: currentStatus.color }}></span>{index}</td>
       <td className="tracker-cell-type mobile-hide">
         <div className="status-badge-wrapper">
           <span
@@ -676,7 +675,6 @@ function HomeScreen() {
           <table className="tracker-table">
             <thead>
               <tr>
-                <th className="mobile-status-slit"></th>
                 <th style={{width:'3%'}}>#</th>
                 <th className="mobile-hide" style={{width:'8%'}}>Type</th>
                 <th style={{width:'15%'}}>Name</th>
@@ -729,7 +727,7 @@ function HomeScreen() {
               )}
               {!isPremium && usage?.applications && (
                 <tr>
-                  <td colSpan="12" style={{ padding: '8px 12px' }}>
+                  <td colSpan="11" style={{ padding: '8px 12px' }}>
                     <UpgradePrompt
                       feature="applications"
                       remaining={usage.applications.remaining}
@@ -740,7 +738,7 @@ function HomeScreen() {
                 </tr>
               )}
               <tr>
-                <td colSpan="12" style={{ padding: '0' }}>
+                <td colSpan="11" style={{ padding: '0' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 12px' }}>
                     {canUseUrlParsing ? (
                     <>

@@ -4386,11 +4386,13 @@
     min-height: unset !important;
   }
 
-  .mobile-status-slit {
-    display: table-cell !important;
-    width: 4px !important;
-    padding: 0 !important;
-    border: none !important;
+  .mobile-status-dot {
+    display: inline-block;
+    width: 3px;
+    height: 14px;
+    border-radius: 1px;
+    margin-right: 4px;
+    vertical-align: middle;
   }
 
   .creator-header {
@@ -5355,7 +5357,7 @@
   padding-right: 14px;
 }
 
-.mobile-status-slit {
+.mobile-status-dot {
   display: none;
 }
 
