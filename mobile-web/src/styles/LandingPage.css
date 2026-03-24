@@ -945,4 +945,17 @@
   .lp-hero-demo-wrap .rtd-container {
     max-width: 100%;
   }
+
+  /* Reduce whitespace in workflow section */
+  .lp-workflow {
+    padding: 48px 24px;
+  }
+
+  .lp-workflow-heading {
+    margin-bottom: 0;
+  }
+
+  .lp-workflow-steps {
+    padding-top: 32px;
+  }
 }
