@@ -4363,6 +4363,9 @@
 
   .screen.screen-flex .card.card-compact {
     padding: 4px 8px !important;
+    border: none;
+    box-shadow: none;
+    background: transparent;
   }
 
   .screen.screen-flex .card-header.compact {
@@ -4383,9 +4386,29 @@
     min-height: unset !important;
   }
 
+  .mobile-status-slit {
+    display: table-cell !important;
+    width: 4px !important;
+    padding: 0 !important;
+    border: none !important;
+  }
+
   .creator-header {
     text-align: center;
     margin-left: 0;
+  }
+  .creator-top-row {
+    flex-direction: column;
+    gap: 16px;
+  }
+  .creator-guidance {
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px 16px;
+  }
+  .creator-include,
+  .creator-example-box {
+    min-width: unset;
   }
 
   /* Template cards: show only category + title on mobile */
@@ -5332,6 +5355,10 @@
   padding-right: 14px;
 }
 
+.mobile-status-slit {
+  display: none;
+}
+
 .delete-row-btn {
   background: transparent;
   border: none;
@@ -6057,6 +6084,28 @@
 /* ============================================
    DAILY ACTIONS
    ============================================ */
+
+.daily-header {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 0;
+}
+.daily-header .page-title { margin-bottom: 0; }
+.daily-back-btn {
+  background: none;
+  border: none;
+  color: var(--accent);
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  position: relative;
+  top: 4px;
+}
+@media (min-width: 769px) {
+  .daily-back-btn { display: none; }
+  .daily-header .page-title { margin-bottom: revert; }
+}
 
 .daily-stats {
   display: flex;
