@@ -1,3 +1,5 @@
+import "./sentry";
+import "./posthog";
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { ClerkProvider, useAuth } from '@clerk/clerk-react';

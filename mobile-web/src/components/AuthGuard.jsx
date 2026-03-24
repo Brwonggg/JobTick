@@ -3,6 +3,8 @@ import { useAuth, useUser } from '@clerk/clerk-react';
 import { Navigate } from 'react-router-dom';
 import { useMutation } from 'convex/react';
 import { api } from '../../convex/_generated/api';
+import * as Sentry from "@sentry/react";
+import posthog from "posthog-js";
 
 function AuthGuard({ children }) {
   const { isLoaded, isSignedIn } = useAuth();
@@ -23,6 +25,8 @@ function AuthGuard({ children }) {
     if (isSignedIn && user) {
       const email = user.emailAddresses?.[0]?.emailAddress || '';
       getOrCreateUser({ email }).catch(console.error);
+      Sentry.setUser({ id: user.id, email });
+      if (posthog.__loaded) posthog.identify(user.id, { email });
     }
   }, [isSignedIn, user?.id]);
 

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useQuery, useAction } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import { useSubscription } from '../hooks/useSubscription';
@@ -24,11 +25,36 @@ const TOP_BLOGS = [
 
 
 function ResourcesScreen() {
+  const navigate = useNavigate();
   const { canUseCompanyResources } = useSubscription();
   const companies = useQuery(api.resources.getCompanies);
   const hasTechProfile = useQuery(api.resources.hasTechProfile);
   const [generating, setGenerating] = useState(new Set());
   const generateResources = useAction(api.resourceActions.generate);
+
+  // Mobile detection
+  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth <= 768);
+  useEffect(() => {
+    const mql = window.matchMedia('(max-width: 768px)');
+    const handler = (e) => setIsMobile(e.matches);
+    mql.addEventListener('change', handler);
+    return () => mql.removeEventListener('change', handler);
+  }, []);
+
+  // For mobile: get jobs to find jobId per company
+  const allJobs = useQuery(api.jobs.list, { limit: 100 }) ?? [];
+  const applications = useQuery(api.applications.list) ?? [];
+  const companyJobMap = useMemo(() => {
+    const m = new Map();
+    for (const app of applications) {
+      const job = allJobs.find(j => j._id === app.jobId);
+      if (job && job.company) {
+        const key = job.company.toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (!m.has(key)) m.set(key, app.jobId);
+      }
+    }
+    return m;
+  }, [allJobs, applications]);
 
   const loading = companies === undefined || hasTechProfile === undefined;
   const showBlogs = hasTechProfile || (companies && companies.length > 0) || true;
@@ -106,7 +132,12 @@ function ResourcesScreen() {
         <div className="resources-section-label" style={{ marginBottom: '12px' }}>Your Companies</div>
         <div className="resources-grid">
           {companies.map(({ companyKey, companyName, resources }) => (
-            <div key={companyKey} className="card resources-company-card">
+            <div key={companyKey} className="card resources-company-card" style={isMobile ? { cursor: 'pointer' } : {}} onClick={() => {
+              if (!isMobile) return;
+              const nameKey = companyName.toLowerCase().replace(/[^a-z0-9]/g, '');
+              const jobId = companyJobMap.get(nameKey);
+              if (jobId) navigate(`/apply/${jobId}`);
+            }}>
               <div className="resources-company-header">
                 <span className="resources-company-name">{companyName}</span>
                 {resources?.source === 'ai' && (

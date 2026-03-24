@@ -2225,6 +2225,10 @@
   color: var(--text-secondary);
 }
 
+.mobile-add-btn {
+  display: none;
+}
+
 /* ============================================
    SANKEY DIAGRAM
    ============================================ */
@@ -4349,6 +4353,130 @@
     padding-bottom: 84px;
   }
 
+  .screen.screen-flex {
+    padding-top: 8px !important;
+    padding-bottom: 60px !important;
+    overflow: hidden !important;
+    height: calc(100vh - 60px) !important;
+    box-sizing: border-box;
+  }
+
+  .screen.screen-flex .card.card-compact {
+    padding: 4px 8px !important;
+  }
+
+  .screen.screen-flex .card-header.compact {
+    margin-bottom: 0 !important;
+  }
+
+  .sankey-svg-mobile {
+    width: 100%;
+    height: auto;
+    min-height: calc(100vh - 180px);
+  }
+
+  .mobile-daily-btn {
+    display: none;
+  }
+
+  .delete-row-btn {
+    min-height: unset !important;
+  }
+
+  .creator-header {
+    text-align: center;
+    margin-left: 0;
+  }
+
+  /* Template cards: show only category + title on mobile */
+  .template-card-body {
+    display: none !important;
+  }
+
+  .template-card .template-use-btn {
+    display: none !important;
+  }
+
+  /* Template detail: full-screen on mobile */
+  .template-overlay {
+    align-items: stretch !important;
+    justify-content: stretch !important;
+    background: var(--bg-white, #fff) !important;
+    backdrop-filter: none !important;
+    z-index: 999 !important;
+  }
+
+  .template-detail {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    height: 100% !important;
+    border-radius: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 16px !important;
+    padding-top: 56px !important;
+    padding-bottom: 80px !important;
+    overflow-y: auto !important;
+  }
+
+  .template-detail-close {
+    display: none !important;
+  }
+
+  .template-detail-back {
+    display: flex !important;
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    background: none;
+    border: none;
+    color: var(--text, #333);
+    cursor: pointer;
+    padding: 4px;
+    z-index: 10;
+  }
+
+  /* Company cards: show only name on mobile */
+  .resources-company-card .resources-content,
+  .resources-company-card .resources-desc,
+  .resources-company-card .btn-gradient-pill,
+  .resources-company-card .tailor-tip-container {
+    display: none !important;
+  }
+
+  .resources-company-card > div:last-child:not(.resources-company-header) {
+    display: none !important;
+  }
+
+  .mobile-add-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid var(--accent-border);
+    background: var(--accent-bg);
+    color: var(--accent);
+    cursor: pointer;
+    padding: 0;
+    flex-shrink: 0;
+  }
+
+  .tracker-cell-actions {
+    width: 32px !important;
+    text-align: center;
+  }
+
+  .daily-subtitle {
+    display: none;
+  }
+
+  .auth-left-panel {
+    display: none;
+  }
+
   /* --- Bottom Nav (mobile) --- */
   .bottom-nav {
     display: flex;
@@ -4517,8 +4645,118 @@
     display: none !important;
   }
 
+  .tracker-wrapper {
+    max-width: 100vw !important;
+    overflow-x: hidden !important;
+  }
+
   .tracker-table {
-    table-layout: auto;
+    table-layout: auto !important;
+    width: 100% !important;
+  }
+
+  .tracker-table th,
+  .tracker-table td {
+    width: auto !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    padding: 6px 4px;
+    font-size: 12px;
+  }
+
+  .tracker-table th:first-child,
+  .tracker-table td:first-child {
+    width: 24px !important;
+    text-align: center;
+  }
+
+  /* Profile tab bar — hidden on mobile, navigation via bottom nav dropdown */
+  .profile-tab-bar {
+    display: none !important;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .profile-tab-btn {
+    flex: 1;
+    padding: 10px 0;
+    border: 1px solid #E5E7EB;
+    border-radius: 10px;
+    background: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    color: #888;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .profile-tab-btn.active {
+    background: #111;
+    color: #fff;
+    border-color: #111;
+  }
+}
+
+/* Profile tab bar — hidden on desktop */
+.profile-tab-bar {
+  display: none;
+}
+
+/* Template detail back arrow — hidden on desktop */
+.template-detail-back {
+  display: none;
+}
+
+/* Mobile-only logout button — hidden on desktop */
+.mobile-logout-btn {
+  display: none;
+}
+
+/* Mobile-only daily actions button — hidden on desktop */
+.mobile-daily-btn {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .mobile-logout-btn {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    margin-top: 24px;
+    border: 1px solid #E5E7EB;
+    border-radius: 12px;
+    background: #fff;
+    color: #ef4444;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+
+  .mobile-logout-btn:hover {
+    background: #FEF2F2;
+  }
+
+  .mobile-daily-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid #E5E7EB;
+    border-radius: 10px;
+    background: #fff;
+    color: #555;
+    cursor: pointer;
+    margin-bottom: 12px;
+    transition: background 0.2s ease;
+  }
+
+  .mobile-daily-btn:hover {
+    background: #F5F8FF;
   }
 }
 
@@ -4527,7 +4765,7 @@
 
   .tracker-table { font-size: 12px; }
   .tracker-table th { padding: 6px 4px; font-size: 10px; }
-  .tracker-table td { padding: 6px 4px; white-space: normal; }
+  .tracker-table td { padding: 6px 4px; }
 
   .settings-card { padding: 16px; }
   .settings-btn { font-size: 13px; padding: 10px 16px; }

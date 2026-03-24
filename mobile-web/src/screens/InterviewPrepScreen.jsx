@@ -419,6 +419,12 @@ function InterviewPrepScreen() {
               <span>Aim for 150-225 words (60-90 sec)</span>
             </div>
 
+            {coachResponse.trim().length > 0 && coachResponse.trim().length < 20 && (
+              <div style={{ color: 'var(--text-muted)', fontSize: '12px' }}>
+                Type at least 20 characters to get an assessment ({coachResponse.trim().length}/20)
+              </div>
+            )}
+
             {error && <div style={{ color: '#ef4444', fontSize: '13px' }}>{error}</div>}
 
             <button

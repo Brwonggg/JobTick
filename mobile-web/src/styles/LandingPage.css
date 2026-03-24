@@ -891,3 +891,79 @@
   opacity: 1;
   transform: translateY(0);
 }
+
+/* ---- Mobile-only overrides ---- */
+@media (max-width: 768px) {
+  /* Header: logo left, Log In + Sign Up right, hide nav links */
+  .lp-header {
+    height: auto;
+  }
+
+  .lp-header-inner {
+    padding: 8px 16px;
+  }
+
+  .lp-nav {
+    display: none;
+  }
+
+  .lp-header-actions {
+    display: flex;
+  }
+
+  /* Main: reduce top padding so hero is in view */
+  .lp-main {
+    padding-top: 80px;
+  }
+
+  /* Hero: tighter padding, smaller title, centered subtitle */
+  .lp-hero-card {
+    padding: 32px 16px;
+    border-radius: 24px;
+  }
+
+  .lp-hero-title {
+    font-size: clamp(28px, 8vw, 38px);
+  }
+
+  .lp-hero-sub {
+    max-width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .lp-hero-actions {
+    justify-content: center;
+  }
+
+  /* Demo: ensure it fits within the card */
+  .lp-hero-demo-wrap {
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  .lp-hero-demo-wrap .rtd-container {
+    max-width: 100%;
+  }
+
+  /* Reduce whitespace in workflow section */
+  .lp-workflow {
+    padding: 48px 24px;
+  }
+
+  .lp-workflow-heading {
+    margin-bottom: 0;
+  }
+
+  .lp-workflow-steps {
+    padding-top: 32px;
+  }
+
+  .lp-features {
+    padding: 48px 24px;
+  }
+
+  .lp-pricing {
+    padding: 48px 24px;
+  }
+}

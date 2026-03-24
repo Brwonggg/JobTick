@@ -12,6 +12,14 @@
     "install:mobile": "cd mobile && npm install",
     "install:all": "npm run install:web && npm run install:mobile"
   },
-  "keywords": ["resume", "jobs", "ai", "tailoring"],
-  "author": ""
+  "keywords": [
+    "resume",
+    "jobs",
+    "ai",
+    "tailoring"
+  ],
+  "author": "",
+  "dependencies": {
+    "@sentry/react": "^10.45.0"
+  }
 }

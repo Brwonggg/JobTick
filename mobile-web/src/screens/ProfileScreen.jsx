@@ -334,6 +334,13 @@ function ProfileScreen() {
   return (
     <div className="screen">
 
+      {/* Mobile tab switcher */}
+      <div className="profile-tab-bar">
+        <button className={`profile-tab-btn${activeTab === 'resumes' ? ' active' : ''}`} onClick={() => { setActiveTab('resumes'); setSearchParams({ tab: 'resumes' }); }}>Resumes</button>
+        <button className={`profile-tab-btn${activeTab === 'tailor' ? ' active' : ''}`} onClick={() => { setActiveTab('tailor'); setSearchParams({ tab: 'tailor' }); }}>Tailor</button>
+        <button className={`profile-tab-btn${activeTab === 'create' ? ' active' : ''}`} onClick={() => { setActiveTab('create'); setSearchParams({ tab: 'create' }); }}>Create</button>
+      </div>
+
       {/* Resumes Tab */}
       {activeTab === 'resumes' && (
         <>

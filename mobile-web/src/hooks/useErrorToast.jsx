@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useRef, useEffect, useCallback } from 'react';
+import * as Sentry from "@sentry/react";
 
 const ErrorToastContext = createContext(null);
 
@@ -89,6 +90,7 @@ export function ErrorToastProvider({ children }) {
       const msg = event.reason?.message || String(event.reason || '');
       // Skip Convex internal transient errors (auto-retried)
       if (!msg || msg.includes('Failed to fetch') || msg.includes('Connection')) return;
+      Sentry.captureException(event.reason instanceof Error ? event.reason : new Error(msg));
       showErrorToast(msg);
     };
     window.addEventListener('unhandledrejection', handler);
