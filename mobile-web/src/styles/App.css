@@ -4535,20 +4535,21 @@
   }
 
   .tracker-wrapper {
-    max-width: 100vw;
+    max-width: 100vw !important;
+    overflow-x: hidden !important;
   }
 
   .tracker-table {
-    table-layout: auto;
-    width: 100%;
+    table-layout: auto !important;
+    width: 100% !important;
   }
 
   .tracker-table th,
   .tracker-table td {
     width: auto !important;
-    white-space: normal;
-    overflow: visible;
-    text-overflow: clip;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
     padding: 6px 4px;
     font-size: 12px;
   }
