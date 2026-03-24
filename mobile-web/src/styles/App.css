@@ -4539,27 +4539,25 @@
   }
 
   .tracker-table {
-    table-layout: fixed;
+    table-layout: auto;
     width: 100%;
   }
 
   .tracker-table th,
   .tracker-table td {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    width: auto !important;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
     padding: 6px 4px;
     font-size: 12px;
   }
 
   .tracker-table th:first-child,
   .tracker-table td:first-child {
-    width: 24px;
+    width: 24px !important;
     text-align: center;
   }
-
-  .tracker-cell-company { width: 35%; }
-  .tracker-cell-title { width: 35%; }
 
   /* Profile tab bar — visible on mobile only */
   .profile-tab-bar {
