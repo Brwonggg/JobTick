@@ -4388,9 +4388,9 @@
 
   .mobile-status-dot {
     display: inline-block !important;
-    width: 3px;
-    height: 14px;
-    border-radius: 1px;
+    width: 4px;
+    height: 20px;
+    border-radius: 2px;
     margin-right: 4px;
     vertical-align: middle;
   }
@@ -6796,6 +6796,7 @@
     gap: 8px;
     text-align: center;
   }
+  .apply-compact-header { align-items: flex-start; }
 }
 
 /* ============================================
