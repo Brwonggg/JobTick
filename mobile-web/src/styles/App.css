@@ -4386,6 +4386,15 @@
     display: none;
   }
 
+  /* Template cards: show only category + title on mobile */
+  .template-card-body {
+    display: none !important;
+  }
+
+  .template-card .template-use-btn {
+    display: none !important;
+  }
+
   .mobile-add-btn {
     display: flex;
     align-items: center;
