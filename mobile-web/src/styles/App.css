@@ -4387,7 +4387,7 @@
   }
 
   .mobile-status-dot {
-    display: inline-block;
+    display: inline-block !important;
     width: 3px;
     height: 14px;
     border-radius: 1px;
