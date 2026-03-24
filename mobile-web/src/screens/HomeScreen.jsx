@@ -205,7 +205,7 @@ function TrackerRow({ app, job, index, isMobile, onStatusChange, onTypeChange, o
             autoFocus
           />
         ) : (
-          <span className="notes-display" onClick={e => { e.stopPropagation(); setEditingCompany(true); }}>
+          <span className="notes-display" onClick={e => { if (!isMobile) { e.stopPropagation(); setEditingCompany(true); } }}>
             {company || '-'}
           </span>
         )}
