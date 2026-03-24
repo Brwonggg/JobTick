@@ -25,7 +25,7 @@ const STATUS_OPTIONS = [
   { value: 'no_reply', label: 'No Reply', color: '#F0F0F0', textColor: '#777' },
 ];
 
-function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryChange, onTitleChange, onLocationChange, onCompanyChange, onLinkChange, onNoteSave, onDeleteRequest }) {
+function TrackerRow({ app, job, index, isMobile, onStatusChange, onTypeChange, onSalaryChange, onTitleChange, onLocationChange, onCompanyChange, onLinkChange, onNoteSave, onDeleteRequest }) {
   const navigate = useNavigate();
   const [showDropdown, setShowDropdown] = useState(false);
   const [showTypeDropdown, setShowTypeDropdown] = useState(false);
@@ -161,7 +161,7 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
   };
 
   return (
-    <tr onClick={() => navigate(`/apply/${app.jobId}`, { state: { job } })} style={{ cursor: 'pointer' }}>
+    <tr onClick={() => navigate(isMobile ? `/job/${app.jobId}` : `/apply/${app.jobId}`, { state: { job, app } })} style={{ cursor: 'pointer' }}>
       <td style={{ color: '#aaa', fontSize: '12px', textAlign: 'center' }}>{index}</td>
       <td className="tracker-cell-type mobile-hide">
         <div className="status-badge-wrapper">
@@ -420,6 +420,13 @@ function HomeScreen() {
   const appCountBeforeAdd = useRef(null);
   const conversionRef = useRef(null);
 
+  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth <= 768);
+  useEffect(() => {
+    const mql = window.matchMedia('(max-width: 768px)');
+    const handler = (e) => setIsMobile(e.matches);
+    mql.addEventListener('change', handler);
+    return () => mql.removeEventListener('change', handler);
+  }, []);
 
   const { addingJob, addJobError, setAddJobError, linkUrl, setLinkUrl, handleAddFromUrl } = useContext(JobAddingContext);
 
@@ -688,6 +695,7 @@ function HomeScreen() {
                   app={app}
                   job={jobMap.get(app.jobId)}
                   index={i + 1}
+                  isMobile={isMobile}
                   onStatusChange={handleStatusChange}
                   onTypeChange={handleTypeChange}
                   onSalaryChange={handleSalaryChange}
@@ -705,6 +713,7 @@ function HomeScreen() {
                   app={pendingManualRow}
                   job={{ _id: pendingManualRow._id, title: '', company: '', jobType: 'Full-time', source: 'manual' }}
                   index={appliedApps.length + 1}
+                  isMobile={isMobile}
                   onStatusChange={() => {}}
                   onTypeChange={() => {}}
                   onSalaryChange={() => {}}

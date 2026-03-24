@@ -14,6 +14,7 @@ import ResourcesScreen from './screens/ResourcesScreen';
 import DailyActionsScreen from './screens/DailyActionsScreen';
 import InterviewPrepScreen from './screens/InterviewPrepScreen';
 import SettingsScreen from './screens/SettingsScreen';
+import JobDetailScreen from './screens/JobDetailScreen';
 import LandingPage from './screens/LandingPage';
 import TopNav from './components/TopNav';
 import BottomNav from './components/BottomNav';
@@ -112,6 +113,7 @@ function AppLayout() {
             <Route path="/resources" element={<AuthGuard><ResourcesScreen /></AuthGuard>} />
             <Route path="/interview-prep" element={<AuthGuard><InterviewPrepScreen /></AuthGuard>} />
             <Route path="/settings" element={<AuthGuard><SettingsScreen /></AuthGuard>} />
+            <Route path="/job/:jobId" element={<AuthGuard><JobDetailScreen /></AuthGuard>} />
             <Route path="/apply/:jobId" element={<AuthGuard><ApplyScreen /></AuthGuard>} />
           </Routes>
         </ErrorBoundary>
