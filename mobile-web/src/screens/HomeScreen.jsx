@@ -396,6 +396,7 @@ function TrackerRow({ app, job, index, onStatusChange, onTypeChange, onSalaryCha
       <td className="tracker-cell-actions">
         <button
           className="delete-row-btn"
+          onTouchEnd={e => { e.preventDefault(); e.stopPropagation(); onDeleteRequest(app._id, job?.title || '', job?.company || ''); }}
           onClick={e => { e.stopPropagation(); onDeleteRequest(app._id, job?.title || '', job?.company || ''); }}
           title="Delete"
         >
