@@ -4353,6 +4353,22 @@
     padding-bottom: 84px;
   }
 
+  .screen.screen-flex {
+    padding-top: 8px !important;
+    padding-bottom: 60px !important;
+    overflow: hidden !important;
+    height: calc(100vh - 60px) !important;
+    box-sizing: border-box;
+  }
+
+  .screen.screen-flex .card.card-compact {
+    padding: 4px 8px !important;
+  }
+
+  .screen.screen-flex .card-header.compact {
+    margin-bottom: 0 !important;
+  }
+
   .sankey-svg-mobile {
     width: 100%;
     height: auto;
