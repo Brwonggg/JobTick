@@ -4531,29 +4531,31 @@
   }
 
   .tracker-table {
-    table-layout: auto;
+    table-layout: fixed;
     width: 100%;
   }
 
   .tracker-table th,
   .tracker-table td {
-    width: auto !important;
-    white-space: normal;
-    overflow: visible;
-    text-overflow: clip;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     padding: 6px 4px;
     font-size: 12px;
   }
 
   .tracker-table th:first-child,
   .tracker-table td:first-child {
-    width: 20px !important;
+    width: 24px;
     text-align: center;
   }
 
+  .tracker-cell-company { width: 35%; }
+  .tracker-cell-title { width: 35%; }
+
   /* Profile tab bar — visible on mobile only */
   .profile-tab-bar {
-    display: flex;
+    display: flex !important;
     gap: 8px;
     margin-bottom: 16px;
   }
@@ -4589,7 +4591,7 @@
 
   .tracker-table { font-size: 12px; }
   .tracker-table th { padding: 6px 4px; font-size: 10px; }
-  .tracker-table td { padding: 6px 4px; white-space: normal; }
+  .tracker-table td { padding: 6px 4px; }
 
   .settings-card { padding: 16px; }
   .settings-btn { font-size: 13px; padding: 10px 16px; }
