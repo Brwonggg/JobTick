@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation } from 'convex/react';
 import { api } from '../../convex/_generated/api';
@@ -37,7 +37,7 @@ function JobDetailScreen() {
     if (!isMobile) navigate(`/apply/${jobId}`, { replace: true, state });
   }, [isMobile, jobId, navigate, state]);
 
-  // Reactive DB queries
+  // Reactive DB queries — always the source of truth for display
   const jobFromQuery = useQuery(api.jobs.get, { id: jobId });
   const appFromQuery = useQuery(api.applications.getByJobId, { jobId });
 
@@ -48,45 +48,9 @@ function JobDetailScreen() {
   const updateJob = useMutation(api.jobs.updateJob);
   const updateApplication = useMutation(api.applications.update);
 
-  // Local editable state
-  const [company, setCompany] = useState('');
-  const [title, setTitle] = useState('');
-  const [salary, setSalary] = useState('');
-  const [location, setLocation] = useState('');
-  const [notes, setNotes] = useState('');
-  const [editing, setEditing] = useState(null); // which field is being edited
-  const initialized = useRef(false);
-
-  // Sync local state when DB data arrives
-  useEffect(() => {
-    if (job && !initialized.current) {
-      setCompany(job.company || '');
-      setTitle(job.title || '');
-      setSalary(job.salaryRange || '');
-      setLocation(job.location || '');
-      initialized.current = true;
-    }
-  }, [job]);
-
-  useEffect(() => {
-    if (app && !initialized.current) {
-      setNotes(app.notes || '');
-    }
-    if (app) setNotes(prev => prev || app.notes || '');
-  }, [app]);
-
-  // Initialize from nav state immediately
-  useEffect(() => {
-    if (state?.job && !initialized.current) {
-      setCompany(state.job.company || '');
-      setTitle(state.job.title || '');
-      setSalary(state.job.salaryRange || '');
-      setLocation(state.job.location || '');
-    }
-    if (state?.app) {
-      setNotes(prev => prev || state.app.notes || '');
-    }
-  }, [state]);
+  // Only track which field is editing and its temporary value
+  const [editing, setEditing] = useState(null);
+  const [editValue, setEditValue] = useState('');
 
   if (!job) {
     return <div className="screen"><div className="loading"><div className="spinner"></div></div></div>;
@@ -95,7 +59,14 @@ function JobDetailScreen() {
   const currentStatus = STATUS_OPTIONS.find(s => s.value === app?.status) || STATUS_OPTIONS[0];
   const currentType = TYPE_OPTIONS.find(t => t.value === job.jobType) || TYPE_OPTIONS[0];
 
-  const saveField = async (field, value) => {
+  const startEdit = (field, currentValue) => {
+    setEditing(field);
+    setEditValue(currentValue || '');
+  };
+
+  const saveAndClose = async (field) => {
+    const value = editValue;
+    setEditing(null);
     try {
       if (field === 'company' && value !== (job.company || '')) await updateJob({ id: jobId, company: value });
       if (field === 'title' && value !== (job.title || '')) await updateJob({ id: jobId, title: value });
@@ -109,6 +80,7 @@ function JobDetailScreen() {
 
   const handleStatusChange = async (newStatus) => {
     if (!app?._id) return;
+    setEditing(null);
     try {
       const updates = { id: app._id, status: newStatus };
       if (!app.appliedAt && newStatus !== 'not_started') updates.appliedAt = Date.now();
@@ -116,16 +88,15 @@ function JobDetailScreen() {
     } catch (err) {
       console.error('Failed to update status:', err);
     }
-    setEditing(null);
   };
 
   const handleTypeChange = async (newType) => {
+    setEditing(null);
     try {
       await updateJob({ id: jobId, jobType: newType });
     } catch (err) {
       console.error('Failed to update type:', err);
     }
-    setEditing(null);
   };
 
   return (
@@ -137,28 +108,28 @@ function JobDetailScreen() {
           </svg>
         </button>
         <div>
-          <span className="apply-compact-title">{title || job.title || 'Untitled'}</span>
+          <span className="apply-compact-title">{job.title || 'Untitled'}</span>
           <span className="apply-compact-sep">at</span>
-          <span className="apply-compact-company">{company || job.company || 'Unknown'}</span>
+          <span className="apply-compact-company">{job.company || 'Unknown'}</span>
         </div>
       </div>
 
       <div className="card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
         {/* Company */}
         <EditableRow label="Company" editing={editing === 'company'}
-          onTap={() => setEditing('company')}
-          display={company || '-'}
-          input={<input className="notes-input" value={company} onChange={e => setCompany(e.target.value)}
-            onBlur={() => { setEditing(null); saveField('company', company); }}
+          onTap={() => startEdit('company', job.company)}
+          display={job.company || '-'}
+          input={<input className="notes-input" value={editValue} onChange={e => setEditValue(e.target.value)}
+            onBlur={() => saveAndClose('company')}
             onKeyDown={e => e.key === 'Enter' && e.target.blur()} autoFocus />}
         />
 
         {/* Job Title */}
         <EditableRow label="Job Title" editing={editing === 'title'}
-          onTap={() => setEditing('title')}
-          display={title || '-'}
-          input={<input className="notes-input" value={title} onChange={e => setTitle(e.target.value)}
-            onBlur={() => { setEditing(null); saveField('title', title); }}
+          onTap={() => startEdit('title', job.title)}
+          display={job.title || '-'}
+          input={<input className="notes-input" value={editValue} onChange={e => setEditValue(e.target.value)}
+            onBlur={() => saveAndClose('title')}
             onKeyDown={e => e.key === 'Enter' && e.target.blur()} autoFocus />}
         />
 
@@ -181,10 +152,10 @@ function JobDetailScreen() {
 
         {/* Salary */}
         <EditableRow label="Salary" editing={editing === 'salary'}
-          onTap={() => setEditing('salary')}
-          display={salary || '-'}
-          input={<input className="notes-input" value={salary} onChange={e => setSalary(e.target.value)}
-            onBlur={() => { setEditing(null); saveField('salary', salary); }}
+          onTap={() => startEdit('salary', job.salaryRange)}
+          display={job.salaryRange || '-'}
+          input={<input className="notes-input" value={editValue} onChange={e => setEditValue(e.target.value)}
+            onBlur={() => saveAndClose('salary')}
             onKeyDown={e => e.key === 'Enter' && e.target.blur()} autoFocus />}
         />
 
@@ -207,10 +178,10 @@ function JobDetailScreen() {
 
         {/* Location */}
         <EditableRow label="Location" editing={editing === 'location'}
-          onTap={() => setEditing('location')}
-          display={location || '-'}
-          input={<input className="notes-input" value={location} onChange={e => setLocation(e.target.value)}
-            onBlur={() => { setEditing(null); saveField('location', location); }}
+          onTap={() => startEdit('location', job.location)}
+          display={job.location || '-'}
+          input={<input className="notes-input" value={editValue} onChange={e => setEditValue(e.target.value)}
+            onBlur={() => saveAndClose('location')}
             onKeyDown={e => e.key === 'Enter' && e.target.blur()} autoFocus />}
         />
 
@@ -226,12 +197,12 @@ function JobDetailScreen() {
         <div style={{ borderBottom: '1px solid #f0f0f0', paddingBottom: '12px' }}>
           <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px', fontWeight: '500' }}>Notes</div>
           {editing === 'notes' ? (
-            <textarea className="notes-textarea" value={notes} onChange={e => setNotes(e.target.value)}
-              onBlur={() => { setEditing(null); saveField('notes', notes); }}
+            <textarea className="notes-textarea" value={editValue} onChange={e => setEditValue(e.target.value)}
+              onBlur={() => saveAndClose('notes')}
               autoFocus style={{ width: '100%', minHeight: '80px', fontSize: '15px', fontFamily: 'inherit', border: '1px solid #ddd', borderRadius: '6px', padding: '8px', boxSizing: 'border-box' }} />
           ) : (
-            <div onClick={() => setEditing('notes')} style={{ fontSize: '15px', color: 'var(--text)', cursor: 'pointer', whiteSpace: 'pre-wrap' }}>
-              {notes || 'Tap to add notes...'}
+            <div onClick={() => startEdit('notes', app?.notes)} style={{ fontSize: '15px', color: 'var(--text)', cursor: 'pointer', whiteSpace: 'pre-wrap' }}>
+              {app?.notes || 'Tap to add notes...'}
             </div>
           )}
         </div>
