@@ -958,4 +958,12 @@
   .lp-workflow-steps {
     padding-top: 32px;
   }
+
+  .lp-features {
+    padding: 48px 24px;
+  }
+
+  .lp-pricing {
+    padding: 48px 24px;
+  }
 }
