@@ -70,7 +70,7 @@ function DailyActionsScreen() {
   return (
     <div className="screen">
       <h1 className="page-title">Daily Actions</h1>
-      <p className="page-subtitle">
+      <p className="page-subtitle daily-subtitle">
         3 high-impact tasks to move your job search forward today.
       </p>
 

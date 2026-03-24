@@ -4,8 +4,10 @@ import { useSubscription } from '../hooks/useSubscription';
 import { PolarEmbedCheckout } from '@polar-sh/checkout/embed';
 import { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useClerk } from '@clerk/clerk-react';
 
 function SettingsScreen() {
+  const { signOut } = useClerk();
   const user = useQuery(api.users.getCurrentUser);
   const { isPremium, tier, usage, isLoading, devToggleAvailable, devTestingFree } = useSubscription();
   const devToggle = useMutation(api.subscriptions.devToggleTier);
@@ -200,6 +202,11 @@ function SettingsScreen() {
           <p style={{ color: '#e53e3e', fontSize: '0.85rem', marginTop: '0.75rem' }}>{actionError}</p>
         )}
       </div>
+
+      {/* Mobile-only logout button */}
+      <button className="mobile-logout-btn" onClick={() => signOut({ redirectUrl: '/login' })}>
+        Log out
+      </button>
 
     </div>
   );

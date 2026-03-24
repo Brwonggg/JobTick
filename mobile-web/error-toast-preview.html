@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Error Toast Preview — JobTick</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', 'Roboto', 'Helvetica Neue', sans-serif;
+    background: #F1F5F9;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 20px 200px;
+    color: #1E293B;
+  }
+  h1 { font-size: 22px; font-weight: 600; margin-bottom: 8px; }
+  p.subtitle { font-size: 14px; color: #64748B; margin-bottom: 40px; }
+
+  .examples { display: flex; flex-direction: column; gap: 20px; width: 100%; max-width: 600px; }
+  .example-label { font-size: 12px; font-weight: 600; color: #94A3B8; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+
+  /* Toast styles — exactly what will be in the app */
+  .toast-notification {
+    position: relative;
+    width: 100%;
+    max-width: 460px;
+    padding: 14px 18px;
+    border-radius: 10px;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.5;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+    animation: toastSlideIn 0.3s ease-out;
+  }
+
+  .toast-notification.toast-error {
+    background: #DC2626;
+    box-shadow: 0 8px 24px rgba(220, 38, 38, 0.3);
+  }
+
+  .toast-notification.toast-success {
+    background: #059669;
+    box-shadow: 0 8px 24px rgba(5, 150, 105, 0.3);
+  }
+
+  .toast-notification .toast-icon {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+  }
+
+  .toast-notification .toast-message { flex: 1; }
+
+  .toast-notification .toast-dismiss {
+    background: none;
+    border: none;
+    color: white;
+    cursor: pointer;
+    padding: 0 0 0 8px;
+    font-size: 18px;
+    line-height: 1;
+    opacity: 0.8;
+    flex-shrink: 0;
+  }
+  .toast-notification .toast-dismiss:hover { opacity: 1; }
+
+  @keyframes toastSlideIn {
+    0% { opacity: 0; transform: translateY(20px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Fixed demo at bottom */
+  .fixed-demo {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+  }
+
+  .comparison { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+  .comparison .before, .comparison .after { flex: 1; min-width: 260px; }
+  .comparison .label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .comparison .before .label { color: #DC2626; }
+  .comparison .after .label { color: #059669; }
+  .browser-alert {
+    background: #fff;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    padding: 16px;
+    font-size: 13px;
+    color: #333;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  }
+  .browser-alert .alert-title { font-weight: 600; font-size: 12px; color: #999; margin-bottom: 6px; }
+  .browser-alert .alert-msg { font-family: monospace; font-size: 12px; color: #666; margin-bottom: 10px; }
+  .browser-alert button {
+    background: #E5E7EB; border: 1px solid #ccc; border-radius: 4px; padding: 4px 16px; font-size: 12px; cursor: pointer;
+  }
+  .friendly-box { padding: 2px 0; }
+
+  hr { border: none; border-top: 1px solid #E2E8F0; margin: 12px 0; width: 100%; max-width: 600px; }
+</style>
+</head>
+<body>
+
+<h1>Error Toast Preview</h1>
+<p class="subtitle">What users will see when a Convex error occurs</p>
+
+<div class="examples">
+
+  <div>
+    <div class="example-label">Rate Limit Error</div>
+    <div class="comparison">
+      <div class="before">
+        <div class="label">Before (browser alert)</div>
+        <div class="browser-alert">
+          <div class="alert-title">jobtick.dev says:</div>
+          <div class="alert-msg">RateLimitError: Rate limit "tailorResume" exceeded</div>
+          <button>OK</button>
+        </div>
+      </div>
+      <div class="after">
+        <div class="label">After (in-app toast)</div>
+        <div class="friendly-box">
+          <div class="toast-notification toast-error">
+            <svg class="toast-icon" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+            <span class="toast-message">You're doing that too quickly. Please wait a moment and try again.</span>
+            <button class="toast-dismiss">&times;</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <hr>
+
+  <div>
+    <div class="example-label">Authentication Error</div>
+    <div class="comparison">
+      <div class="before">
+        <div class="label">Before (silent / console only)</div>
+        <div class="browser-alert">
+          <div class="alert-msg" style="margin-bottom:0; color:#999; font-style:italic;">Error: Not authenticated<br><span style="font-size:10px; color:#bbb;">( logged to console — user sees nothing )</span></div>
+        </div>
+      </div>
+      <div class="after">
+        <div class="label">After (in-app toast)</div>
+        <div class="friendly-box">
+          <div class="toast-notification toast-error">
+            <svg class="toast-icon" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+            <span class="toast-message">Please sign in to continue.</span>
+            <button class="toast-dismiss">&times;</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <hr>
+
+  <div>
+    <div class="example-label">Not Found Error</div>
+    <div class="comparison">
+      <div class="before">
+        <div class="label">Before (browser alert)</div>
+        <div class="browser-alert">
+          <div class="alert-title">jobtick.dev says:</div>
+          <div class="alert-msg">Failed to track application. Please try again.</div>
+          <button>OK</button>
+        </div>
+      </div>
+      <div class="after">
+        <div class="label">After (in-app toast)</div>
+        <div class="friendly-box">
+          <div class="toast-notification toast-error">
+            <svg class="toast-icon" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+            <span class="toast-message">The requested item could not be found. Please refresh and try again.</span>
+            <button class="toast-dismiss">&times;</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <hr>
+
+  <div>
+    <div class="example-label">Usage Limit Error</div>
+    <div class="friendly-box">
+      <div class="toast-notification toast-error">
+        <svg class="toast-icon" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+        <span class="toast-message">Free plan limit reached for resume tailoring. Upgrade to Pro for unlimited access.</span>
+        <button class="toast-dismiss">&times;</button>
+      </div>
+    </div>
+  </div>
+
+  <hr>
+
+  <div>
+    <div class="example-label">AI Service Error</div>
+    <div class="friendly-box">
+      <div class="toast-notification toast-error">
+        <svg class="toast-icon" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+        <span class="toast-message">AI features are temporarily unavailable. Please try again later.</span>
+        <button class="toast-dismiss">&times;</button>
+      </div>
+    </div>
+  </div>
+
+  <hr>
+
+  <div>
+    <div class="example-label">URL Fetch Error</div>
+    <div class="friendly-box">
+      <div class="toast-notification toast-error">
+        <svg class="toast-icon" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+        <span class="toast-message">Could not reach that URL. Please check the link and try again.</span>
+        <button class="toast-dismiss">&times;</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Fixed demo at bottom showing how it looks in real position -->
+<div class="fixed-demo">
+  <div class="toast-notification toast-error">
+    <svg class="toast-icon" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+    <span class="toast-message">Something went wrong. Please try again.</span>
+    <button class="toast-dismiss">&times;</button>
+  </div>
+</div>
+
+</body>
+</html>

@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/react";
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import { AuthenticateWithRedirectCallback } from '@clerk/clerk-react';
 import { createContext, useState, Component } from 'react';
@@ -123,7 +124,10 @@ function AppLayout() {
 class ErrorBoundary extends Component {
   state = { hasError: false, error: null };
   static getDerivedStateFromError(error) { return { hasError: true, error }; }
-  componentDidCatch(err, errorInfo) { console.error('App error:', err); }
+  componentDidCatch(err, errorInfo) {
+    console.error('App error:', err);
+    Sentry.captureException(err, { contexts: { react: { componentStack: errorInfo?.componentStack } } });
+  }
   render() {
     if (this.state.hasError) {
       return (
