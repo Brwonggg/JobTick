@@ -4353,33 +4353,10 @@
     padding-bottom: 84px;
   }
 
-  .card.card-compact {
-    padding: 4px !important;
-    margin: 0 !important;
-  }
-
-  .sankey-flow {
-    padding: 0 !important;
-    margin: 0 !important;
-    width: 100% !important;
-    height: calc(100vh - 140px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .sankey-svg {
-    min-height: unset !important;
-    max-height: none !important;
-    width: auto !important;
-    height: calc(100vh - 160px) !important;
-    transform: rotate(-90deg);
-  }
-
-  .sankey-svg text {
-    transform-box: fill-box;
-    transform-origin: center;
-    transform: rotate(90deg);
+  .sankey-svg-mobile {
+    width: 100%;
+    height: auto;
+    min-height: calc(100vh - 180px);
   }
 
   .mobile-daily-btn {
@@ -4393,6 +4370,46 @@
 
   .template-card .template-use-btn {
     display: none !important;
+  }
+
+  /* Template detail: full-screen on mobile */
+  .template-overlay {
+    align-items: stretch !important;
+    justify-content: stretch !important;
+    background: var(--bg-white, #fff) !important;
+    backdrop-filter: none !important;
+    z-index: 999 !important;
+  }
+
+  .template-detail {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    height: 100% !important;
+    border-radius: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 16px !important;
+    padding-top: 56px !important;
+    padding-bottom: 80px !important;
+    overflow-y: auto !important;
+  }
+
+  .template-detail-close {
+    display: none !important;
+  }
+
+  .template-detail-back {
+    display: flex !important;
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    background: none;
+    border: none;
+    color: var(--text, #333);
+    cursor: pointer;
+    padding: 4px;
+    z-index: 10;
   }
 
   .mobile-add-btn {
@@ -4647,6 +4664,11 @@
 
 /* Profile tab bar — hidden on desktop */
 .profile-tab-bar {
+  display: none;
+}
+
+/* Template detail back arrow — hidden on desktop */
+.template-detail-back {
   display: none;
 }
 
