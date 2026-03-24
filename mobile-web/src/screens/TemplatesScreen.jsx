@@ -1,7 +1,19 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useQuery, useAction } from 'convex/react';
 import { api as convexApi } from '../../convex/_generated/api';
 import exportResumePdf from '../utils/exportResumePdf';
+
+/* ── mobile detection hook (shared pattern) ── */
+function useIsMobile() {
+  const [mobile, setMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth <= 768);
+  useEffect(() => {
+    const mql = window.matchMedia('(max-width: 768px)');
+    const handler = (e) => setMobile(e.matches);
+    mql.addEventListener('change', handler);
+    return () => mql.removeEventListener('change', handler);
+  }, []);
+  return mobile;
+}
 
 const TEMPLATES = [
   {
@@ -169,12 +181,15 @@ function extractPlaceholders(body) {
 
 
 function TemplatesScreen() {
+  const isMobile = useIsMobile();
   const [activeCategory, setActiveCategory] = useState('All');
   const [selectedTemplate, setSelectedTemplate] = useState(null);
   const [fillingTemplate, setFillingTemplate] = useState(null);
   const [placeholderValues, setPlaceholderValues] = useState({});
   const [polishing, setPolishing] = useState(false);
   const [selectedResumeId, setSelectedResumeId] = useState('');
+  const [previewEmail, setPreviewEmail] = useState(null);
+  const [copied, setCopied] = useState(false);
   const resumes = useQuery(convexApi.resumes.list) || [];
   const polishEmail = useAction(convexApi.templates.polishEmail);
 
@@ -299,6 +314,15 @@ function TemplatesScreen() {
       body = filled.replace(/^Subject:\s*.+\n?\n?/m, '').trim();
     }
 
+    if (isMobile) {
+      // Mobile: show preview instead of opening Gmail
+      setPreviewEmail({ subject, body });
+      setCopied(false);
+      setPolishing(false);
+      return;
+    }
+
+    // Desktop: open in Gmail (unchanged)
     const gmailUrl = 'https://mail.google.com/mail/?view=cm&su=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
     if (selectedResumeId) {
       const resume = resumes.find(r => r._id === selectedResumeId);
@@ -444,6 +468,14 @@ function TemplatesScreen() {
                   <span className="template-send-spinner" />
                   Polishing...
                 </>
+              ) : isMobile ? (
+                <>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                  </svg>
+                  Preview Email
+                </>
               ) : (
                 <>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -451,6 +483,76 @@ function TemplatesScreen() {
                     <polygon points="22 2 15 22 11 13 2 9 22 2"/>
                   </svg>
                   Open in Gmail
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Mobile email preview overlay */}
+      {previewEmail && (
+        <div className="template-overlay" onClick={() => { setPreviewEmail(null); setFillingTemplate(null); setPlaceholderValues({}); setSelectedResumeId(''); }}>
+          <div className="template-detail" onClick={(e) => e.stopPropagation()}>
+            <button className="template-detail-back" onClick={() => setPreviewEmail(null)}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+              </svg>
+            </button>
+            <button className="template-detail-close" onClick={() => { setPreviewEmail(null); setFillingTemplate(null); setPlaceholderValues({}); setSelectedResumeId(''); }}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+            {fillingTemplate && (
+              <div className="template-card-header">
+                <span className={`template-card-category ${fillingTemplate.category === 'Application' ? 'cat-application' : 'cat-outreach'}`}>
+                  {fillingTemplate.category}
+                </span>
+              </div>
+            )}
+            <h3 className="template-detail-title">{fillingTemplate?.title || 'Email Preview'}</h3>
+            {previewEmail.subject && (
+              <p style={{ fontSize: '13px', fontWeight: '600', color: 'var(--text-secondary)', margin: '8px 0 4px' }}>
+                Subject: {previewEmail.subject}
+              </p>
+            )}
+            <pre className="template-detail-body">{previewEmail.body}</pre>
+            <button
+              className="template-send-btn"
+              onClick={async () => {
+                const text = (previewEmail.subject ? 'Subject: ' + previewEmail.subject + '\n\n' : '') + previewEmail.body;
+                try {
+                  await navigator.clipboard.writeText(text);
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 2000);
+                } catch {
+                  // fallback: select text
+                  const ta = document.createElement('textarea');
+                  ta.value = text;
+                  document.body.appendChild(ta);
+                  ta.select();
+                  document.execCommand('copy');
+                  document.body.removeChild(ta);
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 2000);
+                }
+              }}
+            >
+              {copied ? (
+                <>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="20 6 9 17 4 12"/>
+                  </svg>
+                  Copied!
+                </>
+              ) : (
+                <>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                  </svg>
+                  Copy to Clipboard
                 </>
               )}
             </button>
