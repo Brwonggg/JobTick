@@ -4416,6 +4416,18 @@
     z-index: 10;
   }
 
+  /* Company cards: show only name on mobile */
+  .resources-company-card .resources-content,
+  .resources-company-card .resources-desc,
+  .resources-company-card .btn-gradient-pill,
+  .resources-company-card .tailor-tip-container {
+    display: none !important;
+  }
+
+  .resources-company-card > div:last-child:not(.resources-company-header) {
+    display: none !important;
+  }
+
   .mobile-add-btn {
     display: flex;
     align-items: center;
