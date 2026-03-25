@@ -191,10 +191,7 @@ function SettingsScreen() {
               onClick={handleUpgrade}
               disabled={upgradeLoading}
             >
-              {upgradeLoading ? 'Loading...' : `Upgrade to Pro — ${isQuarterly
-                ? (products?.premiumQuarterly?.prices?.[0]?.priceAmount ? `$${products.premiumQuarterly.prices[0].priceAmount / 100}/mo` : '$8/mo')
-                : (products?.premiumMonthly?.prices?.[0]?.priceAmount ? `$${products.premiumMonthly.prices[0].priceAmount / 100}/mo` : '$12/mo')
-              }`}
+              {upgradeLoading ? 'Loading...' : `Upgrade to Pro — ${isQuarterly ? '$12/mo' : '$18/mo'}`}
             </button>
           </div>
         )}

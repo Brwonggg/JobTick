@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import { TASK_POOL, getDailyTasks } from '../lib/dailyTasks';
 
 function DailyActionsScreen() {
+  const navigate = useNavigate();
   const todayKey = new Date().toLocaleDateString('en-CA');
 
   const [tasks] = useState(() => getDailyTasks(TASK_POOL, 3));
@@ -23,7 +25,14 @@ function DailyActionsScreen() {
 
   return (
     <div className="screen">
-      <h1 className="page-title">Daily Actions</h1>
+      <div className="daily-header">
+        <button className="daily-back-btn" onClick={() => navigate(-1)}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+        </button>
+        <h1 className="page-title">Daily Actions</h1>
+      </div>
       <p className="page-subtitle daily-subtitle">
         3 high-impact tasks to move your job search forward today.
       </p>

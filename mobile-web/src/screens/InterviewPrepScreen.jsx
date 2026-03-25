@@ -127,6 +127,24 @@ function InterviewPrepScreen() {
   const [flashcardFlipped, setFlashcardFlipped] = useState(false);
   const [flippedCards, setFlippedCards] = useState({});
 
+  // Mobile detection
+  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth <= 768);
+  useEffect(() => {
+    const mql = window.matchMedia('(max-width: 768px)');
+    const handler = (e) => setIsMobile(e.matches);
+    mql.addEventListener('change', handler);
+    return () => mql.removeEventListener('change', handler);
+  }, []);
+
+  // Mobile flashcard detail view
+  const [selectedScript, setSelectedScript] = useState(null);
+  const [deleteConfirm, setDeleteConfirm] = useState({ show: false, scriptId: null, question: '' });
+  useEffect(() => {
+    if (selectedScript && savedScripts && !savedScripts.find(s => s._id === selectedScript._id)) {
+      setSelectedScript(null);
+    }
+  }, [savedScripts, selectedScript]);
+
   const masterResume = resumes.find(r => r.isMaster);
   const effectiveResumeId = selectedResumeId || masterResume?._id || resumes[0]?._id;
 
@@ -559,6 +577,68 @@ function InterviewPrepScreen() {
       grouped[cat].push(s);
     });
 
+    // Mobile: full-screen detail view for a selected flashcard
+    if (isMobile && selectedScript) {
+      const answer = selectedScript.improvedResponse || selectedScript.originalResponse;
+      return (
+        <div className="screen" style={{ padding: '20px', display: 'flex', flexDirection: 'column' }}>
+          <button className="btn btn-outline" style={{ fontSize: '13px', alignSelf: 'flex-start', marginBottom: '20px' }}
+            onClick={() => setSelectedScript(null)}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+            Back
+          </button>
+
+          <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.8px', marginBottom: '12px' }}>
+            {CATEGORY_LABELS[selectedScript.category] || selectedScript.category}
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '20px' }}>
+            <div style={{ fontSize: '18px', fontWeight: 700, lineHeight: 1.4, flex: 1, color: 'var(--text)' }}>
+              {selectedScript.question}
+            </div>
+            {selectedScript.assessment?.overall_score && (
+              <span className="prep-severity-badge" style={{
+                background: selectedScript.assessment.overall_score >= 7 ? '#059669' : selectedScript.assessment.overall_score >= 5 ? '#f59e0b' : '#ef4444',
+                flexShrink: 0, fontSize: '12px', marginLeft: '10px',
+              }}>
+                {selectedScript.assessment.overall_score}/10
+              </span>
+            )}
+          </div>
+
+          <div style={{ fontSize: '15px', lineHeight: 1.8, whiteSpace: 'pre-wrap', color: 'var(--text-secondary)' }}>
+            {answer}
+          </div>
+
+          <div style={{ marginTop: '24px', display: 'flex', justifyContent: 'center' }}>
+            <button className="delete-row-btn" onClick={() => setDeleteConfirm({ show: true, scriptId: selectedScript._id, question: selectedScript.question })}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <polyline points="3 6 5 6 21 6"/>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+              </svg>
+            </button>
+          </div>
+
+          {deleteConfirm.show && (
+            <div className="confirm-overlay" onClick={() => setDeleteConfirm({ show: false, scriptId: null, question: '' })}>
+              <div className="confirm-dialog" onClick={e => e.stopPropagation()}>
+                <div className="confirm-title">Delete Flashcard</div>
+                <div className="confirm-message">Delete "{deleteConfirm.question}"?</div>
+                <div className="confirm-actions">
+                  <button className="confirm-btn confirm-btn-cancel" onClick={() => setDeleteConfirm({ show: false, scriptId: null, question: '' })}>Cancel</button>
+                  <button className="confirm-btn confirm-btn-delete" onClick={() => {
+                    removeScript({ id: deleteConfirm.scriptId });
+                    setSelectedScript(null);
+                    setDeleteConfirm({ show: false, scriptId: null, question: '' });
+                  }}>Delete</button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
     return (
       <div className="screen">
         <div style={{ marginBottom: '16px' }}>
@@ -587,7 +667,10 @@ function InterviewPrepScreen() {
                     display: 'flex', flexDirection: 'column',
                     transition: 'box-shadow 0.15s ease, width 0.2s ease',
                   }}
-                    onClick={() => setFlippedCards(prev => ({ ...prev, [script._id]: !prev[script._id] }))}
+                    onClick={() => {
+                      if (isMobile) { setSelectedScript(script); }
+                      else { setFlippedCards(prev => ({ ...prev, [script._id]: !prev[script._id] })); }
+                    }}
                     onMouseEnter={e => e.currentTarget.style.boxShadow = 'var(--shadow-md)'}
                     onMouseLeave={e => e.currentTarget.style.boxShadow = 'var(--shadow-sm)'}
                   >
@@ -604,6 +687,16 @@ function InterviewPrepScreen() {
                         </span>
                       )}
                     </div>
+                    {isMobile && (
+                      <div style={{ marginTop: 'auto', display: 'flex', justifyContent: 'flex-end' }}>
+                        <button className="delete-row-btn" onClick={(e) => { e.stopPropagation(); setDeleteConfirm({ show: true, scriptId: script._id, question: script.question }); }}>
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <polyline points="3 6 5 6 21 6"/>
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                          </svg>
+                        </button>
+                      </div>
+                    )}
                     {isExpanded && (
                       <div style={{ marginTop: '10px', borderTop: '1px solid var(--border)', paddingTop: '10px', flex: 1, display: 'flex', flexDirection: 'column' }}>
                         <div style={{ fontSize: '12px', lineHeight: '1.7', whiteSpace: 'pre-wrap', color: 'var(--text-secondary)', flex: 1, overflow: 'auto', maxHeight: '200px' }}>
@@ -621,6 +714,22 @@ function InterviewPrepScreen() {
             </div>
           </div>
         ))}
+
+        {deleteConfirm.show && (
+          <div className="confirm-overlay" onClick={() => setDeleteConfirm({ show: false, scriptId: null, question: '' })}>
+            <div className="confirm-dialog" onClick={e => e.stopPropagation()}>
+              <div className="confirm-title">Delete Flashcard</div>
+              <div className="confirm-message">Delete "{deleteConfirm.question}"?</div>
+              <div className="confirm-actions">
+                <button className="confirm-btn confirm-btn-cancel" onClick={() => setDeleteConfirm({ show: false, scriptId: null, question: '' })}>Cancel</button>
+                <button className="confirm-btn confirm-btn-delete" onClick={() => {
+                  removeScript({ id: deleteConfirm.scriptId });
+                  setDeleteConfirm({ show: false, scriptId: null, question: '' });
+                }}>Delete</button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }

@@ -244,7 +244,11 @@ ENTRY SELECTION RULES:
 - If the resume has MORE than 3 project entries, select ONLY the TOP 3 most relevant projects for the target job. If 3 or fewer, keep all.
 - Evaluate each section independently.
 - "Most relevant" = strongest alignment with the job's required skills, technologies, and responsibilities.
-- Within each selected entry, keep ALL bullet points — rephrase them per the rules below, but do not remove any.
+
+BULLET POINT SELECTION RULES:
+- Within each selected experience or project entry, select ONLY the TOP 3 most impactful and job-relevant bullet points. If 3 or fewer, keep all.
+- Rephrase the selected bullets per the rules below.
+- "Most impactful" = strongest demonstration of skills, metrics, or outcomes relevant to the target job.
 
 EXPERIENCE & PROJECT ACHIEVEMENT RULES:
 - ONLY rephrase/paraphrase the user's existing bullet points to sound more professional and job-relevant. ALL content must originate from what the user actually wrote.
