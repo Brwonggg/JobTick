@@ -7,6 +7,7 @@ if (key) {
   posthog.init(key, {
     api_host: host || "https://us.i.posthog.com",
     autocapture: true,
+    mask_all_element_attributes: true,
     capture_pageview: true,
     capture_pageleave: true,
     persistence: "localStorage+cookie",

@@ -387,7 +387,7 @@ function LandingPage() {
               <div className="lp-pricing-badge">Most popular</div>
               <h3 className="lp-pricing-plan-name">Pro</h3>
               <div className="lp-pricing-price">
-                <span className="lp-pricing-amount">${isQuarterly ? '8' : '12'}</span>
+                <span className="lp-pricing-amount">${isQuarterly ? '12' : '18'}</span>
                 <span className="lp-pricing-period">/mo</span>
               </div>
               <p className="lp-pricing-features-label">EVERYTHING IN FREE, PLUS</p>

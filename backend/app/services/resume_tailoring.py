@@ -78,9 +78,10 @@ Task: Optimize this resume for ATS by:
 4. Maintaining honesty - don't add false skills
 5. Do NOT append explanatory commentary like "demonstrating X" or "aligning with Y" to bullet points
 6. Do NOT end bullet points with a period
-7. Never remove existing bullet points - rephrase them to be relevant instead
-8. Do NOT add a summary or objective section
-9. Do NOT add periods after abbreviated months. Use "Aug" not "Aug.", "Sep" not "Sep.", etc.
+7. ENTRY SELECTION: If the resume has MORE than 3 experience entries, select ONLY the TOP 3 most relevant for this job. If MORE than 3 project entries, select ONLY the TOP 3 most relevant. If 3 or fewer, keep all.
+8. BULLET SELECTION: Within each selected experience or project entry, select ONLY the TOP 3 most impactful bullet points. If 3 or fewer, keep all. Rephrase selected bullets for ATS relevance.
+9. Do NOT add a summary or objective section
+10. Do NOT add periods after abbreviated months. Use "Aug" not "Aug.", "Sep" not "Sep.", etc.
 
 Career Development Roadmap (CRITICAL):
 Return EXACTLY 3 recommendations — one of each type:
@@ -336,9 +337,10 @@ Rewrite this resume to maximize the candidate's chances of getting an interview:
 7. **Truthfulness**: Enhance presentation and framing, but never fabricate experiences, skills, or metrics.
 8. **Bullet Point Style**: Do NOT append explanatory commentary like "demonstrating X", "aligning with Y", or "showcasing Z" to bullet points. Let achievements speak for themselves — recruiters infer the value.
 9. **No Trailing Periods**: Do NOT end bullet points with a period. Resume bullets omit trailing periods.
-10. **Preserve All Content**: Never remove existing bullet points from any section including projects. Rephrase every bullet to sound relevant to the target role, even if the original seems unrelated.
-11. **No Summary**: Do NOT add a summary or objective section. If one exists, remove it.
-12. **Date Format**: Do NOT add periods after abbreviated months. Use "Aug" not "Aug.", "Sep" not "Sep.", etc.
+10. **Entry Selection**: If the resume has MORE than 3 experience entries, select ONLY the TOP 3 most relevant for this role. If MORE than 3 project entries, select ONLY the TOP 3 most relevant. If 3 or fewer, keep all.
+11. **Bullet Selection**: Within each selected experience or project entry, select ONLY the TOP 3 most impactful and job-relevant bullet points. If 3 or fewer, keep all. Rephrase the selected bullets to maximize impact.
+12. **No Summary**: Do NOT add a summary or objective section. If one exists, remove it.
+13. **Date Format**: Do NOT add periods after abbreviated months. Use "Aug" not "Aug.", "Sep" not "Sep.", etc.
 
 ## Career Development Roadmap (CRITICAL)
 Return EXACTLY 3 recommendations — one of each type:
@@ -456,9 +458,10 @@ Task: Provide comprehensive coaching:
 5. Suggest career development actions
 6. Do NOT append explanatory commentary like "demonstrating X" or "aligning with Y" to bullet points
 7. Do NOT end bullet points with a period
-8. Never remove existing bullet points - rephrase them to be relevant instead
-9. Do NOT add a summary or objective section
-10. Do NOT add periods after abbreviated months. Use "Aug" not "Aug.", "Sep" not "Sep.", etc.
+8. ENTRY SELECTION: If the resume has MORE than 3 experience entries, select ONLY the TOP 3 most relevant for this job. If MORE than 3 project entries, select ONLY the TOP 3 most relevant. If 3 or fewer, keep all.
+9. BULLET SELECTION: Within each selected experience or project entry, select ONLY the TOP 3 most impactful bullet points. If 3 or fewer, keep all. Rephrase selected bullets for maximum impact.
+10. Do NOT add a summary or objective section
+11. Do NOT add periods after abbreviated months. Use "Aug" not "Aug.", "Sep" not "Sep.", etc.
 
 Career Development Roadmap (CRITICAL):
 Return EXACTLY 3 recommendations — one of each type:
@@ -578,38 +581,30 @@ async def tailor_resume(
     tailored_data.pop("summary", None)
     tailored_data.pop("objective", None)
 
-    # Hard-enforce: never remove bullet points from experience or projects
-    # Match by company/project name (not index) in case GPT reordered entries
+    # Hard-enforce: validate tailored entries are from the original resume
+    # Allow AI to select top 3 entries and top 3 bullets, but prevent fabrication
     for section in ("experience", "projects"):
         originals = resume_data.get(section, [])
         tailored = tailored_data.get(section, [])
 
-        # Build lookup: match key -> tailored index
         key_field = "company" if section == "experience" else "name"
-        tailored_by_key = {}
-        for idx, t_item in enumerate(tailored):
-            key = (t_item.get(key_field, "") or "").strip().lower()
-            if key:
-                tailored_by_key[key] = idx
 
+        # Build set of original entry keys for validation
+        original_keys = set()
         for orig_item in originals:
-            orig_achievements = orig_item.get("achievements", [])
-            if not orig_achievements:
-                continue
+            key = (orig_item.get(key_field, "") or "").strip().lower()
+            if key:
+                original_keys.add(key)
 
-            orig_key = (orig_item.get(key_field, "") or "").strip().lower()
-            matched_idx = tailored_by_key.get(orig_key)
+        # Keep only entries that exist in the original (prevent fabrication)
+        validated = []
+        for t_item in tailored:
+            key = (t_item.get(key_field, "") or "").strip().lower()
+            if key in original_keys:
+                validated.append(t_item)
 
-            if matched_idx is not None:
-                tailored_achievements = tailored[matched_idx].get("achievements", [])
-                if not tailored_achievements:
-                    # GPT removed all achievements — restore originals
-                    tailored[matched_idx]["achievements"] = orig_achievements
-            else:
-                # GPT removed the entire entry — restore it
-                tailored.append(orig_item)
-
-        tailored_data[section] = tailored
+        # Cap at 3 entries (safety net for top-3 selection)
+        tailored_data[section] = validated[:3]
 
     # Hard-enforce: never modify education
     tailored_data["education"] = resume_data.get("education", [])

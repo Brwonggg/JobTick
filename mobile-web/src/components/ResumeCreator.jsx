@@ -39,7 +39,7 @@ const STEPS = [
       { key: 'company', label: 'Company Name', type: 'text', required: true, placeholder: 'e.g. Meta' },
       { key: 'location', label: 'Location', type: 'text', required: true, placeholder: 'e.g. Menlo Park, CA' },
       { key: 'dates', label: 'Dates', type: 'text', required: true, placeholder: 'e.g. June 2022 - Aug 2022' },
-      { key: 'description', label: 'Description & Achievements', type: 'textarea', required: true, placeholder: 'Use bullet points (•). Include:\n• Technologies and tools you used\n• Impact you made (with metrics)\n• Key achievements and responsibilities', rows: 6, helperText: 'Start each line with • for bullet points. Quantify your impact with numbers!' },
+      { key: 'description', label: 'Description & Achievements', type: 'textarea', required: true, placeholder: 'Use bullet points. Include:\n• Technologies and tools you used\n• Impact you made (with metrics)\n• Key achievements and responsibilities', rows: 6, helperText: 'Quantify your impact with numbers!' },
     ],
   },
   {
@@ -157,6 +157,7 @@ function ResumeCreator({ onComplete }) {
   };
 
   const addExperience = () => {
+    if (formData.experience.length >= 5) return;
     setFormData({
       ...formData,
       experience: [
@@ -181,6 +182,7 @@ function ResumeCreator({ onComplete }) {
   };
 
   const addEducation = () => {
+    if (formData.education.length >= 5) return;
     setFormData({
       ...formData,
       education: [
@@ -207,6 +209,7 @@ function ResumeCreator({ onComplete }) {
   };
 
   const addProject = () => {
+    if (formData.projects.length >= 5) return;
     setFormData({
       ...formData,
       projects: [
@@ -1324,9 +1327,11 @@ Tools: ${formData.skills.tools}${formData.skills.databases ? `\nDatabases: ${for
               )}
             </div>
           ))}
-          <button className="btn btn-outline add-experience-btn" onClick={addEducation} type="button">
-            + Add Another Education
-          </button>
+          {formData.education.length < 5 && (
+            <button className="btn btn-outline add-experience-btn" onClick={addEducation} type="button">
+              + Add Another Education
+            </button>
+          )}
         </div>
       ) : currentStep.key === 'experience' ? (
         <div className="creator-form-fields">
@@ -1351,9 +1356,11 @@ Tools: ${formData.skills.tools}${formData.skills.databases ? `\nDatabases: ${for
               )}
             </div>
           ))}
-          <button className="btn btn-outline add-experience-btn" onClick={addExperience} type="button">
-            + Add Another Experience
-          </button>
+          {formData.experience.length < 5 && (
+            <button className="btn btn-outline add-experience-btn" onClick={addExperience} type="button">
+              + Add Another Experience
+            </button>
+          )}
         </div>
       ) : currentStep.key === 'projects' ? (
         <div className="creator-form-fields">
@@ -1378,9 +1385,11 @@ Tools: ${formData.skills.tools}${formData.skills.databases ? `\nDatabases: ${for
               )}
             </div>
           ))}
-          <button className="btn btn-outline add-experience-btn" onClick={addProject} type="button">
-            + Add Another Project
-          </button>
+          {formData.projects.length < 5 && (
+            <button className="btn btn-outline add-experience-btn" onClick={addProject} type="button">
+              + Add Another Project
+            </button>
+          )}
         </div>
       ) : (
         <div className="creator-form-fields">

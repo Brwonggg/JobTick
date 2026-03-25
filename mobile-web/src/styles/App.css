@@ -4391,8 +4391,14 @@
     width: 4px;
     height: 20px;
     border-radius: 2px;
-    margin-right: 4px;
-    vertical-align: middle;
+    flex-shrink: 0;
+  }
+
+  .mobile-index-cell {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
   }
 
   .creator-header {
@@ -5359,6 +5365,10 @@
 
 .mobile-status-dot {
   display: none;
+}
+
+.mobile-index-cell {
+  display: inline;
 }
 
 .delete-row-btn {

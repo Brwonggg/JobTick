@@ -8,6 +8,8 @@ import { useSubscription } from '../hooks/useSubscription';
 import { useErrorToast } from '../hooks/useErrorToast';
 import UpgradePrompt from '../components/UpgradePrompt';
 
+const _pendingDeletes = new Set();
+
 const TYPE_OPTIONS = [
   { value: 'Full-time', label: 'Full-time', color: '#DBEAFE', textColor: '#1E40AF' },
   { value: 'Part-time', label: 'Part-time', color: '#FEF3C7', textColor: '#92400E' },
@@ -169,7 +171,7 @@ function TrackerRow({ app, job, index, isMobile, onStatusChange, onTypeChange, o
 
   return (
     <tr onClick={() => navigate(isMobile ? `/job/${app.jobId}` : `/apply/${app.jobId}`, { state: { job, app } })} style={{ cursor: 'pointer' }}>
-      <td style={{ color: '#aaa', fontSize: '12px', textAlign: 'center' }}><span className="mobile-status-dot" style={{ background: currentStatus.textColor }}></span>{index}</td>
+      <td style={{ color: '#aaa', fontSize: '12px', textAlign: 'center' }}><div className="mobile-index-cell"><span className="mobile-status-dot" style={{ background: currentStatus.textColor }}></span>{index}</div></td>
       <td className="tracker-cell-type mobile-hide">
         <div className="status-badge-wrapper">
           <span
@@ -422,6 +424,7 @@ function HomeScreen() {
   const { isPremium, canUseUrlParsing, canAddApplication, usage } = useSubscription();
   const { showErrorToast } = useErrorToast();
   const [deleteConfirm, setDeleteConfirm] = useState({ show: false, appId: null, jobTitle: '', company: '' });
+
   const [showConversionPopover, setShowConversionPopover] = useState(false);
   const [pendingManualRow, setPendingManualRow] = useState(null);
   const appCountBeforeAdd = useRef(null);
@@ -464,6 +467,7 @@ function HomeScreen() {
   const updateJob = useMutation(api.jobs.updateJob);
   const createManualJob = useMutation(api.jobs.createManualJob);
   const createApplication = useMutation(api.applications.create);
+  const abortManualAdd = useRef(false);
 
   const loading = allJobsQuery === undefined || applicationsQuery === undefined;
 
@@ -475,7 +479,7 @@ function HomeScreen() {
   }, [allJobs]);
 
   // Applied jobs tracker data
-  const appliedApps = applications.filter(a => a.status !== 'saved');
+  const appliedApps = applications.filter(a => a.status !== 'saved' && !_pendingDeletes.has(a._id));
 
   // Show optimistic pending row until real data arrives from Convex
   const showPendingRow = pendingManualRow && appCountBeforeAdd.current !== null
@@ -567,6 +571,7 @@ function HomeScreen() {
   };
 
   const handleAddManualRow = () => {
+    abortManualAdd.current = false;
     appCountBeforeAdd.current = applications.length;
     const tempId = `pending-${Date.now()}`;
     setPendingManualRow({
@@ -578,6 +583,14 @@ function HomeScreen() {
     });
     createManualJob()
       .then(jobId => createApplication({ jobId, status: 'not_started' }))
+      .then(appId => {
+        if (abortManualAdd.current) {
+          removeApplication({ id: appId });
+          abortManualAdd.current = false;
+        }
+        setPendingManualRow(null);
+        appCountBeforeAdd.current = null;
+      })
       .catch(err => {
         console.error('Failed to add manual row:', err);
         showErrorToast(err.message);
@@ -590,14 +603,15 @@ function HomeScreen() {
     setDeleteConfirm({ show: true, appId, jobTitle, company });
   };
 
-  const handleDeleteConfirm = async () => {
-    try {
-      await removeApplication({ id: deleteConfirm.appId });
-    } catch (err) {
-      console.error('Failed to delete application:', err);
-      showErrorToast(err.message);
-    }
+  const handleDeleteConfirm = () => {
+    const appId = deleteConfirm.appId;
+    _pendingDeletes.add(appId);
     setDeleteConfirm({ show: false, appId: null, jobTitle: '', company: '' });
+    removeApplication({ id: appId })
+      .then(() => _pendingDeletes.delete(appId))
+      .catch(err => {
+        showErrorToast(err?.message || err);
+      });
   };
 
   if (loading) {
@@ -645,8 +659,8 @@ function HomeScreen() {
               ref={conversionRef}
               className="conversion-popover-trigger"
               onClick={isMobile ? () => setShowConversionPopover(v => !v) : undefined}
-              onMouseEnter={() => setShowConversionPopover(true)}
-              onMouseLeave={() => setShowConversionPopover(false)}
+              onMouseEnter={!isMobile ? () => setShowConversionPopover(true) : undefined}
+              onMouseLeave={!isMobile ? () => setShowConversionPopover(false) : undefined}
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="7" width="4" height="14" rx="1"/><rect x="17" y="3" width="4" height="18" rx="1"/></svg>
               <span style={{ fontSize: '12px', fontWeight: '600' }}>Stats</span>
@@ -742,7 +756,7 @@ function HomeScreen() {
                   onCompanyChange={() => {}}
                   onLinkChange={() => {}}
                   onNoteSave={() => {}}
-                  onDeleteRequest={() => { setPendingManualRow(null); appCountBeforeAdd.current = null; }}
+                  onDeleteRequest={() => { setPendingManualRow(null); appCountBeforeAdd.current = null; abortManualAdd.current = true; }}
                 />
               )}
               {!isPremium && usage?.applications && (
@@ -817,12 +831,12 @@ function HomeScreen() {
 
       {deleteConfirm.show && (
         <div className="confirm-overlay" onClick={() => setDeleteConfirm({ show: false, appId: null, jobTitle: '', company: '' })}>
-          <div className="confirm-dialog" onClick={e => e.stopPropagation()}>
+          <div className="confirm-dialog" onTouchEnd={e => e.stopPropagation()} onClick={e => e.stopPropagation()}>
             <div className="confirm-title">Remove Application</div>
             <div className="confirm-message">Remove "{deleteConfirm.jobTitle}" at {deleteConfirm.company} from tracker?</div>
             <div className="confirm-actions">
               <button className="confirm-btn confirm-btn-cancel" onClick={() => setDeleteConfirm({ show: false, appId: null, jobTitle: '', company: '' })}>Cancel</button>
-              <button className="confirm-btn confirm-btn-delete" onClick={handleDeleteConfirm}>Delete</button>
+              <button className="confirm-btn confirm-btn-delete" onTouchEnd={e => { e.preventDefault(); e.stopPropagation(); handleDeleteConfirm(); }} onClick={handleDeleteConfirm}>Delete</button>
             </div>
           </div>
         </div>
