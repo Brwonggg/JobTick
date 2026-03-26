@@ -60,10 +60,10 @@ const STEPS = [
     key: 'skills',
     label: 'Technical Skills',
     fields: [
-      { key: 'languages', label: 'Programming Languages', type: 'text', required: true, placeholder: 'e.g. Python, JavaScript, Java, SQL' },
+      { key: 'languages', label: 'Programming Languages', type: 'text', required: true, placeholder: 'e.g. Python, JavaScript, Java, C++' },
       { key: 'frameworks', label: 'Frameworks & Libraries', type: 'text', required: true, placeholder: 'e.g. React, Node.js, Django, Flask' },
       { key: 'tools', label: 'Tools & Platforms', type: 'text', required: true, placeholder: 'e.g. Git, Docker, AWS, Linux' },
-      { key: 'databases', label: 'Databases', type: 'text', required: false, placeholder: 'e.g. PostgreSQL, MongoDB, Redis' },
+      { key: 'databases', label: 'Databases', type: 'text', required: false, placeholder: 'e.g. PostgreSQL, MongoDB, Redis, SQL' },
       { key: 'certifications', label: 'Certifications (optional)', type: 'text', required: false, placeholder: 'e.g. AWS Certified Developer (2023)' },
     ],
   },
