@@ -9,12 +9,14 @@ import { useNavigate } from 'react-router-dom';
  * - remaining: number | null — remaining uses (if applicable, for limited features)
  * - limit: number | null — total limit (if applicable)
  * - compact: boolean — use inline/compact layout instead of card
+ * - lifetime: boolean — the limit never resets (don't say "this month")
  */
-export default function UpgradePrompt({ feature, message, remaining, limit, compact = false }) {
+export default function UpgradePrompt({ feature, message, remaining, limit, compact = false, lifetime = false }) {
   const navigate = useNavigate();
+  const period = lifetime ? '' : ' this month';
 
   const defaultMessage = remaining !== undefined && remaining !== null
-    ? `You've used ${limit - remaining} of ${limit} free ${feature} this month.`
+    ? `You've used ${limit - remaining} of ${limit} free ${feature}${period}.`
     : `${feature} is available on the Pro plan.`;
 
   const displayMessage = message || defaultMessage;
@@ -42,7 +44,7 @@ export default function UpgradePrompt({ feature, message, remaining, limit, comp
       <p className="upgrade-prompt-text">{displayMessage}</p>
       {remaining !== undefined && remaining !== null && remaining > 0 && (
         <p className="upgrade-prompt-remaining">
-          {remaining} use{remaining !== 1 ? 's' : ''} remaining this month
+          {remaining} use{remaining !== 1 ? 's' : ''} remaining{period}
         </p>
       )}
       {(remaining === 0 || remaining === undefined || remaining === null) && (

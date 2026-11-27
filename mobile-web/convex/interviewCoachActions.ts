@@ -80,52 +80,61 @@ export const assessResponse = action({
       feature: "interview_coach",
     });
 
-    // Gather optional resume context
-    let resumeContext = "";
-    if (args.resumeId) {
-      const resume = await ctx.runQuery(api.resumes.get, { id: args.resumeId });
-      if (resume?.parsedData) {
-        resumeContext = `\n\nCandidate's Resume:\n${JSON.stringify(resume.parsedData, null, 2).slice(0, 3000)}`;
-      }
-    }
-
-    // Gather optional job context
-    let jobContext = "";
-    if (args.jobId) {
-      const job = await ctx.runQuery(api.jobs.get, { id: args.jobId });
-      if (job) {
-        jobContext = `\n\nTarget Job:\nTitle: ${job.title}\nCompany: ${job.company}\nDescription: ${(job.description || "").slice(0, 2000)}`;
-      }
-    }
-
-    // Jina Search for industry best practices on this question
-    // Extract question theme for better search results instead of using the full literal question
-    let researchContext = "";
     try {
-      const category = args.category || "behavioral";
-      const questionTheme = args.question.slice(0, 40).replace(/['"]/g, "");
-      const searchQuery = `${category} interview question "${questionTheme}" best STAR answer example`;
-      const res = await fetch(`https://s.jina.ai/${encodeURIComponent(searchQuery)}`, {
-        headers: { Accept: "text/plain" },
-      });
-      if (res.ok) {
-        researchContext = `\n\nIndustry Research (best practice examples):\n${(await res.text()).slice(0, 4000)}`;
+      // Gather optional resume context
+      let resumeContext = "";
+      if (args.resumeId) {
+        const resume = await ctx.runQuery(api.resumes.get, { id: args.resumeId });
+        if (resume?.parsedData) {
+          resumeContext = `\n\nCandidate's Resume:\n${JSON.stringify(resume.parsedData, null, 2).slice(0, 3000)}`;
+        }
       }
-    } catch {
-      // Search is optional — assessment still works without it
+
+      // Gather optional job context
+      let jobContext = "";
+      if (args.jobId) {
+        const job = await ctx.runQuery(api.jobs.get, { id: args.jobId });
+        if (job) {
+          jobContext = `\n\nTarget Job:\nTitle: ${job.title}\nCompany: ${job.company}\nDescription: ${(job.description || "").slice(0, 2000)}`;
+        }
+      }
+
+      // Jina Search for industry best practices on this question
+      // Extract question theme for better search results instead of using the full literal question
+      let researchContext = "";
+      try {
+        const category = args.category || "behavioral";
+        const questionTheme = args.question.slice(0, 40).replace(/['"]/g, "");
+        const searchQuery = `${category} interview question "${questionTheme}" best STAR answer example`;
+        const res = await fetch(`https://s.jina.ai/${encodeURIComponent(searchQuery)}`, {
+          headers: { Accept: "text/plain" },
+        });
+        if (res.ok) {
+          researchContext = `\n\nIndustry Research (best practice examples):\n${(await res.text()).slice(0, 4000)}`;
+        }
+      } catch {
+        // Search is optional — assessment still works without it
+      }
+
+      const result = await chatCompletionJSON(
+        [
+          { role: "system", content: ASSESS_SYSTEM_PROMPT },
+          {
+            role: "user",
+            content: `Question: ${args.question}\nCategory: ${args.category || "general"}\n\nCandidate's Response:\n${args.response}${resumeContext}${jobContext}${researchContext}`,
+          },
+        ],
+        { model: "gpt-4o-mini", temperature: 0.4, costCtx: ctx }
+      );
+
+      return result;
+    } catch (err) {
+      // Give the credit back so a failed request does not use up the free quota
+      await ctx.runMutation(internal.subscriptions.refundUsage, {
+        clerkId: identity.subject,
+        feature: "interview_coach",
+      });
+      throw err;
     }
-
-    const result = await chatCompletionJSON(
-      [
-        { role: "system", content: ASSESS_SYSTEM_PROMPT },
-        {
-          role: "user",
-          content: `Question: ${args.question}\nCategory: ${args.category || "general"}\n\nCandidate's Response:\n${args.response}${resumeContext}${jobContext}${researchContext}`,
-        },
-      ],
-      { model: "gpt-4o-mini", temperature: 0.4, costCtx: ctx }
-    );
-
-    return result;
   },
 });

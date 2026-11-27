@@ -28,7 +28,7 @@
   },
   "scripts": {
     "dev": "vite --host jobtick.dev --port 443",
-    "dev:local": "vite --host localhost --port 5173",
+    "dev:local": "vite --mode localhost --host localhost --port 5173",
     "build": "vite build",
     "preview": "vite preview"
   }

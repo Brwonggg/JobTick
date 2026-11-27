@@ -4,13 +4,13 @@ import mkcert from 'vite-plugin-mkcert'
 import { sentryVitePlugin } from '@sentry/vite-plugin'
 import path from 'path'
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   build: {
     sourcemap: true,
   },
   plugins: [
     react(),
-    mkcert(),
+    mode !== 'localhost' && mkcert(),
     sentryVitePlugin({
       org: process.env.SENTRY_ORG,
       project: process.env.SENTRY_PROJECT,
@@ -23,11 +23,11 @@ export default defineConfig({
   server: {
     port: 443,
     host: 'jobtick.dev',
-    https: true
+    https: mode !== 'localhost'
   },
   resolve: {
     alias: {
       '@shared': path.resolve(__dirname, '../shared')
     }
   }
-})
+}))

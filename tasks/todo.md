@@ -1,3 +1,53 @@
+# Fix 5 bugs found in local vs live testing
+
+Every fix is the smallest change that removes the root cause. Paths are relative to `mobile-web/`.
+
+- [x] **1. Failed AI requests use up free credits.** Add `decrementMonthlyUsage` (`convex/lib/usageLimits.ts`) and a `refundUsage` internal mutation (`convex/subscriptions.ts`). In `resumes.tailor`, `interviewPrepActions` and `interviewCoachActions`, refund the credit if anything after the charge throws.
+- [x] **2. Raw `[CONVEX …] Server Error` text shown to users.** Add `cleanErrorMessage` in `src/hooks/useErrorToast.jsx`, call it from `getFriendlyMessage`, and use it where `err.message` is shown inline (App.jsx, InterviewPrepScreen, ProfileScreen upload, ResumeCreator).
+- [x] **3. Profile/Analytics show "0 resumes" / "No applications yet" while loading.** Keep the raw `useQuery` result for the `loading` check (same pattern as HomeScreen).
+- [x] **4. "this month" shown for lifetime limits.** Add a `lifetime` prop to `UpgradePrompt`; pass it for applications (Home) and resume uploads (Profile).
+- [x] **5. `Remove "" at from tracker?` for blank rows.** Build the delete message from whatever title/company exist.
+- [x] Verify: `npm run build`, push Convex to the **Development** deployment (with your OK), and test each fix on localhost with the dev account.
+
+## Review
+- **1. Credits refunded on failure:** new `decrementMonthlyUsage` + `refundUsage`. The 3 AI actions charge as before (so double-clicks can't exceed the limit) and give the credit back if anything after the charge throws. Only code lines were re-indented; the AI prompt text is unchanged.
+- **2. Clean error messages:** `cleanErrorMessage` pulls the real message out of Convex's `[CONVEX …] Server Error Uncaught Error: …` wrapper. If production hides the message, it shows "Something went wrong. Please try again." It's used by every toast and by the 7 inline error spots.
+- **3. Loading state:** Profile and Analytics keep the raw query result for the loading check, matching HomeScreen. Verified on localhost: Profile shows a spinner, then "My Resumes (3)", with no "0 resumes" flash. Both screens call all their hooks before the early return, so this is safe.
+- **4. Lifetime wording:** `UpgradePrompt` has a new `lifetime` prop. Verified: "You've used 4 of 10 free applications." and "You've used 2 of 2 free resume uploads."
+- **5. Blank-row delete text:** verified: "Remove this application from tracker?"
+- `npm run build` passes.
+- **Fixes 1 and 2 verified on dev:** pushed to the Development deployment `unique-swan-477` with `npx convex dev --once --configure existing --team brandonwlc360 --project jobtick`. A tailor with a blocked URL now shows "URL points to a restricted address" (no `[CONVEX …]` text), and the tailor count stayed at 2/3. Before the fix, the same test moved it from 0/3 to 1/3.
+- **Go-live check (before committing):** build passes. Dev and prod Convex have the same 9 settings. The OpenAI key (the same in dev and prod) answers HTTP 200 for `gpt-4o-mini` and `gpt-4o`. A real tailor on dev with a current LinkedIn job worked in about 30 seconds and the credit count went 2/3 → 3/3. The front-end changes don't depend on the new backend function, so Vercel and Convex can be deployed in either order.
+- **Found during the check, not fixed:** (a) an expired LinkedIn job returns LinkedIn's sign-in page, and the app tailors against it without warning. (b) Tailoring scores are copied from the example in the prompt (85/80/90 for every job).
+- **Not on live yet:** Production (`youthful-blackbird-884`) and Vercel still run the old code until you deploy.
+- **Not done (by choice):** switching server errors to `ConvexError`, so live users will see the generic message instead of the specific reason.
+- Nothing committed.
+
+---
+
+# Run mobile-web locally over plain HTTP (`npm run dev:local`)
+
+## Problem
+`npm run dev:local` crashes on first run. `vite.config.js` always loads `vite-plugin-mkcert` and sets `server.https: true`, so even the localhost script tries to install a trusted certificate, which needs `sudo`. The `--host`/`--port` flags in `dev:local` override the host and port but not HTTPS.
+
+## Plan (2 small edits, `jobtick.dev` dev flow unchanged)
+- [x] `mobile-web/package.json`: change `dev:local` to `vite --mode localhost --host localhost --port 5173`
+- [x] `mobile-web/vite.config.js`: switch to `defineConfig(({ mode }) => ...)`; when `mode === 'localhost'`, skip `mkcert()` and set `https: false`. Every other mode stays exactly as it is now.
+- [x] Verify: `npm run dev:local` serves http://localhost:5173, then test the app in the browser and compare it with live jobtick.dev
+- [x] Verify: `npm run build` still succeeds (production build doesn't use localhost mode)
+
+## Notes
+- `.env.local` is still loaded in every mode, so keys keep working.
+- `import.meta.env.DEV` stays `true` (PostHog stays opted out locally). Sentry's `environment` tag would read `localhost` instead of `development`, and only matters if a DSN is set.
+
+## Review
+- **Changes:** `dev:local` now runs Vite in `localhost` mode. In that mode `vite.config.js` skips `mkcert()` and serves plain HTTP. All other modes (`npm run dev` on jobtick.dev, `npm run build`) behave exactly as before.
+- **Deviation from plan:** the mode is named `localhost`, not `local`. Vite refuses `local` because it clashes with the `.env.local` file suffix.
+- **Verified:** `npm run build` succeeds. `npm run dev:local` serves http://localhost:5173 with no console errors. The landing page matches live jobtick.dev (same sections, pricing and FAQ). The login page loads Clerk using development keys.
+- **Not verified:** signed-in screens. Local runs use the Clerk dev instance (`pk_test`), so this needs a dev account, separate from live accounts.
+
+---
+
 # Deploy mobile-web to Vercel (Production)
 
 ## Context

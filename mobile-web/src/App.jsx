@@ -20,7 +20,7 @@ import TopNav from './components/TopNav';
 import BottomNav from './components/BottomNav';
 import UpgradeBanner from './components/UpgradeBanner';
 import AuthGuard from './components/AuthGuard';
-import { ErrorToastProvider } from './hooks/useErrorToast';
+import { ErrorToastProvider, cleanErrorMessage } from './hooks/useErrorToast';
 import './styles/App.css';
 
 export const TailoringContext = createContext(null);
@@ -42,7 +42,7 @@ function TailoringProvider({ children }) {
       const result = await tailorResume({ resumeId, jobUrl, tailoringLevel: 'rewrite' });
       setTailorResult(result);
     } catch (err) {
-      const msg = err.message || 'Tailoring failed. Please try again.';
+      const msg = cleanErrorMessage(err.message) || 'Tailoring failed. Please try again.';
       setTailorError(msg.toLowerCase().includes('rate') || msg.toLowerCase().includes('too many')
         ? 'You\'re tailoring too quickly. Please wait a moment and try again.'
         : msg);
@@ -74,7 +74,7 @@ function JobAddingProvider({ children }) {
       await addFromUrl({ url: linkUrl.trim() });
       setLinkUrl('');
     } catch (err) {
-      const msg = err.message || 'Failed to add job';
+      const msg = cleanErrorMessage(err.message) || 'Failed to add job';
       setAddJobError(msg.toLowerCase().includes('rate') || msg.toLowerCase().includes('too many')
         ? 'You\'re adding jobs too quickly. Please wait a moment and try again.'
         : msg);

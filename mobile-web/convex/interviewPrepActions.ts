@@ -68,56 +68,65 @@ export const generate = action({
       feature: "interview_prep",
     });
 
-    const resume = await ctx.runQuery(api.resumes.get, { id: args.resumeId });
-    if (!resume?.parsedData) throw new Error("Resume has no parsed data. Please upload or create a resume first.");
+    try {
+      const resume = await ctx.runQuery(api.resumes.get, { id: args.resumeId });
+      if (!resume?.parsedData) throw new Error("Resume has no parsed data. Please upload or create a resume first.");
 
-    let jobContext = "";
-    let company = "";
-    let title = "";
-    if (args.jobId) {
-      const job = await ctx.runQuery(api.jobs.get, { id: args.jobId });
-      if (job) {
-        company = job.company || "";
-        title = job.title || "";
-        jobContext = `\n\nTarget Job:\nTitle: ${job.title}\nCompany: ${job.company}\nDescription: ${(job.description || "").slice(0, 3000)}\nSkills: ${job.skills?.join(", ") || "N/A"}`;
-      }
-    }
-
-    // Web research for real interview patterns at this company
-    let researchContext = "";
-    if (company) {
-      try {
-        const searchQuery = `${company} ${title || "software engineer"} interview questions experience glassdoor`;
-        const res = await fetch(`https://s.jina.ai/${encodeURIComponent(searchQuery)}`, {
-          headers: { Accept: "text/plain" },
-        });
-        if (res.ok) {
-          researchContext = `\n\nIndustry Research (real interview patterns at this company):\n${(await res.text()).slice(0, 4000)}`;
+      let jobContext = "";
+      let company = "";
+      let title = "";
+      if (args.jobId) {
+        const job = await ctx.runQuery(api.jobs.get, { id: args.jobId });
+        if (job) {
+          company = job.company || "";
+          title = job.title || "";
+          jobContext = `\n\nTarget Job:\nTitle: ${job.title}\nCompany: ${job.company}\nDescription: ${(job.description || "").slice(0, 3000)}\nSkills: ${job.skills?.join(", ") || "N/A"}`;
         }
-      } catch {
-        // Search is optional
       }
+
+      // Web research for real interview patterns at this company
+      let researchContext = "";
+      if (company) {
+        try {
+          const searchQuery = `${company} ${title || "software engineer"} interview questions experience glassdoor`;
+          const res = await fetch(`https://s.jina.ai/${encodeURIComponent(searchQuery)}`, {
+            headers: { Accept: "text/plain" },
+          });
+          if (res.ok) {
+            researchContext = `\n\nIndustry Research (real interview patterns at this company):\n${(await res.text()).slice(0, 4000)}`;
+          }
+        } catch {
+          // Search is optional
+        }
+      }
+
+      const result = await chatCompletionJSON(
+        [
+          { role: "system", content: SYSTEM_PROMPT },
+          {
+            role: "user",
+            content: `Resume:\n${JSON.stringify(resume.parsedData)}${jobContext}${researchContext}`,
+          },
+        ],
+        { model: "gpt-4o-mini", temperature: 0.4, costCtx: ctx }
+      );
+
+      // Persist prep session for cross-device access
+      await ctx.runMutation(internal.interviewPrepSessions.saveSession, {
+        clerkId: identity.subject,
+        resumeId: args.resumeId,
+        jobId: args.jobId,
+        prepData: result,
+      });
+
+      return result;
+    } catch (err) {
+      // Give the credit back so a failed request does not use up the free quota
+      await ctx.runMutation(internal.subscriptions.refundUsage, {
+        clerkId: identity.subject,
+        feature: "interview_prep",
+      });
+      throw err;
     }
-
-    const result = await chatCompletionJSON(
-      [
-        { role: "system", content: SYSTEM_PROMPT },
-        {
-          role: "user",
-          content: `Resume:\n${JSON.stringify(resume.parsedData)}${jobContext}${researchContext}`,
-        },
-      ],
-      { model: "gpt-4o-mini", temperature: 0.4, costCtx: ctx }
-    );
-
-    // Persist prep session for cross-device access
-    await ctx.runMutation(internal.interviewPrepSessions.saveSession, {
-      clerkId: identity.subject,
-      resumeId: args.resumeId,
-      jobId: args.jobId,
-      prepData: result,
-    });
-
-    return result;
   },
 });

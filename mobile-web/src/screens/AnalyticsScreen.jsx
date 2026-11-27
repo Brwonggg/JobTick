@@ -80,8 +80,9 @@ function layoutRow(items, width, refTotal) {
 
 function AnalyticsScreen() {
   const { isPremium, canUseAnalytics, isLoading: subLoading } = useSubscription();
-  const applications = useQuery(api.applications.list) ?? [];
-  const loading = applications === undefined;
+  const applicationsQuery = useQuery(api.applications.list);
+  const applications = applicationsQuery ?? [];
+  const loading = applicationsQuery === undefined;
   const appliedApps = applications.filter(a => a.status !== 'saved');
 
   const [isMobile, setIsMobile] = useState(

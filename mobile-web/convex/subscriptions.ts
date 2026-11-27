@@ -6,6 +6,7 @@ import {
   getMonthlyUsage,
   enforceMonthlyLimit,
   incrementMonthlyUsage,
+  decrementMonthlyUsage,
   type MonthlyFeature,
 } from "./lib/usageLimits";
 
@@ -121,6 +122,26 @@ export const checkAndIncrementUsage = internalMutation({
     const feature = args.feature as MonthlyFeature;
     await enforceMonthlyLimit(ctx, user._id, user.subscriptionTier, feature);
     await incrementMonthlyUsage(ctx, user._id, feature);
+  },
+});
+
+// Gives back one use charged by checkAndIncrementUsage when the request then failed
+export const refundUsage = internalMutation({
+  args: {
+    clerkId: v.string(),
+    feature: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_clerkId", (q) => q.eq("clerkId", args.clerkId))
+      .unique();
+    if (!user) return;
+
+    // Premium users are never charged, so there is nothing to refund
+    if (getEffectiveTier(user) === "premium") return;
+
+    await decrementMonthlyUsage(ctx, user._id, args.feature as MonthlyFeature);
   },
 });
 
