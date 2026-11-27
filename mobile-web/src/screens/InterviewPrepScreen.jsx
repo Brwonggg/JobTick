@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { useQuery, useAction, useMutation } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import { useSubscription } from '../hooks/useSubscription';
+import { cleanErrorMessage } from '../hooks/useErrorToast';
 import UpgradePrompt from '../components/UpgradePrompt';
 import SuggestionCard from '../components/SuggestionCard';
 import { QUESTION_BANK } from '../data/interviewQuestions';
@@ -179,7 +180,7 @@ function InterviewPrepScreen() {
       setPrepData(result);
       setActiveTab('coach');
     } catch (err) {
-      const msg = err.message || 'Failed to generate prep. Please try again.';
+      const msg = cleanErrorMessage(err.message) || 'Failed to generate prep. Please try again.';
       setError(msg.toLowerCase().includes('rate') || msg.toLowerCase().includes('too many')
         ? 'You\'ve generated prep too many times recently. Please wait a moment and try again.'
         : msg);
@@ -218,7 +219,7 @@ function InterviewPrepScreen() {
       setCoachAssessment(result);
       setCoachView('results');
     } catch (err) {
-      setError(err.message || 'Failed to assess response.');
+      setError(cleanErrorMessage(err.message) || 'Failed to assess response.');
     } finally {
       setCoachLoading(false);
     }
@@ -238,7 +239,7 @@ function InterviewPrepScreen() {
       });
       setCoachView('scripts');
     } catch (err) {
-      setError(err.message || 'Failed to save script.');
+      setError(cleanErrorMessage(err.message) || 'Failed to save script.');
     }
   };
 

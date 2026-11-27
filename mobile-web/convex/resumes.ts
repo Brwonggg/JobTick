@@ -186,30 +186,31 @@ export const tailor = action({
       feature: "resume_tailoring",
     });
 
-    // Scrape job description from URL
-    const fetchUrl = toPublicUrl(args.jobUrl);
-    validateExternalUrl(fetchUrl);
-    const response = await fetch(`https://r.jina.ai/${fetchUrl}`, {
-      headers: { "Accept": "text/plain" },
-    });
-    if (!response.ok) throw new Error(`Failed to fetch job URL (${response.status})`);
-    const jobDescription = (await response.text()).slice(0, 15_000);
-    if (jobDescription.length < 50) throw new Error("Could not extract content from this URL");
+    try {
+      // Scrape job description from URL
+      const fetchUrl = toPublicUrl(args.jobUrl);
+      validateExternalUrl(fetchUrl);
+      const response = await fetch(`https://r.jina.ai/${fetchUrl}`, {
+        headers: { "Accept": "text/plain" },
+      });
+      if (!response.ok) throw new Error(`Failed to fetch job URL (${response.status})`);
+      const jobDescription = (await response.text()).slice(0, 15_000);
+      if (jobDescription.length < 50) throw new Error("Could not extract content from this URL");
 
-    const resume = await ctx.runQuery(api.resumes.get, { id: args.resumeId });
-    if (!resume) throw new Error("Resume not found");
+      const resume = await ctx.runQuery(api.resumes.get, { id: args.resumeId });
+      if (!resume) throw new Error("Resume not found");
 
-    if (!resume.parsedData) {
-      throw new Error(
-        "This resume has no parsed data. Please create a resume using the Create tab first."
-      );
-    }
+      if (!resume.parsedData) {
+        throw new Error(
+          "This resume has no parsed data. Please create a resume using the Create tab first."
+        );
+      }
 
-    const result = await chatCompletionJSON(
-      [
-        {
-          role: "system",
-          content: `You are an expert resume tailoring assistant. Given a resume and a job description, tailor the resume to match the job. Return ONLY valid JSON with this exact structure:
+      const result = await chatCompletionJSON(
+        [
+          {
+            role: "system",
+            content: `You are an expert resume tailoring assistant. Given a resume and a job description, tailor the resume to match the job. Return ONLY valid JSON with this exact structure:
 {
   "tailored_resume": {
     "personal_info": { "name": "", "email": "", "phone": "", "location": "", "linkedin": "", "github": "" },
@@ -305,16 +306,24 @@ RULES:
 8. NEVER recommend something generic.
 
 Return only the JSON object, no markdown.`,
-        },
-        {
-          role: "user",
-          content: `Resume:\n${JSON.stringify(resume.parsedData, null, 2)}\n\nJob Description:\n${jobDescription}`,
-        },
-      ],
-      { model: "gpt-4o-mini", temperature: 0.3, costCtx: ctx }
-    );
+          },
+          {
+            role: "user",
+            content: `Resume:\n${JSON.stringify(resume.parsedData, null, 2)}\n\nJob Description:\n${jobDescription}`,
+          },
+        ],
+        { model: "gpt-4o-mini", temperature: 0.3, costCtx: ctx }
+      );
 
-    return result;
+      return result;
+    } catch (err) {
+      // Give the credit back so a failed request does not use up the free quota
+      await ctx.runMutation(internal.subscriptions.refundUsage, {
+        clerkId: identity.subject,
+        feature: "resume_tailoring",
+      });
+      throw err;
+    }
   },
 });
 

@@ -8,7 +8,7 @@ import SuggestionCard from '../components/SuggestionCard';
 import ResumeCreator from '../components/ResumeCreator';
 import ResumeViewer from '../components/ResumeViewer';
 import { useSubscription } from '../hooks/useSubscription';
-import { useErrorToast } from '../hooks/useErrorToast';
+import { useErrorToast, cleanErrorMessage } from '../hooks/useErrorToast';
 import UpgradePrompt from '../components/UpgradePrompt';
 
 function ProfileScreen() {
@@ -58,10 +58,11 @@ function ProfileScreen() {
   const tailorResultRef = useRef(null);
 
   // Convex reactive queries
-  const resumes = useQuery(api.resumes.list) ?? [];
+  const resumesQuery = useQuery(api.resumes.list);
+  const resumes = resumesQuery ?? [];
   const jobs = useQuery(api.jobs.list, { limit: 100 }) ?? [];
   const applications = useQuery(api.applications.list) ?? [];
-  const loading = resumes === undefined;
+  const loading = resumesQuery === undefined;
 
   // Applied jobs with URLs (for tailor dropdown, same order as applied jobs table)
   const appliedJobOptions = applications
@@ -146,7 +147,7 @@ function ProfileScreen() {
       showToast('Resume uploaded and parsed!');
     } catch (err) {
       console.error('Upload failed:', err);
-      setUploadError(err.message || 'Upload failed. Please try again.');
+      setUploadError(cleanErrorMessage(err.message) || 'Upload failed. Please try again.');
       setUploadFile(null);
     } finally {
       setUploading(false);
@@ -361,6 +362,7 @@ function ProfileScreen() {
                       remaining={usage.resumeUploads.remaining}
                       limit={usage.resumeUploads.limit}
                       compact
+                      lifetime
                     />
                   </div>
                 )}

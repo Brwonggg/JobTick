@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useAction } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import exportResumePdf from '../utils/exportResumePdf';
-import { useErrorToast } from '../hooks/useErrorToast';
+import { useErrorToast, cleanErrorMessage } from '../hooks/useErrorToast';
 
 const STEPS = [
   {
@@ -278,7 +278,7 @@ Tools: ${formData.skills.tools}${formData.skills.databases ? `\nDatabases: ${for
       setPreview({ parsed_data: parsedData, title });
       setStep(STEPS.length);
     } catch (err) {
-      setError(err.message || 'Failed to generate resume. Please try again.');
+      setError(cleanErrorMessage(err.message) || 'Failed to generate resume. Please try again.');
     } finally {
       setLoading(false);
     }

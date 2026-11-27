@@ -77,6 +77,24 @@ export async function incrementMonthlyUsage(
   }
 }
 
+/** Undo one use of a monthly feature (e.g. when the AI request failed). Never goes below 0. */
+export async function decrementMonthlyUsage(
+  ctx: { db: any },
+  userId: Id<"users">,
+  feature: MonthlyFeature
+): Promise<void> {
+  const record = await ctx.db
+    .query("usageTracking")
+    .withIndex("by_userId_feature", (q: any) =>
+      q.eq("userId", userId).eq("feature", feature)
+    )
+    .unique();
+
+  if (record && record.periodStart >= getCurrentMonthStart() && record.count > 0) {
+    await ctx.db.patch(record._id, { count: record.count - 1 });
+  }
+}
+
 /** Check a free user's usage and throw if they've hit the monthly limit. Premium users always pass. */
 export async function enforceMonthlyLimit(
   ctx: { db: any },

@@ -767,6 +767,7 @@ function HomeScreen() {
                       remaining={usage.applications.remaining}
                       limit={usage.applications.limit}
                       compact
+                      lifetime
                     />
                   </td>
                 </tr>
@@ -833,7 +834,7 @@ function HomeScreen() {
         <div className="confirm-overlay" onClick={() => setDeleteConfirm({ show: false, appId: null, jobTitle: '', company: '' })}>
           <div className="confirm-dialog" onTouchEnd={e => e.stopPropagation()} onClick={e => e.stopPropagation()}>
             <div className="confirm-title">Remove Application</div>
-            <div className="confirm-message">Remove "{deleteConfirm.jobTitle}" at {deleteConfirm.company} from tracker?</div>
+            <div className="confirm-message">Remove {deleteConfirm.jobTitle ? `"${deleteConfirm.jobTitle}"` : 'this application'}{deleteConfirm.company ? ` at ${deleteConfirm.company}` : ''} from tracker?</div>
             <div className="confirm-actions">
               <button className="confirm-btn confirm-btn-cancel" onClick={() => setDeleteConfirm({ show: false, appId: null, jobTitle: '', company: '' })}>Cancel</button>
               <button className="confirm-btn confirm-btn-delete" onTouchEnd={e => { e.preventDefault(); e.stopPropagation(); handleDeleteConfirm(); }} onClick={handleDeleteConfirm}>Delete</button>

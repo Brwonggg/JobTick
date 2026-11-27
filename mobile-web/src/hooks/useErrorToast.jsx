@@ -3,9 +3,19 @@ import * as Sentry from "@sentry/react";
 
 const ErrorToastContext = createContext(null);
 
+// Convex wraps server errors as "[CONVEX A(fn)] [Request ID: …] Server Error Uncaught Error: <msg> at handler (…) Called by client".
+// Return just <msg>. In production Convex leaves the message out, so fall back to a generic one.
+export function cleanErrorMessage(raw) {
+  const msg = String(raw || '');
+  const match = msg.match(/Uncaught \w*Error: ([\s\S]*?)(?:\s+at \S|\s+Called by client|$)/);
+  if (match && match[1].trim()) return match[1].trim();
+  if (msg.startsWith('[CONVEX')) return 'Something went wrong. Please try again.';
+  return msg;
+}
+
 function getFriendlyMessage(raw) {
   if (!raw) return 'Something went wrong. Please try again.';
-  const msg = String(raw);
+  const msg = cleanErrorMessage(raw);
   const lower = msg.toLowerCase();
 
   // Auth
