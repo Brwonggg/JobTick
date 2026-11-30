@@ -20,21 +20,6 @@ const HomeFilled = () => (
   </svg>
 );
 
-const DailyOutline = () => (
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
-    <rect x="9" y="3" width="6" height="4" rx="1"/>
-    <path d="M9 14l2 2 4-4"/>
-  </svg>
-);
-const DailyFilled = () => (
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
-    <rect x="9" y="3" width="6" height="4" rx="1"/>
-    <path d="M9 14l2 2 4-4" stroke="white"/>
-  </svg>
-);
-
 const ProfileOutline = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
@@ -104,21 +89,6 @@ const InterviewIcon = () => (
   </svg>
 );
 
-const BlogsIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
-    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-  </svg>
-);
-
-const DailyMenuIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
-    <rect x="9" y="3" width="6" height="4" rx="1"/>
-    <path d="M9 14l2 2 4-4"/>
-  </svg>
-);
-
 const AnalyticsMenuIcon = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     <line x1="18" y1="20" x2="18" y2="10"/>
@@ -165,7 +135,7 @@ const LogoutIcon = () => (
 );
 
 // --- Path groups for active state detection ---
-const RESOURCES_PATHS = ['/templates', '/interview-prep', '/resources'];
+const RESOURCES_PATHS = ['/templates', '/interview-prep'];
 const SETTINGS_PATH = '/settings';
 
 function BottomNav() {
@@ -188,7 +158,6 @@ function BottomNav() {
   const resourcesItems = [
     { path: '/templates', label: 'Email Templates', Icon: TemplatesIcon },
     { path: '/interview-prep', label: 'Interview Prep', Icon: InterviewIcon },
-    { path: '/resources', label: 'Engineering Blogs', Icon: BlogsIcon },
   ];
 
   // Don't show nav on auth/landing screens

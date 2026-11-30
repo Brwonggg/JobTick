@@ -10,7 +10,6 @@
 
 import type * as applications from "../applications.js";
 import type * as crons from "../crons.js";
-import type * as dailyActions from "../dailyActions.js";
 import type * as http from "../http.js";
 import type * as interviewCoachActions from "../interviewCoachActions.js";
 import type * as interviewPrepActions from "../interviewPrepActions.js";
@@ -18,7 +17,6 @@ import type * as interviewPrepSessions from "../interviewPrepSessions.js";
 import type * as interviewScripts from "../interviewScripts.js";
 import type * as jobActions from "../jobActions.js";
 import type * as jobs from "../jobs.js";
-import type * as lib_curatedResources from "../lib/curatedResources.js";
 import type * as lib_openai from "../lib/openai.js";
 import type * as lib_rateLimits from "../lib/rateLimits.js";
 import type * as lib_securityGate from "../lib/securityGate.js";
@@ -26,8 +24,6 @@ import type * as lib_usageLimits from "../lib/usageLimits.js";
 import type * as lib_validators from "../lib/validators.js";
 import type * as outcomes from "../outcomes.js";
 import type * as polar from "../polar.js";
-import type * as resourceActions from "../resourceActions.js";
-import type * as resources from "../resources.js";
 import type * as resumeActions from "../resumeActions.js";
 import type * as resumes from "../resumes.js";
 import type * as security from "../security.js";
@@ -44,7 +40,6 @@ import type {
 declare const fullApi: ApiFromModules<{
   applications: typeof applications;
   crons: typeof crons;
-  dailyActions: typeof dailyActions;
   http: typeof http;
   interviewCoachActions: typeof interviewCoachActions;
   interviewPrepActions: typeof interviewPrepActions;
@@ -52,7 +47,6 @@ declare const fullApi: ApiFromModules<{
   interviewScripts: typeof interviewScripts;
   jobActions: typeof jobActions;
   jobs: typeof jobs;
-  "lib/curatedResources": typeof lib_curatedResources;
   "lib/openai": typeof lib_openai;
   "lib/rateLimits": typeof lib_rateLimits;
   "lib/securityGate": typeof lib_securityGate;
@@ -60,8 +54,6 @@ declare const fullApi: ApiFromModules<{
   "lib/validators": typeof lib_validators;
   outcomes: typeof outcomes;
   polar: typeof polar;
-  resourceActions: typeof resourceActions;
-  resources: typeof resources;
   resumeActions: typeof resumeActions;
   resumes: typeof resumes;
   security: typeof security;
