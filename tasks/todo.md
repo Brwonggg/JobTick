@@ -1,3 +1,30 @@
+# Academic Honours (and GPA) in the Education section
+
+Spec: `.plans/education-honours-spec.md`. Code builds one education bullet, `GPA: … | <honours>`, from exactly what the user typed; the AI never sees GPA or honours. Paths are relative to `mobile-web/`.
+
+- [x] **ResumeCreator.** Add an "Academic Honours (optional)" field per education entry. Stop sending GPA to the AI. After the AI step, set each education entry's `achievements` to the built bullet (only when the entry counts match). Remove Dean's List from the Step 5 placeholder.
+- [x] **Tailoring backend.** Copy education `achievements` back from the original resume (by position, same-count guard).
+- [x] **Verify.** `npm run build`, push to Convex Development, create a resume with two schools in the browser, export a PDF.
+
+## Review
+- **Step 2:** each education entry now has "Academic Honours (optional)" after GPA. I also replaced a leftover, unused `achievements: ''` in the "add education" entry with `honours: ''`.
+- **Not sent to the AI:** GPA and honours. After the AI returns, the code sets each school's bullets to one line: `GPA: 3.85/4.0 | First Class Honours, Dean's List (2023, 2024)`.
+  - If only one of them is filled in, the bullet shows that part. If neither is, there's no bullet.
+  - GPA text that already says "GPA" isn't prefixed again.
+  - It only applies when the AI returns the same number of schools as the form.
+- **Step 5:** the Honors & Awards placeholder is now `e.g. 1st Place HackMIT 2024, Google Code Jam Finalist` (no Dean's List).
+- **Tailoring (`convex/resumes.ts`):** education bullets are copied back from the original resume by position, when the counts match. The tailoring output format had no place for them before, so they could be dropped.
+- **Fixes an existing bug:** GPA was collected but never reliably shown. It now always appears in the bullet.
+- **Verified:**
+  - `npm run build` passes, and the backend is pushed to Convex Development.
+  - On localhost I created a resume with two schools:
+    - NUS with GPA and honours shows `GPA: 3.85/4.0 | First Class Honours, Dean's List (2023, 2024)` in both the preview and the PDF.
+    - Raffles JC with neither has no bullet.
+  - The Step 5 placeholder is updated, and there are no console errors.
+- **Not verified:** a live tailor run, which needs a job URL and uses a credit.
+
+---
+
 # Add Honors & Awards and Interests to Step 5 (Skills, Awards & Interests)
 
 Spec: `.plans/skills-awards-interests-spec.md`. Store the two new rows inside `skills` as `honors_awards` and `interests`. Code adds them verbatim; the AI never formats them. Paths are relative to `mobile-web/`.
