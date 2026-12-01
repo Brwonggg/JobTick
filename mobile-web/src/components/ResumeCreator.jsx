@@ -27,6 +27,7 @@ const STEPS = [
       { key: 'minor', label: 'Minor (optional)', type: 'text', required: false, placeholder: 'e.g. Mathematics' },
       { key: 'dates', label: 'Dates', type: 'text', required: true, placeholder: 'e.g. Aug 2019 - May 2023' },
       { key: 'gpa', label: 'GPA (optional)', type: 'text', required: false, placeholder: 'e.g. 3.85/4.0' },
+      { key: 'honours', label: 'Academic Honours (optional)', type: 'text', required: false, placeholder: "e.g. First Class Honours, Dean's List (2023, 2024)" },
     ],
   },
   {
@@ -66,7 +67,7 @@ const STEPS = [
       { key: 'tools', label: 'Tools & Platforms', type: 'text', required: true, placeholder: 'e.g. Git, Docker, AWS, Linux' },
       { key: 'databases', label: 'Databases', type: 'text', required: false, placeholder: 'e.g. PostgreSQL, MongoDB, Redis, SQL' },
       { key: 'certifications', label: 'Certifications (optional)', type: 'text', required: false, placeholder: 'e.g. AWS Certified Developer (2023)' },
-      { key: 'honors_awards', label: 'Honors & Awards (optional)', type: 'text', required: false, placeholder: "e.g. 1st Place HackMIT 2024, Dean's List" },
+      { key: 'honors_awards', label: 'Honors & Awards (optional)', type: 'text', required: false, placeholder: 'e.g. 1st Place HackMIT 2024, Google Code Jam Finalist' },
       { key: 'interests', label: 'Interests (optional)', type: 'text', required: false, placeholder: 'e.g. Rock Climbing, Chess, Specialty Coffee' },
     ],
   },
@@ -92,6 +93,7 @@ function ResumeCreator({ onComplete }) {
         minor: '',
         dates: '',
         gpa: '',
+        honours: '',
       },
     ],
     experience: [
@@ -199,7 +201,7 @@ function ResumeCreator({ onComplete }) {
           minor: '',
           dates: '',
           gpa: '',
-          achievements: '',
+          honours: '',
         },
       ],
     });
@@ -250,7 +252,7 @@ Phone: ${formData.personal.phone}${formData.personal.linkedin ? `\nLinkedIn: lin
       const educationText = formData.education.map(edu =>
         `${edu.school}, ${edu.location}
 ${edu.degree}${edu.minor ? `, Minor in ${edu.minor}` : ''}
-${edu.dates}${edu.gpa ? ` | ${edu.gpa} GPA` : ''}`
+${edu.dates}`
       ).join('\n\n---\n\n');
 
       // Format multiple experiences
@@ -284,6 +286,17 @@ Tools: ${formData.skills.tools}${formData.skills.databases ? `\nDatabases: ${for
       for (const key of EXTRA_KEYS) {
         const items = formData.skills[key].split(',').map(s => s.trim()).filter(Boolean);
         if (items.length) parsedData.skills = { ...parsedData.skills, [key]: items };
+      }
+      // GPA and academic honours skip the AI: one bullet per school, exactly as typed.
+      // Matched by position, so only when the AI kept the same number of entries.
+      if (parsedData.education?.length === formData.education.length) {
+        parsedData.education = parsedData.education.map((edu, i) => {
+          const gpa = (formData.education[i].gpa || '').trim();
+          const honours = (formData.education[i].honours || '').trim();
+          const gpaPart = !gpa ? '' : /gpa/i.test(gpa) ? gpa : `GPA: ${gpa}`;
+          const bullet = [gpaPart, honours].filter(Boolean).join(' | ');
+          return { ...edu, achievements: bullet ? [bullet] : [] };
+        });
       }
       setPreview({ parsed_data: parsedData, title });
       setStep(STEPS.length);

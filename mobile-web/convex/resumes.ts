@@ -330,6 +330,14 @@ Return only the JSON object, no markdown.`,
             [...got].sort().join("\n") === [...orig].sort().join("\n");
           if (!same) tailored.skills = { ...tailored.skills, [key]: orig };
         }
+
+        // Education bullets (GPA, academic honours) are facts: copy them back by position
+        const origEdu = resume.parsedData.education || [];
+        if (Array.isArray(tailored.education) && tailored.education.length === origEdu.length) {
+          tailored.education = tailored.education.map((edu: any, i: number) =>
+            origEdu[i]?.achievements?.length ? { ...edu, achievements: origEdu[i].achievements } : edu
+          );
+        }
       }
 
       return result;
