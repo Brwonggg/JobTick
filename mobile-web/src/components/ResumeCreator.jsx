@@ -3,6 +3,7 @@ import { useAction } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import exportResumePdf from '../utils/exportResumePdf';
 import { useErrorToast, cleanErrorMessage } from '../hooks/useErrorToast';
+import { EXTRA_KEYS, skillLabel, skillsHeading, orderedSkillEntries } from '../utils/skillSections';
 
 const STEPS = [
   {
@@ -58,13 +59,15 @@ const STEPS = [
   },
   {
     key: 'skills',
-    label: 'Technical Skills',
+    label: 'Skills, Awards & Interests',
     fields: [
       { key: 'languages', label: 'Programming Languages', type: 'text', required: true, placeholder: 'e.g. Python, JavaScript, Java, C++' },
       { key: 'frameworks', label: 'Frameworks & Libraries', type: 'text', required: true, placeholder: 'e.g. React, Node.js, Django, Flask' },
       { key: 'tools', label: 'Tools & Platforms', type: 'text', required: true, placeholder: 'e.g. Git, Docker, AWS, Linux' },
       { key: 'databases', label: 'Databases', type: 'text', required: false, placeholder: 'e.g. PostgreSQL, MongoDB, Redis, SQL' },
       { key: 'certifications', label: 'Certifications (optional)', type: 'text', required: false, placeholder: 'e.g. AWS Certified Developer (2023)' },
+      { key: 'honors_awards', label: 'Honors & Awards (optional)', type: 'text', required: false, placeholder: "e.g. 1st Place HackMIT 2024, Dean's List" },
+      { key: 'interests', label: 'Interests (optional)', type: 'text', required: false, placeholder: 'e.g. Rock Climbing, Chess, Specialty Coffee' },
     ],
   },
 ];
@@ -114,6 +117,8 @@ function ResumeCreator({ onComplete }) {
       tools: '',
       databases: '',
       certifications: '',
+      honors_awards: '',
+      interests: '',
     },
   });
   const [title, setTitle] = useState('My Resume');
@@ -275,6 +280,11 @@ Tools: ${formData.skills.tools}${formData.skills.databases ? `\nDatabases: ${for
         projectsText,
         skillsText,
       });
+      // Awards and interests skip the AI and are added exactly as typed
+      for (const key of EXTRA_KEYS) {
+        const items = formData.skills[key].split(',').map(s => s.trim()).filter(Boolean);
+        if (items.length) parsedData.skills = { ...parsedData.skills, [key]: items };
+      }
       setPreview({ parsed_data: parsedData, title });
       setStep(STEPS.length);
     } catch (err) {
@@ -1191,13 +1201,13 @@ Tools: ${formData.skills.tools}${formData.skills.databases ? `\nDatabases: ${for
         {/* Skills */}
         {data.skills && (
           <div className="preview-section">
-            <div className="preview-section-title">Technical Skills</div>
+            <div className="preview-section-title">{skillsHeading(data.skills)}</div>
             <div className="preview-skills">
-              {Object.entries(data.skills).map(([category, items]) => {
+              {orderedSkillEntries(data.skills).map(([category, items]) => {
                 if (!items || (Array.isArray(items) && items.length === 0)) return null;
                 const displayItems = Array.isArray(items) ? items.join(', ') : items;
                 if (!displayItems) return null;
-                const label = category.charAt(0).toUpperCase() + category.slice(1).replace(/_/g, ' ');
+                const label = skillLabel(category);
                 return (
                   <div key={category} className="preview-skill-row">
                     <strong>{label}:</strong>{' '}

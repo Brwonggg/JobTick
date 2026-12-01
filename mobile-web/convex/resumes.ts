@@ -239,6 +239,7 @@ SKILLS RULES:
 - You MAY reorder skills within each category so the most job-relevant skills appear first.
 - You MUST NOT invent new categories or add skills the candidate never listed.
 - Example: if the original has "Languages: Python" — you CANNOT add "JavaScript" or any other language not already listed.
+- EXCEPTION: the "honors_awards" and "interests" categories (if present) MUST be kept with exactly the same items, word for word. You MAY only reorder them (most job-relevant first). Never remove, add, reword, or move items into or out of them.
 
 ENTRY SELECTION RULES:
 - If the resume has MORE than 3 experience entries, select ONLY the TOP 3 most relevant experiences for the target job. If 3 or fewer, keep all.
@@ -314,6 +315,22 @@ Return only the JSON object, no markdown.`,
         ],
         { model: "gpt-4o-mini", temperature: 0.3, costCtx: ctx }
       );
+
+      // Awards and interests must survive tailoring unchanged (reordering allowed)
+      const origSkills = resume.parsedData.skills || {};
+      const tailored = result?.tailored_resume;
+      if (tailored) {
+        for (const key of ["honors_awards", "interests"]) {
+          const orig = origSkills[key];
+          if (!Array.isArray(orig) || orig.length === 0) continue;
+          const got = tailored.skills?.[key];
+          const same =
+            Array.isArray(got) &&
+            got.length === orig.length &&
+            [...got].sort().join("\n") === [...orig].sort().join("\n");
+          if (!same) tailored.skills = { ...tailored.skills, [key]: orig };
+        }
+      }
 
       return result;
     } catch (err) {

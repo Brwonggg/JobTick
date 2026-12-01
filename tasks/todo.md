@@ -1,3 +1,36 @@
+# Add Honors & Awards and Interests to Step 5 (Skills, Awards & Interests)
+
+Spec: `.plans/skills-awards-interests-spec.md`. Store the two new rows inside `skills` as `honors_awards` and `interests`. Code adds them verbatim; the AI never formats them. Paths are relative to `mobile-web/`.
+
+- [x] **Shared helper.** New `src/utils/skillSections.js`: labels, heading rule, ordering (the new rows always last).
+- [x] **ResumeCreator.** Rename the step and add two optional fields. Add the rows to the AI result without sending them to the AI. The preview uses the helper.
+- [x] **ResumeViewer, PDF, ProfileScreen.** Use the helper for heading, labels and order. The PDF leaves the new rows out of the tech-term bolding.
+- [x] **Tailoring backend.** Add a prompt rule (keep the rows and only reorder them). Code restores a row whose items differ from the original.
+- [x] **Verify.** `npm run build`, push to Convex Development, create and view a resume in the browser, export a PDF.
+
+## Review
+- **New helper:** `src/utils/skillSections.js`, about 30 lines. It holds the labels ("Honors & Awards", "Interests"), the heading rule (Technical Skills / Skills & Awards / Skills & Interests / Skills, Awards & Interests) and the row order (the new rows always last).
+- **ResumeCreator:**
+  - Step 5 is renamed "Skills, Awards & Interests" and has two optional fields.
+  - Their text is never sent to the AI. After the AI returns, the code splits it on commas and adds it as the `honors_awards` and `interests` rows.
+  - The preview uses the helper.
+- **ResumeViewer, ProfileScreen and the PDF:** now use the helper for the heading, labels and order, in place of the hardcoded "Technical Skills". The PDF leaves the two rows out of the tech-term bolding.
+- **Tailoring (`convex/resumes.ts`):**
+  - A prompt rule keeps both rows word for word, with reordering allowed.
+  - After the AI responds, the code restores either row if its items differ from the original.
+- **Existing resumes:** they have no new rows, so they still show "Technical Skills" and look the same. No data migration.
+- **Verified:**
+  - `npm run build` passes, and the backend is pushed to Convex Development.
+  - On localhost I filled all 5 steps and generated a resume:
+    - The preview heading is "SKILLS, AWARDS & INTERESTS", with the tech rows, then Honors & Awards, then Interests, exactly as typed.
+    - The exported PDF has the same heading, labels and order.
+  - The heading rule gives the right result in all four cases.
+  - No console errors.
+- **Not verified:** I didn't run a live tailor (it needs a real job URL and uses a credit). The restore code is small but untested end to end.
+- **Known limit:** an award containing a comma splits into two items. The placeholder steers users to short names.
+
+---
+
 # Remove Daily Actions and Engineering Blogs (Resources page)
 
 Remove both features completely. Keep the `dailyCompletions` and `companyResources` table definitions in `convex/schema.ts` for now, so existing data can't block a deploy. Paths are relative to `mobile-web/`.

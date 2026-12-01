@@ -10,6 +10,7 @@
  * - Bullets: indented with bullet character
  */
 import { jsPDF } from 'jspdf';
+import { EXTRA_KEYS, skillLabel, skillsHeading, orderedSkillEntries } from './skillSections';
 
 // Page constants (letter size in pt: 612 x 792)
 const PAGE_W = 612;
@@ -56,7 +57,8 @@ function wrapText(doc, text, maxWidth) {
 function buildTechRegex(parsedData) {
   const terms = new Set();
   const skills = parsedData.skills || {};
-  for (const items of Object.values(skills)) {
+  for (const [key, items] of Object.entries(skills)) {
+    if (EXTRA_KEYS.includes(key)) continue; // awards and interests are not tech terms
     const list = Array.isArray(items) ? items : String(items).split(',');
     list.forEach(t => { const s = t.trim(); if (s.length > 1) terms.add(s); });
   }
@@ -354,14 +356,16 @@ export default function exportResumePdf(parsedData, title = 'resume') {
   );
   if (hasSkills) {
     y = checkPage(doc, y, 40);
-    y = drawSectionHeader(doc, 'TECHNICAL SKILLS', y);
-    for (const [category, items] of Object.entries(skills)) {
+    y = drawSectionHeader(doc, skillsHeading(skills).toUpperCase(), y);
+    for (const [category, items] of orderedSkillEntries(skills)) {
       if (!items || (Array.isArray(items) && items.length === 0)) continue;
       const displayItems = Array.isArray(items) ? items.join(', ') : items;
       if (!displayItems) continue;
 
       y = checkPage(doc, y);
-      const label = category.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+      const label = EXTRA_KEYS.includes(category)
+        ? skillLabel(category)
+        : category.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 
       doc.setFont('times', 'bold');
       doc.setFontSize(11);
