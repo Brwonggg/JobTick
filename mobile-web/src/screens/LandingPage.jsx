@@ -429,8 +429,6 @@ function LandingPage() {
                 <li><CheckIcon /> 3 resume tailors / month</li>
                 <li><CheckIcon /> ATS score + comparison (3 uses)</li>
                 <li><CheckIcon /> 1 interview prep / month</li>
-                <li><CheckIcon /> Engineering blogs (curated list)</li>
-                <li><CheckIcon /> Daily Actions</li>
                 <li><CheckIcon /> Email Templates</li>
                 <li><CheckIcon /> PDF export</li>
               </ul>

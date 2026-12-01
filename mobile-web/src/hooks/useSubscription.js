@@ -18,7 +18,6 @@ import { api } from "../../convex/_generated/api";
  * - canUseUrlParsing: boolean (premium only)
  * - canUsePdfParsing: boolean (premium only)
  * - canUseCompanyBriefing: boolean (premium only)
- * - canUseCompanyResources: boolean (premium only)
  * - canUseAnalytics: boolean (premium only)
  */
 export function useSubscription() {
@@ -40,7 +39,6 @@ export function useSubscription() {
       canUseUrlParsing: false,
       canUsePdfParsing: false,
       canUseCompanyBriefing: false,
-      canUseCompanyResources: false,
       canUseAnalytics: false,
     };
   }
@@ -60,7 +58,6 @@ export function useSubscription() {
       canUseUrlParsing: false,
       canUsePdfParsing: false,
       canUseCompanyBriefing: false,
-      canUseCompanyResources: false,
       canUseAnalytics: false,
     };
   }
@@ -85,7 +82,6 @@ export function useSubscription() {
     canUseUrlParsing: isPremium,
     canUsePdfParsing: isPremium,
     canUseCompanyBriefing: isPremium,
-    canUseCompanyResources: isPremium,
     canUseAnalytics: isPremium,
   };
 }

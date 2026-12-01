@@ -21,14 +21,6 @@ const DashboardIcon = () => (
   </svg>
 );
 
-const DailyActionsIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
-    <rect x="9" y="3" width="6" height="4" rx="1"/>
-    <path d="M9 14l2 2 4-4"/>
-  </svg>
-);
-
 const AnalyticsIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     <line x1="18" y1="20" x2="18" y2="10"/>
@@ -68,13 +60,6 @@ const TemplatesIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
     <polyline points="22,6 12,13 2,6"/>
-  </svg>
-);
-
-const ResourcesIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
-    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
   </svg>
 );
 
@@ -170,14 +155,6 @@ function TopNav() {
         </button>
 
         <button
-          className={`sidebar-link ${location.pathname === '/daily' ? 'active' : ''}`}
-          onClick={() => navigate('/daily')}
-        >
-          <DailyActionsIcon />
-          <span>Daily Actions</span>
-        </button>
-
-        <button
           className={`sidebar-link ${location.pathname === '/analytics' ? 'active' : ''}`}
           onClick={() => navigate('/analytics')}
         >
@@ -232,14 +209,6 @@ function TopNav() {
           >
             <InterviewPrepIcon />
             <span>Interview Prep</span>
-          </button>
-
-          <button
-            className={`sidebar-sublink ${location.pathname === '/resources' ? 'active' : ''}`}
-            onClick={() => navigate('/resources')}
-          >
-            <ResourcesIcon />
-            <span>Engineering Blogs</span>
           </button>
         </div>
       </div>

@@ -950,22 +950,6 @@
   background: var(--slate-800);
 }
 
-.btn-gradient-pill {
-  background: linear-gradient(135deg, #444 0%, #000 100%);
-  color: #fff;
-  border: none;
-  border-radius: 50px;
-  padding: 10px 28px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: opacity 0.2s;
-}
-
-.btn-gradient-pill:hover {
-  opacity: 0.85;
-}
-
 .btn-outline {
   background: var(--bg-white);
   color: var(--text);
@@ -4378,10 +4362,6 @@
     min-height: calc(100vh - 180px);
   }
 
-  .mobile-daily-btn {
-    display: none;
-  }
-
   .delete-row-btn {
     min-height: unset !important;
   }
@@ -4468,18 +4448,6 @@
     z-index: 10;
   }
 
-  /* Company cards: show only name on mobile */
-  .resources-company-card .resources-content,
-  .resources-company-card .resources-desc,
-  .resources-company-card .btn-gradient-pill,
-  .resources-company-card .tailor-tip-container {
-    display: none !important;
-  }
-
-  .resources-company-card > div:last-child:not(.resources-company-header) {
-    display: none !important;
-  }
-
   .mobile-add-btn {
     display: flex;
     align-items: center;
@@ -4498,10 +4466,6 @@
   .tracker-cell-actions {
     width: 32px !important;
     text-align: center;
-  }
-
-  .daily-subtitle {
-    display: none;
   }
 
   .auth-left-panel {
@@ -4745,11 +4709,6 @@
   display: none;
 }
 
-/* Mobile-only daily actions button — hidden on desktop */
-.mobile-daily-btn {
-  display: none;
-}
-
 @media (max-width: 768px) {
   .mobile-logout-btn {
     display: block;
@@ -4769,25 +4728,6 @@
 
   .mobile-logout-btn:hover {
     background: #FEF2F2;
-  }
-
-  .mobile-daily-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
-    border: 1px solid #E5E7EB;
-    border-radius: 10px;
-    background: #fff;
-    color: #555;
-    cursor: pointer;
-    margin-bottom: 12px;
-    transition: background 0.2s ease;
-  }
-
-  .mobile-daily-btn:hover {
-    background: #F5F8FF;
   }
 }
 
@@ -5933,371 +5873,6 @@
   margin: 0 0 18px 0;
   font-family: inherit;
   color: var(--text-secondary);
-}
-
-/* ============================================
-   RESOURCES SCREEN
-   ============================================ */
-
-.resources-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-  gap: 16px;
-}
-
-.resources-company-card {
-  padding: 20px;
-}
-
-.resources-company-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 14px;
-}
-
-.resources-company-name {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--text);
-}
-
-.resources-content {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.resources-section {
-  padding: 0;
-}
-
-.resources-section-label {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  margin-bottom: 4px;
-}
-
-.resources-link {
-  font-size: 13px;
-  color: var(--accent);
-  text-decoration: none;
-  word-break: break-all;
-}
-
-.resources-link:hover {
-  text-decoration: underline;
-}
-
-.resources-desc {
-  font-size: 13px;
-  color: var(--text-secondary);
-  margin: 4px 0 0;
-  line-height: 1.5;
-}
-
-.resources-repo {
-  font-size: 13px;
-  margin-bottom: 4px;
-}
-
-.resources-repo-desc {
-  color: var(--text-secondary);
-}
-
-.resources-why {
-  margin-top: 4px;
-  padding: 10px 12px;
-  background: var(--blue-100);
-  border-radius: var(--radius-sm, 6px);
-  font-size: 13px;
-  color: var(--text-secondary);
-  line-height: 1.5;
-}
-
-.resources-ai-badge {
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--text-muted);
-  background: var(--cloud);
-  padding: 2px 8px;
-  border-radius: 999px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-/* Top Engineering Blogs Grid */
-
-.top-blogs-section {
-  margin-bottom: 28px;
-}
-
-.top-blogs-grid {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 12px;
-}
-
-.top-blog-tile {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 16px 8px;
-  background: var(--slate-800);
-  border-radius: var(--radius, 8px);
-  text-decoration: none;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-  cursor: pointer;
-}
-
-.top-blog-tile:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
-}
-
-.top-blog-logo-wrap {
-  width: 52px;
-  height: 52px;
-  border-radius: 12px;
-  overflow: hidden;
-  background: var(--slate-700);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.top-blog-logo {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.top-blog-label {
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--white);
-  text-align: center;
-  line-height: 1.3;
-}
-
-@media (max-width: 768px) {
-  .resources-grid {
-    grid-template-columns: 1fr;
-  }
-  .top-blogs-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
-/* ============================================
-   DAILY ACTIONS
-   ============================================ */
-
-.daily-header {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin-bottom: 0;
-}
-.daily-header .page-title { margin-bottom: 0; }
-.daily-back-btn {
-  background: none;
-  border: none;
-  color: var(--accent);
-  cursor: pointer;
-  padding: 4px;
-  display: flex;
-  position: relative;
-  top: 4px;
-}
-@media (min-width: 769px) {
-  .daily-back-btn { display: none; }
-  .daily-header .page-title { margin-bottom: revert; }
-}
-
-.daily-stats {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 24px;
-  margin-bottom: 24px;
-  padding: 16px 24px;
-  background: var(--cloud);
-  border-radius: 12px;
-}
-
-.daily-stat {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.daily-stat-icon {
-  display: flex;
-  align-items: center;
-}
-
-.daily-stat-value {
-  font-size: 1.35rem;
-  font-weight: 700;
-  color: var(--ink);
-  line-height: 1;
-}
-
-.daily-stat-label {
-  font-size: 0.85rem;
-  color: var(--silver);
-  font-weight: 500;
-}
-
-.daily-stat-divider {
-  width: 1px;
-  height: 28px;
-  background: var(--silver);
-  opacity: 0.3;
-}
-
-.daily-progress {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 28px;
-}
-
-.daily-progress-bar {
-  flex: 1;
-  height: 6px;
-  background: var(--cloud);
-  border-radius: var(--radius-pill);
-  overflow: hidden;
-}
-
-.daily-progress-fill {
-  height: 100%;
-  background: var(--accent);
-  border-radius: var(--radius-pill);
-  transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.daily-progress-label {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-muted);
-  min-width: 28px;
-  text-align: right;
-}
-
-.daily-tasks {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.daily-task-card {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  background: var(--bg-white);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: 18px 20px;
-  cursor: pointer;
-  box-shadow: var(--card-shadow);
-  transition: box-shadow var(--transition-smooth),
-              transform var(--transition-smooth),
-              opacity var(--transition-smooth);
-  animation: dailyFadeIn 0.35s ease both;
-}
-
-.daily-task-card:hover {
-  box-shadow: var(--card-shadow-hover);
-  transform: translateY(-1px);
-}
-
-.daily-task-done {
-  opacity: 0.55;
-}
-
-.daily-task-done:hover {
-  transform: none;
-  box-shadow: var(--card-shadow);
-}
-
-.daily-task-check {
-  flex-shrink: 0;
-  margin-top: 1px;
-  line-height: 0;
-}
-
-.daily-task-emoji {
-  font-size: 22px;
-  flex-shrink: 0;
-  line-height: 1.2;
-}
-
-.daily-task-body {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  flex: 1;
-  min-width: 0;
-}
-
-.daily-task-title {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--text);
-  transition: color var(--transition-smooth);
-}
-
-.daily-task-title.struck {
-  text-decoration: line-through;
-  color: var(--text-muted);
-}
-
-.daily-task-desc {
-  font-size: 13.5px;
-  color: var(--text-secondary);
-  line-height: 1.5;
-}
-
-.daily-done-banner {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  margin-top: 24px;
-  padding: 14px 20px;
-  background: var(--accent-bg);
-  border: 1px solid var(--accent-border);
-  border-radius: var(--radius-lg);
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--accent);
-  animation: dailyFadeIn 0.4s ease both;
-}
-
-.daily-done-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--accent);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 700;
-  flex-shrink: 0;
-}
-
-@keyframes dailyFadeIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to   { opacity: 1; transform: translateY(0); }
 }
 
 /* ── Interview Prep ────────────────────────── */

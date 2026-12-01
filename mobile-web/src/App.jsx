@@ -10,8 +10,6 @@ import ProfileScreen from './screens/ProfileScreen';
 import AnalyticsScreen from './screens/AnalyticsScreen';
 import ApplyScreen from './screens/ApplyScreen';
 import TemplatesScreen from './screens/TemplatesScreen';
-import ResourcesScreen from './screens/ResourcesScreen';
-import DailyActionsScreen from './screens/DailyActionsScreen';
 import InterviewPrepScreen from './screens/InterviewPrepScreen';
 import SettingsScreen from './screens/SettingsScreen';
 import JobDetailScreen from './screens/JobDetailScreen';
@@ -106,11 +104,9 @@ function AppLayout() {
             <Route path="/register" element={<AuthScreen />} />
             <Route path="/sso-callback" element={<AuthenticateWithRedirectCallback />} />
             <Route path="/home" element={<AuthGuard><HomeScreen /></AuthGuard>} />
-            <Route path="/daily" element={<AuthGuard><DailyActionsScreen /></AuthGuard>} />
             <Route path="/profile" element={<AuthGuard><ProfileScreen /></AuthGuard>} />
             <Route path="/analytics" element={<AuthGuard><AnalyticsScreen /></AuthGuard>} />
             <Route path="/templates" element={<AuthGuard><TemplatesScreen /></AuthGuard>} />
-            <Route path="/resources" element={<AuthGuard><ResourcesScreen /></AuthGuard>} />
             <Route path="/interview-prep" element={<AuthGuard><InterviewPrepScreen /></AuthGuard>} />
             <Route path="/settings" element={<AuthGuard><SettingsScreen /></AuthGuard>} />
             <Route path="/job/:jobId" element={<AuthGuard><JobDetailScreen /></AuthGuard>} />

@@ -1,9 +1,8 @@
 import { useMemo, useState, useEffect } from 'react';
-import { useQuery, useMutation } from 'convex/react';
+import { useQuery } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import { useSubscription } from '../hooks/useSubscription';
 import UpgradePrompt from '../components/UpgradePrompt';
-import { TASK_POOL, getDailyTasks } from '../lib/dailyTasks';
 
 /* ── palette ── */
 const PALETTE = {
@@ -95,18 +94,6 @@ function AnalyticsScreen() {
     mql.addEventListener('change', handler);
     return () => mql.removeEventListener('change', handler);
   }, []);
-
-  /* ── daily tasks hooks (called unconditionally) ── */
-  const todayKey = new Date().toLocaleDateString('en-CA');
-  const [tasks] = useState(() => getDailyTasks(TASK_POOL, 3));
-  const todayTaskIds = tasks.map(t => t.id);
-  const dailyCompletion = useQuery(api.dailyActions.getDailyCompletion, { date: todayKey });
-  const toggleMutation = useMutation(api.dailyActions.toggleTaskCompletion);
-  const completedTaskIds = dailyCompletion?.completedTaskIds ?? [];
-
-  const toggleTask = (taskId) => {
-    toggleMutation({ date: todayKey, taskId, todayTaskIds });
-  };
 
   const stats = useMemo(() => {
     const pending = appliedApps.filter(a => a.status === 'applied').length;

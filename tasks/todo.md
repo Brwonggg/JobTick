@@ -1,3 +1,29 @@
+# Remove Daily Actions and Engineering Blogs (Resources page)
+
+Remove both features completely. Keep the `dailyCompletions` and `companyResources` table definitions in `convex/schema.ts` for now, so existing data can't block a deploy. Paths are relative to `mobile-web/`.
+
+- [x] **Daily Actions.** Delete `DailyActionsScreen.jsx`, `lib/dailyTasks.js` and `convex/dailyActions.ts`. Remove the `/daily` route, the sidebar button, the unused bottom-nav icons, the Home clipboard button, the dead hooks in Analytics and the landing-page pricing line. ~~Remove `dailyCompletions` from `deleteUserAndData`~~ (dropped, see Review).
+- [x] **Engineering Blogs / Resources page.** Delete `ResourcesScreen.jsx`, `convex/resources.ts`, `convex/resourceActions.ts` and `convex/lib/curatedResources.ts`. Remove the `/resources` route, the sidebar and bottom-nav entries, `canUseCompanyResources` and the landing-page pricing line.
+- [x] **CSS.** Remove the `daily-*`, `mobile-daily-btn`, `resources-*`, `top-blog*` and `btn-gradient-pill` rules.
+- [x] **Verify.** Search for leftovers, `npm run build`, push to Convex Development and check in the browser.
+
+## Review
+- **Removed Daily Actions:** the screen, `lib/dailyTasks.js`, `convex/dailyActions.ts`, the `/daily` route, the sidebar button, the Home clipboard button, three unused bottom-nav icons and the pricing line. Analytics also ran daily-task hooks that rendered nothing; they're gone, along with its `useMutation` import, and Home's now-unused `navigate`.
+- **Removed Engineering Blogs (whole Resources page):** `ResourcesScreen.jsx`, `convex/resources.ts`, `convex/resourceActions.ts`, `convex/lib/curatedResources.ts`, the `/resources` route, the sidebar and bottom-nav entries, `canUseCompanyResources` and the pricing line.
+- **CSS:** removed 425 lines used only by these features. `.mobile-logout-btn`, `.tailor-tip-*` and `.more-menu*` are kept.
+- **Kept:** the `dailyCompletions` and `companyResources` table definitions, so existing data can't block a deploy. The `dailyCompletions` entries in `users.ts` stay with the table.
+- **Change from the plan:** I didn't edit `deleteUserAndData`. Removing `dailyCompletions` wouldn't fix it, because `usageTracking`, earlier in the same list, also has no `by_userId` index, and the function isn't called anywhere. That's a separate, pre-existing issue.
+- **Verified:** the leftovers search is clean, `npm run build` passes, and the backend is pushed to Convex Development (`unique-swan-477`). Signed in on localhost:
+  - The desktop sidebar shows Dashboard, Analytics, Create, Tailor, Resumes, Email Templates and Interview Prep.
+  - The mobile Resources menu shows Email Templates and Interview Prep.
+  - Home has no clipboard button.
+  - Home, Analytics, Templates, Interview Prep and Profile load.
+  - The landing-page pricing lists neither feature.
+  - No console errors.
+- **Not handled:** the app has no fallback route, so `/daily` and `/resources` now show an empty page next to the sidebar. Nothing is committed or deployed to Production yet.
+
+---
+
 # Fix 5 bugs found in local vs live testing
 
 Every fix is the smallest change that removes the root cause. Paths are relative to `mobile-web/`.
