@@ -10,6 +10,7 @@ import ResumeViewer from '../components/ResumeViewer';
 import { useSubscription } from '../hooks/useSubscription';
 import { useErrorToast, cleanErrorMessage } from '../hooks/useErrorToast';
 import UpgradePrompt from '../components/UpgradePrompt';
+import { skillLabel, skillsHeading, orderedSkillEntries } from '../utils/skillSections';
 
 function ProfileScreen() {
   const { isPremium, canUploadResume, canTailor, canUsePdfParsing, usage } = useSubscription();
@@ -682,20 +683,20 @@ function ProfileScreen() {
                         <div className="tailor-compare-section-title">Skills</div>
                         <div className="tailor-compare-columns">
                           <div className="tailor-compare-col tailor-compare-col-old">
-                            {Object.entries(orig.skills || {}).map(([cat, items]) => {
+                            {orderedSkillEntries(orig.skills).map(([cat, items]) => {
                               if (!items || (Array.isArray(items) && items.length === 0)) return null;
                               const display = Array.isArray(items) ? items.join(', ') : items;
-                              return <div key={cat} className="tailor-compare-bullet"><strong>{cat}:</strong> {display}</div>;
+                              return <div key={cat} className="tailor-compare-bullet"><strong>{skillLabel(cat)}:</strong> {display}</div>;
                             })}
                           </div>
                           <div className="tailor-compare-col tailor-compare-col-new">
-                            {Object.entries(tailored.skills || {}).map(([cat, items]) => {
+                            {orderedSkillEntries(tailored.skills).map(([cat, items]) => {
                               if (!items || (Array.isArray(items) && items.length === 0)) return null;
                               const display = Array.isArray(items) ? items.join(', ') : items;
                               const origItems = orig.skills?.[cat];
                               const origDisplay = origItems ? (Array.isArray(origItems) ? origItems.join(', ') : origItems) : '';
                               const changed = display !== origDisplay;
-                              return <div key={cat} className={`tailor-compare-bullet ${changed ? 'tailor-changed' : ''}`}><strong>{cat}:</strong> {display}</div>;
+                              return <div key={cat} className={`tailor-compare-bullet ${changed ? 'tailor-changed' : ''}`}><strong>{skillLabel(cat)}:</strong> {display}</div>;
                             })}
                           </div>
                         </div>
@@ -865,12 +866,12 @@ function ProfileScreen() {
 
                   {tailorResult.tailored_resume.skills && (
                     <div className="preview-section">
-                      <div className="preview-section-title">Technical Skills</div>
-                      {Object.entries(tailorResult.tailored_resume.skills).map(([cat, items]) => {
+                      <div className="preview-section-title">{skillsHeading(tailorResult.tailored_resume.skills)}</div>
+                      {orderedSkillEntries(tailorResult.tailored_resume.skills).map(([cat, items]) => {
                         if (!items || (Array.isArray(items) && items.length === 0)) return null;
                         const display = Array.isArray(items) ? items.join(', ') : items;
                         if (!display) return null;
-                        return <div key={cat} className="preview-skill-row"><strong>{cat.charAt(0).toUpperCase() + cat.slice(1)}:</strong> {display}</div>;
+                        return <div key={cat} className="preview-skill-row"><strong>{skillLabel(cat)}:</strong> {display}</div>;
                       })}
                     </div>
                   )}

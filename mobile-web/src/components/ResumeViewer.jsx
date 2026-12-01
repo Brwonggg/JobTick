@@ -3,6 +3,7 @@ import { useMutation } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import exportResumePdf from '../utils/exportResumePdf';
 import { useErrorToast } from '../hooks/useErrorToast';
+import { skillLabel, skillsHeading, orderedSkillEntries } from '../utils/skillSections';
 
 function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
   const data = resume.parsedData || {};
@@ -326,13 +327,13 @@ function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
       {/* Skills */}
       {localData.skills && (
         <div className="preview-section">
-          <div className="preview-section-title">Technical Skills</div>
+          <div className="preview-section-title">{skillsHeading(localData.skills)}</div>
           <div className="preview-skills">
-            {Object.entries(localData.skills).map(([category, items]) => {
+            {orderedSkillEntries(localData.skills).map(([category, items]) => {
               if (!items || (Array.isArray(items) && items.length === 0)) return null;
               const displayItems = Array.isArray(items) ? items.join(', ') : items;
               if (!displayItems) return null;
-              const label = category.charAt(0).toUpperCase() + category.slice(1).replace(/_/g, ' ');
+              const label = skillLabel(category);
               return (
                 <div key={category} className="preview-skill-row">
                   <strong>{label}:</strong>{' '}
