@@ -47,9 +47,13 @@ const STEPS = [
   {
     key: 'projects',
     label: 'Projects',
+    importInstructions: [
+      'Paste your GitHub profile and tick up to 5 public repos to import — this page is optional',
+      'Name, tech, links and a summary are filled in for you; you add your own numbers on the next page',
+    ],
     instructions: [
       'Add all your projects — during tailoring, the top 3 most relevant will be selected for each job',
-      'Import from GitHub to fill in the name, tech and a summary, then add your own numbers in Impact 1 and 2',
+      'Add your own numbers in Impact 1 and 2 — they make the biggest difference',
     ],
     fields: [
       { key: 'name', label: 'Project Name', type: 'text', required: true, placeholder: 'e.g. JobTracker' },
@@ -140,6 +144,7 @@ function ResumeCreator({ onComplete }) {
   const [ghError, setGhError] = useState('');
   const [ghList, setGhList] = useState(null); // { owner, repos }
   const [ghPicked, setGhPicked] = useState([]);
+  const [projectsPage, setProjectsPage] = useState('import'); // 'import' | 'form' (sub-pages of the Projects step)
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [preview, setPreview] = useState(null);
@@ -161,9 +166,14 @@ function ResumeCreator({ onComplete }) {
 
   const currentStep = STEPS[step];
   const isPreview = step === STEPS.length;
+  const onImportPage = currentStep?.key === 'projects' && projectsPage === 'import';
 
-  const handleNext = () => {
-    if (step < STEPS.length - 1) {
+  const handleNext = async () => {
+    if (onImportPage) {
+      if (ghPicked.length && !(await importGithubProjects())) return;
+      setProjectsPage('form');
+    } else if (step < STEPS.length - 1) {
+      if (STEPS[step + 1].key === 'projects') setProjectsPage('import');
       setStep(step + 1);
     } else {
       handleGenerate();
@@ -174,6 +184,8 @@ function ResumeCreator({ onComplete }) {
     if (isPreview) {
       setStep(STEPS.length - 1);
       setPreview(null);
+    } else if (currentStep.key === 'projects' && projectsPage === 'form') {
+      setProjectsPage('import');
     } else if (step > 0) {
       setStep(step - 1);
     }
@@ -302,10 +314,11 @@ function ResumeCreator({ onComplete }) {
         const all = [...kept, ...fresh].slice(0, 5);
         return { ...prev, projects: all.length ? all : prev.projects };
       });
-      setGhList(null);
       setGhPicked([]);
+      return true;
     } catch (err) {
       setGhError(cleanErrorMessage(err.message) || 'Could not import repositories.');
+      return false;
     } finally {
       setGhBusy(false);
     }
@@ -693,6 +706,7 @@ Tools: ${formData.skills.tools}${formData.skills.databases ? `\nDatabases: ${for
 
   const canProceed = () => {
     if (!currentStep || !currentStep.fields) return false;
+    if (onImportPage) return true; // optional page
 
     if (currentStep.key === 'education') {
       // Check all education entries have required fields filled
@@ -739,14 +753,14 @@ Tools: ${formData.skills.tools}${formData.skills.databases ? `\nDatabases: ${for
   // Handle Ctrl+Enter to proceed to next step
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !isPreview && !loading && canProceed()) {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !isPreview && !loading && !ghBusy && canProceed()) {
         e.preventDefault();
         handleNext();
       }
     };
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [step, formData, isPreview, loading]);
+  }, [step, formData, isPreview, loading, projectsPage, ghPicked, ghBusy]);
 
   // Loading tip rotation animation
   useEffect(() => {
@@ -1401,7 +1415,7 @@ Tools: ${formData.skills.tools}${formData.skills.databases ? `\nDatabases: ${for
             ))}
           </div>
           <p className="creator-step-label">
-            Step {step + 1} of {STEPS.length}: {currentStep.label}
+            Step {step + 1} of {STEPS.length}: {currentStep.label}{onImportPage ? ' · Import' : ''}
           </p>
         </div>
 
@@ -1410,7 +1424,7 @@ Tools: ${formData.skills.tools}${formData.skills.databases ? `\nDatabases: ${for
             <div className="creator-include">
               <div className="creator-section-title">Include:</div>
               <ul className="creator-section-list">
-                {currentStep.instructions.map((item, i) => (
+                {(onImportPage ? currentStep.importInstructions : currentStep.instructions).map((item, i) => (
                   <li key={i}>{item}</li>
                 ))}
               </ul>
@@ -1485,7 +1499,7 @@ Tools: ${formData.skills.tools}${formData.skills.databases ? `\nDatabases: ${for
             </button>
           )}
         </div>
-      ) : currentStep.key === 'projects' ? (
+      ) : onImportPage ? (
         <div className="creator-form-fields">
           <div className="experience-entry">
             <div className="form-field">
@@ -1504,7 +1518,13 @@ Tools: ${formData.skills.tools}${formData.skills.databases ? `\nDatabases: ${for
               </div>
             </div>
             {ghError && <div className="alert alert-error">{ghError}</div>}
-            {ghList && ghList.repos.length > 0 && (
+            {ghBusy && (
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '24px 0' }}>
+                <div className="spinner" style={{ width: '40px', height: '40px' }}></div>
+                <p className="creator-step-label">{ghPicked.length ? 'Importing your projects...' : 'Finding repos...'}</p>
+              </div>
+            )}
+            {!ghBusy && ghList && ghList.repos.length > 0 && (
               <>
                 <p className="creator-step-label">Choose up to 5 projects ({ghPicked.length} selected)</p>
                 <div style={{ maxHeight: 280, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -1518,12 +1538,12 @@ Tools: ${formData.skills.tools}${formData.skills.databases ? `\nDatabases: ${for
                     </label>
                   ))}
                 </div>
-                <button className="btn creator-btn-blue" type="button" onClick={importGithubProjects} disabled={ghBusy || ghPicked.length === 0}>
-                  {ghBusy ? 'Importing...' : `Import ${ghPicked.length || ''} project${ghPicked.length === 1 ? '' : 's'}`}
-                </button>
               </>
             )}
           </div>
+        </div>
+      ) : currentStep.key === 'projects' ? (
+        <div className="creator-form-fields">
           {formData.projects.map((proj, index) => (
             <div key={index} className="experience-entry">
               {index > 0 && <h3 className="experience-number">Project #{index + 1}</h3>}
@@ -1566,7 +1586,7 @@ Tools: ${formData.skills.tools}${formData.skills.databases ? `\nDatabases: ${for
         <button
           className={`btn btn-primary creator-btn-next${step === STEPS.length - 1 ? " creator-btn-generate" : ""}`}
           onClick={handleNext}
-          disabled={!canProceed()}
+          disabled={!canProceed() || ghBusy}
         >
           {step === STEPS.length - 1 ? 'Generate Resume' : 'Next'}
         </button>

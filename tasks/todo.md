@@ -1,3 +1,26 @@
+# Split Projects (Step 4) into an Import page and a Form page
+
+Spec: `.plans/projects-two-page-split-spec.md`. Only `mobile-web/src/components/ResumeCreator.jsx` changes. Step 4 stays one step ("Step 4 of 5") with two sub-pages tracked by a `projectsPage` state.
+
+- [x] **State + navigation.** Add `projectsPage` (`'import'` | `'form'`). `handleNext` on the import page: if repos are ticked, import then advance; else just advance. `handleBack` on the form page returns to the import page. Entering step 4 from Education lands on `'import'`; coming back from a later step or a dot click lands on `'form'`. Ctrl+Enter follows the same logic.
+- [x] **Import helper.** Make `importGithubProjects` return success/failure so a failed import keeps the user on page one with the error shown and ticks kept.
+- [x] **Validation.** `canProceed` returns true on the import page (it's optional); required-field checks apply on the form page only.
+- [x] **Render.** Import block (URL box, Find repos, checklist) only on the import page, with the separate "Import projects" button removed. Project cards and "Add Another Project" only on the form page. Step label gets " · Import" on page one.
+- [x] **Guidance.** Add a second instructions list for the import page and pick the list by page.
+- [x] **Verify.** `npm run build`, then in the browser walk: Education → Next, skip, Back, import 2 repos, form prefilled, validation, dot click, bad username.
+
+## Review
+- **Two pages, one step:** a `projectsPage` state (`import` | `form`) splits step 4. The progress bar still reads "Step 4 of 5" (page one adds " · Import").
+- **Import page:** GitHub box, Find repos and the checklist. Next is always enabled. If repos are ticked, Next imports them then moves on; if the import fails it stays here with the error and ticks kept. The separate "Import projects" button is gone.
+- **Form page:** the project cards, unchanged. Back returns to the import page and the repo list is kept (it is no longer cleared after an import; ticks are).
+- **Entering step 4:** Next from Education lands on the import page; Back from later steps lands on the form page.
+- **Guidance:** import page has its own "Include:" bullets (`importInstructions`).
+- **Also:** Next and Ctrl+Enter are disabled while an import/lookup is running.
+- **Verified:** `npm run build` passes.
+- **Not verified in the browser:** the preview needs a signed-in session, so I did not click through the flow. Please try: Education → Next, skip, Back, import repos.
+
+---
+
 # Academic Honours (and GPA) in the Education section
 
 Spec: `.plans/education-honours-spec.md`. Code builds one education bullet, `GPA: … | <honours>`, from exactly what the user typed; the AI never sees GPA or honours. Paths are relative to `mobile-web/`.
