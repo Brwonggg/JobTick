@@ -49,13 +49,16 @@ const STEPS = [
     label: 'Projects',
     instructions: [
       'Add all your projects — during tailoring, the top 3 most relevant will be selected for each job',
+      'Import from GitHub to fill in the name, tech and a summary, then add your own numbers in Impact 1 and 2',
     ],
     fields: [
       { key: 'name', label: 'Project Name', type: 'text', required: true, placeholder: 'e.g. JobTracker' },
       { key: 'technologies', label: 'Technologies Used', type: 'text', required: true, placeholder: 'e.g. React, Node.js, MongoDB, Docker' },
       { key: 'dates', label: 'Dates (optional)', type: 'text', required: false, placeholder: 'e.g. Aug 2022 - May 2023' },
       { key: 'links', label: 'Links (optional)', type: 'text', required: false, placeholder: 'GitHub, demo, or live URL' },
-      { key: 'description', label: 'Description', type: 'textarea', required: true, placeholder: 'Describe what the project does, your specific role, and any impressive metrics (users, stars, performance)', rows: 5 },
+      { key: 'summary', label: 'What It Does', type: 'text', required: true, placeholder: 'e.g. Built a job application tracker with AI resume tailoring' },
+      { key: 'impact1', label: 'Impact 1 (optional)', type: 'text', required: false, placeholder: 'e.g. Reached 500+ users within 3 months of launch' },
+      { key: 'impact2', label: 'Impact 2 (optional)', type: 'text', required: false, placeholder: 'e.g. Cut page load time by 40% with code splitting' },
     ],
   },
   {
@@ -110,7 +113,9 @@ function ResumeCreator({ onComplete }) {
         name: '',
         technologies: '',
         links: '',
-        description: '',
+        summary: '',
+        impact1: '',
+        impact2: '',
       },
     ],
     skills: {
@@ -126,6 +131,15 @@ function ResumeCreator({ onComplete }) {
   const [title, setTitle] = useState('My Resume');
   const masterResume = (useQuery(api.resumes.list) || []).find(r => r.isMaster && r.parsedData);
   const prefilled = useRef(false);
+  const listRepos = useAction(api.githubActions.listRepos);
+  const importRepos = useAction(api.githubActions.importRepos);
+  const [ghTyped, setGhTyped] = useState(null); // null until the user edits the box
+  // Defaults to the GitHub handle from Personal Details (itself prefilled from the master resume)
+  const ghInput = ghTyped ?? (formData.personal.github ? `github.com/${formData.personal.github}` : '');
+  const [ghBusy, setGhBusy] = useState(false);
+  const [ghError, setGhError] = useState('');
+  const [ghList, setGhList] = useState(null); // { owner, repos }
+  const [ghPicked, setGhPicked] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [preview, setPreview] = useState(null);
@@ -255,6 +269,48 @@ function ResumeCreator({ onComplete }) {
     });
   };
 
+  const loadGithubRepos = async () => {
+    setGhError('');
+    setGhBusy(true);
+    try {
+      const result = await listRepos({ profile: ghInput });
+      setGhList(result);
+      setGhPicked([]);
+      if (result.repos.length === 0) setGhError('No public repositories found for that user.');
+    } catch (err) {
+      setGhError(cleanErrorMessage(err.message) || 'Could not load repositories.');
+    } finally {
+      setGhBusy(false);
+    }
+  };
+
+  const toggleGhRepo = (name) => {
+    setGhPicked(prev => prev.includes(name) ? prev.filter(n => n !== name) : prev.length < 5 ? [...prev, name] : prev);
+  };
+
+  const importGithubProjects = async () => {
+    setGhError('');
+    setGhBusy(true);
+    try {
+      const imported = await importRepos({ owner: ghList.owner, repos: ghPicked });
+      setFormData(prev => {
+        // Only the empty starter card is replaced; existing projects stay and repeats are skipped
+        const kept = prev.projects.filter(p => Object.values(p).some(v => v));
+        const fresh = imported
+          .filter(p => !kept.some(k => k.links && p.links && k.links.split(', ')[0] === p.links.split(', ')[0]))
+          .map(p => ({ ...p, dates: '', impact1: '', impact2: '' }));
+        const all = [...kept, ...fresh].slice(0, 5);
+        return { ...prev, projects: all.length ? all : prev.projects };
+      });
+      setGhList(null);
+      setGhPicked([]);
+    } catch (err) {
+      setGhError(cleanErrorMessage(err.message) || 'Could not import repositories.');
+    } finally {
+      setGhBusy(false);
+    }
+  };
+
   const addProject = () => {
     if (formData.projects.length >= 5) return;
     setFormData({
@@ -265,7 +321,9 @@ function ResumeCreator({ onComplete }) {
           name: '',
           technologies: '',
           links: '',
-          description: '',
+          summary: '',
+          impact1: '',
+          impact2: '',
         },
       ],
     });
@@ -308,7 +366,7 @@ ${exp.description}`
         `${proj.name}
 ${proj.technologies}${proj.dates ? `\n${proj.dates}` : ''}${proj.links ? `\n${proj.links}` : ''}
 
-${proj.description}`
+${[proj.summary, proj.impact1, proj.impact2].map(l => (l || '').trim()).filter(Boolean).map(l => `- ${l}`).join('\n')}`
       ).join('\n\n---\n\n');
 
       const skillsText = `Languages: ${formData.skills.languages}
@@ -1429,6 +1487,43 @@ Tools: ${formData.skills.tools}${formData.skills.databases ? `\nDatabases: ${for
         </div>
       ) : currentStep.key === 'projects' ? (
         <div className="creator-form-fields">
+          <div className="experience-entry">
+            <div className="form-field">
+              <label className="field-label">Import from GitHub (optional)</label>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <input
+                  type="text"
+                  className="form-input"
+                  value={ghInput}
+                  onChange={(e) => setGhTyped(e.target.value)}
+                  placeholder="github.com/username"
+                />
+                <button className="btn creator-btn-blue" type="button" onClick={loadGithubRepos} disabled={ghBusy || !ghInput.trim()}>
+                  {ghBusy && !ghList ? 'Loading...' : 'Find repos'}
+                </button>
+              </div>
+            </div>
+            {ghError && <div className="alert alert-error">{ghError}</div>}
+            {ghList && ghList.repos.length > 0 && (
+              <>
+                <p className="creator-step-label">Choose up to 5 projects ({ghPicked.length} selected)</p>
+                <div style={{ maxHeight: 280, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {ghList.repos.map(r => (
+                    <label key={r.name} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', cursor: 'pointer' }}>
+                      <input type="checkbox" checked={ghPicked.includes(r.name)} onChange={() => toggleGhRepo(r.name)} />
+                      <span>
+                        <strong>{r.name}</strong>{r.language ? ` · ${r.language}` : ''}{r.stars ? ` · ${r.stars} stars` : ''}
+                        {r.description && <span style={{ display: 'block', fontSize: 13, color: 'var(--text-secondary)' }}>{r.description}</span>}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+                <button className="btn creator-btn-blue" type="button" onClick={importGithubProjects} disabled={ghBusy || ghPicked.length === 0}>
+                  {ghBusy ? 'Importing...' : `Import ${ghPicked.length || ''} project${ghPicked.length === 1 ? '' : 's'}`}
+                </button>
+              </>
+            )}
+          </div>
           {formData.projects.map((proj, index) => (
             <div key={index} className="experience-entry">
               {index > 0 && <h3 className="experience-number">Project #{index + 1}</h3>}

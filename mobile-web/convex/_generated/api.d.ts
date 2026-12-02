@@ -10,6 +10,7 @@
 
 import type * as applications from "../applications.js";
 import type * as crons from "../crons.js";
+import type * as githubActions from "../githubActions.js";
 import type * as http from "../http.js";
 import type * as interviewCoachActions from "../interviewCoachActions.js";
 import type * as interviewPrepActions from "../interviewPrepActions.js";
@@ -40,6 +41,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   applications: typeof applications;
   crons: typeof crons;
+  githubActions: typeof githubActions;
   http: typeof http;
   interviewCoachActions: typeof interviewCoachActions;
   interviewPrepActions: typeof interviewPrepActions;

@@ -385,3 +385,22 @@ Spec: `.plans/resume-autoprefill-spec.md`. Paths are relative to `mobile-web/`.
 - `ResumeCreator.jsx`: removed the button, the `filledFrom` state and the click handler. A one-time `useEffect` now fills empty personal and education fields when the master resume first loads (saved form entries first, parsed resume as fallback).
 - `App.css`: the `.autofill-chip` styles are gone, so that file is back to its committed state.
 - `npm run build` passes. Not verified in a browser (the pane is signed out).
+
+---
+
+# Import projects from GitHub (Projects step)
+
+Spec: `.plans/github-project-import-spec.md`. Paths are relative to `mobile-web/`.
+
+- [x] **Backend.** New `convex/githubActions.ts`: `listRepos` (public, original, non-archived repos, newest-pushed first) and `importRepos` (languages, README, deps, one-line AI summary per repo; max 5; per-user rate limit). Uses a `GITHUB_TOKEN` Convex env var.
+- [x] **Form fields.** In `src/components/ResumeCreator.jsx`, replace the project Description with "What it does", "Impact 1", "Impact 2" (impacts optional) and update validation and `projectsText`.
+- [x] **Import UI.** Add the GitHub profile box and repo picker at the top of the Projects step; fill name, technologies, links and summary; replace only the empty starter card; cap at 5 projects.
+- [x] **Prompt guard.** One line in the `formatFromForm` prompt in `convex/resumes.ts`: the three lines are already the bullets, and impact numbers must never change.
+- [x] **Verify.** `npm run build`, push backend to Convex Development, test with a real profile, a bad username and a repo with no README. Needs `GITHUB_TOKEN` set in Convex.
+
+## Review
+- **Backend:** new `convex/githubActions.ts` with `listRepos` (public, original, non-archived repos, newest first, rate limited 20/hour per user) and `importRepos` (max 5; languages, README, dependency names; one `gpt-4o-mini` call per repo for the summary and frameworks). Frameworks are only kept if they appear in the repo's dependency list, and the README is treated as untrusted text. Pushed to Convex Development.
+- **Form:** project Description is now "What It Does" (required) plus "Impact 1" and "Impact 2" (optional). They are sent as three `- ` lines, and the `formatFromForm` prompt now says never to add or change numbers.
+- **Import UI:** "Import from GitHub" box at the top of Step 4 with a repo picker (up to 5). It replaces only the empty starter card, skips repos already added, and caps at 5 projects.
+- `npm run build` passes and the backend typechecks. GitHub's repo endpoint returns the expected fields for a real profile.
+- **Not verified:** the import end to end in the browser (the pane is signed out), and the AI summary quality. `GITHUB_TOKEN` is not set in Convex Development; without it GitHub allows only 60 requests/hour per IP, so set it with `npx convex env set GITHUB_TOKEN <token>` (a token with no scopes is enough for public repos).
