@@ -96,7 +96,7 @@ Remove both features completely. Keep the `dailyCompletions` and `companyResourc
 - **CSS:** removed 425 lines used only by these features. `.mobile-logout-btn`, `.tailor-tip-*` and `.more-menu*` are kept.
 - **Kept:** the `dailyCompletions` and `companyResources` table definitions, so existing data can't block a deploy. The `dailyCompletions` entries in `users.ts` stay with the table.
 - **Change from the plan:** I didn't edit `deleteUserAndData`. Removing `dailyCompletions` wouldn't fix it, because `usageTracking`, earlier in the same list, also has no `by_userId` index, and the function isn't called anywhere. That's a separate, pre-existing issue.
-- **Verified:** the leftovers search is clean, `npm run build` passes, and the backend is pushed to Convex Development (`unique-swan-477`). Signed in on localhost:
+- **Verified:** the leftovers search is clean, `npm run build` passes, and the backend is pushed to Convex Development (`<dev-deployment>`). Signed in on localhost:
   - The desktop sidebar shows Dashboard, Analytics, Create, Tailor, Resumes, Email Templates and Interview Prep.
   - The mobile Resources menu shows Email Templates and Interview Prep.
   - Home has no clipboard button.
@@ -125,10 +125,10 @@ Every fix is the smallest change that removes the root cause. Paths are relative
 - **4. Lifetime wording:** `UpgradePrompt` has a new `lifetime` prop. Verified: "You've used 4 of 10 free applications." and "You've used 2 of 2 free resume uploads."
 - **5. Blank-row delete text:** verified: "Remove this application from tracker?"
 - `npm run build` passes.
-- **Fixes 1 and 2 verified on dev:** pushed to the Development deployment `unique-swan-477` with `npx convex dev --once --configure existing --team brandonwlc360 --project jobtick`. A tailor with a blocked URL now shows "URL points to a restricted address" (no `[CONVEX …]` text), and the tailor count stayed at 2/3. Before the fix, the same test moved it from 0/3 to 1/3.
+- **Fixes 1 and 2 verified on dev:** pushed to the Development deployment `<dev-deployment>` with `npx convex dev --once --configure existing --team <team> --project jobtick`. A tailor with a blocked URL now shows "URL points to a restricted address" (no `[CONVEX …]` text), and the tailor count stayed at 2/3. Before the fix, the same test moved it from 0/3 to 1/3.
 - **Go-live check (before committing):** build passes. Dev and prod Convex have the same 9 settings. The OpenAI key (the same in dev and prod) answers HTTP 200 for `gpt-4o-mini` and `gpt-4o`. A real tailor on dev with a current LinkedIn job worked in about 30 seconds and the credit count went 2/3 → 3/3. The front-end changes don't depend on the new backend function, so Vercel and Convex can be deployed in either order.
 - **Found during the check, not fixed:** (a) an expired LinkedIn job returns LinkedIn's sign-in page, and the app tailors against it without warning. (b) Tailoring scores are copied from the example in the prompt (85/80/90 for every job).
-- **Not on live yet:** Production (`youthful-blackbird-884`) and Vercel still run the old code until you deploy.
+- **Not on live yet:** Production (`<prod-deployment>`) and Vercel still run the old code until you deploy.
 - **Not done (by choice):** switching server errors to `ConvexError`, so live users will see the generic message instead of the specific reason.
 - Nothing committed.
 
@@ -195,7 +195,7 @@ _CLI + dashboard — no code changes_
   - `POLAR_PRODUCT_PREMIUM_MONTHLY` — from step 2 product ID
   - `POLAR_PRODUCT_PREMIUM_QUARTERLY` — from step 2 product ID
   - `POLAR_SERVER` — `production`
-- [ ] Sync Polar products: `CONVEX_DEPLOYMENT=prod:unique-swan-477 npx convex run polar:syncProducts`
+- [ ] Sync Polar products: `CONVEX_DEPLOYMENT=prod:<dev-deployment> npx convex run polar:syncProducts`
 
 ### 4. Vercel → Deploy Frontend
 _CLI or dashboard — no code changes_

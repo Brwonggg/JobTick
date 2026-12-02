@@ -10,8 +10,14 @@ import {
   type MonthlyFeature,
 } from "./lib/usageLimits";
 
-// Emails that always have premium access regardless of subscription status
-export const PERMANENT_PREMIUM_EMAILS = new Set(["brandonwlc360@gmail.com"]);
+// Emails that always have premium access regardless of subscription status.
+// Comma-separated list in the PERMANENT_PREMIUM_EMAILS Convex env var (kept out of the repo).
+export const PERMANENT_PREMIUM_EMAILS = new Set(
+  (process.env.PERMANENT_PREMIUM_EMAILS ?? "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean),
+);
 
 export function getEffectiveTier(user: { email?: string; subscriptionTier: string; devTestingFree?: boolean }): string {
   if (user.email && PERMANENT_PREMIUM_EMAILS.has(user.email.toLowerCase())) {

@@ -44,3 +44,6 @@ secrets.json
 
 .env.local
 .claude/
+
+# Vercel local link
+.vercel/
