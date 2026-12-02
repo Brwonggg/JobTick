@@ -1546,7 +1546,7 @@ Tools: ${formData.skills.tools}${formData.skills.databases ? `\nDatabases: ${for
         <div className="creator-form-fields">
           {formData.projects.map((proj, index) => (
             <div key={index} className="experience-entry">
-              {index > 0 && <h3 className="experience-number">Project #{index + 1}</h3>}
+              {formData.projects.length > 1 && <h3 className="experience-number">Project #{index + 1}</h3>}
               {currentStep.fields.map(field => renderFieldForProject(field, index))}
               {index > 0 && (
                 <button
