@@ -71,12 +71,6 @@ const ClipboardIcon = () => (
   </svg>
 );
 
-const ChevronIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <polyline points="6 9 12 15 18 9" />
-  </svg>
-);
-
 const featureCards = [
   {
     title: 'AI-powered Resume Tailoring',
@@ -101,53 +95,6 @@ const workflowSteps = [
   { num: '3', title: 'Get Tailored Resume', desc: 'Receive a perfectly optimised resume in seconds - reviewed, scored and ready to submit' },
 ];
 
-const faqItems = [
-  {
-    q: 'What is resume tailoring?',
-    a: 'Resume tailoring is the process of customising your resume to match a specific job description. It involves adjusting your skills, experience, and keywords so that your application aligns with what the employer is looking for. JobTick automates this entire process using AI, turning hours of manual work into seconds.'
-  },
-  {
-    q: 'What is an ATS and why does it reject resumes?',
-    a: 'An Applicant Tracking System (ATS) is software that employers use to filter and rank resumes before a human ever sees them. It scans for relevant keywords, formatting consistency, and job-title matches. Resumes get rejected when they are missing critical keywords, use incompatible formatting, or do not align closely enough with the job description.'
-  },
-  {
-    q: 'Does tailoring your resume for every job actually make a difference?',
-    a: 'Yes. Studies show that tailored resumes are up to 3x more likely to result in an interview compared to generic ones. Recruiters spend an average of 6\u20137 seconds scanning a resume, so having the right keywords and relevant experience front and centre dramatically improves your chances of getting past both ATS filters and human reviewers.'
-  },
-  {
-    q: 'What is the best tool to tailor my resume for job applications?',
-    a: 'The best resume tailoring tool actually rewrites and optimises your resume, not just scores it. JobTick analyses your resume against the job description, rewrites bullet points to highlight relevant experience, injects missing keywords naturally, and gives you a side-by-side comparison with an ATS compatibility score \u2014 all in under 60 seconds.'
-  },
-  {
-    q: 'How does JobTick work?',
-    a: 'JobTick works in three simple steps. First, upload your existing resume or build one using our form creator. Second, paste the job description you are applying for. Third, JobTick\u2019s AI analyses every requirement and keyword, then generates a tailored, ATS-optimised resume ready to submit \u2014 with a full explanation of every change made.'
-  },
-  {
-    q: 'How long does it take to tailor a resume with JobTick?',
-    a: 'Under 60 seconds. Once you paste a job description, JobTick analyses the requirements, rewrites your resume to match, scores it for ATS compatibility, and delivers a ready-to-submit version \u2014 all in less than a minute. Compare that to the 30\u201345 minutes it typically takes to tailor a resume manually.'
-  },
-  {
-    q: 'Is JobTick free to use?',
-    a: 'Yes. JobTick offers a free tier that includes 3 resume tailorings per month, 10 application tracking slots, 2 resume uploads, 1 interview prep session per month, and unlimited access to the resume creator. For unlimited resume tailoring, unlimited application tracking with URL parsing, unlimited interview prep, Company Intelligence Briefings, and analytics, the Pro plan is $18/month or $12/month when billed quarterly.'
-  },
-  {
-    q: 'How is JobTick different from Jobscan or Teal?',
-    a: 'Most resume tools only score your resume and tell you what is missing. JobTick goes further by actually rewriting your resume to match the job description. You get a fully optimised, ready-to-submit resume with a side-by-side comparison, ATS score, and a detailed explanation of every change \u2014 not just a checklist of suggestions you have to implement yourself.'
-  },
-  {
-    q: 'Who is JobTick designed for?',
-    a: 'JobTick is built for anyone actively applying for jobs \u2014 including recent graduates entering the job market, professionals looking to switch careers, and experienced candidates who want to save time on applications. If you are applying to multiple roles and want every resume to be perfectly tailored without spending hours on each one, JobTick is for you.'
-  },
-  {
-    q: 'How do I make my resume pass ATS screening?',
-    a: 'To pass ATS screening, use a clean single-column format, include keywords from the job description naturally throughout your resume, use standard section headings, and avoid tables, images, or complex formatting. JobTick handles all of this automatically \u2014 analysing the job description and restructuring your resume to maximise ATS compatibility.'
-  },
-  {
-    q: 'How do I tailor my resume for a job application?',
-    a: 'Manually, you would read the job description, identify key skills and requirements, then rewrite your bullet points to emphasise relevant experience using the same language. This typically takes 30\u201345 minutes per application. With JobTick, you paste the job description and receive a fully tailored resume in under 60 seconds, with every change explained so you stay in control.'
-  },
-];
-
 const ease = [0.16, 1, 0.3, 1];
 
 function LandingPage() {
@@ -156,17 +103,6 @@ function LandingPage() {
   const [isQuarterly, setIsQuarterly] = useState(false);
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
   const featureRefs = useRef([]);
-  const [openFaqs, setOpenFaqs] = useState(new Set());
-
-  const toggleFaq = (index) => {
-    setOpenFaqs(prev => {
-      const next = new Set(prev);
-      if (next.has(index)) next.delete(index);
-      else next.add(index);
-      return next;
-    });
-  };
-
   // Scroll detection for sticky header
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 50);
@@ -467,37 +403,6 @@ function LandingPage() {
                 Get started
               </button>
             </motion.div>
-          </div>
-        </section>
-
-        {/* FAQ Section */}
-        <section className="lp-faq" id="faq">
-          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "FAQPage",
-            "@id": "https://jobtick.com/#faq",
-            "mainEntity": faqItems.map(item => ({
-              "@type": "Question",
-              "name": item.q,
-              "acceptedAnswer": {
-                "@type": "Answer",
-                "text": item.a
-              }
-            }))
-          }) }} />
-          <h2 className="lp-faq-title">Frequently asked questions</h2>
-          <div className="lp-faq-list">
-            {faqItems.map((item, index) => (
-              <div key={index} className={`lp-faq-item${openFaqs.has(index) ? ' open' : ''}`}>
-                <button className="lp-faq-question" onClick={() => toggleFaq(index)}>
-                  <span className="lp-faq-question-text">{item.q}</span>
-                  <span className="lp-faq-chevron"><ChevronIcon /></span>
-                </button>
-                <div className="lp-faq-answer">
-                  <p className="lp-faq-answer-inner">{item.a}</p>
-                </div>
-              </div>
-            ))}
           </div>
         </section>
       </main>

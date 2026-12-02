@@ -338,3 +338,18 @@ Comprehensive audit and 23 surgical fixes across the 3 core features (Resume Tai
 - `mobile-web/convex/jobActions.ts` — Stable URL-based externalId, removed appliedAt from creation
 - `mobile-web/convex/resumes.ts` — Removed Phase 5 stub actions
 - `mobile-web/src/styles/App.css` — box-sizing on textarea, outcome button CSS
+
+---
+
+# Remove the FAQ from the homepage
+
+Only `mobile-web/src/screens/LandingPage.jsx` and `mobile-web/src/styles/LandingPage.css` reference it. Nothing else links to `#faq`.
+
+- [x] **LandingPage.jsx.** Delete the FAQ `<section>` (including its FAQPage JSON-LD), the `faqItems` array, the `openFaqs`/`toggleFaq` state, and the now-unused `ChevronIcon`.
+- [x] **LandingPage.css.** Delete the `.lp-faq*` rules (desktop block and the two mobile overrides).
+- [x] **Verify.** `npm run build` in `mobile-web/`, load the homepage and confirm no FAQ and no console errors.
+
+## Review
+- Removed the FAQ section, `faqItems`, FAQ state and the unused `ChevronIcon` from `LandingPage.jsx`, and the `.lp-faq*` rules from `LandingPage.css`. About 180 lines deleted, nothing added.
+- This also removes the FAQPage SEO schema.
+- `npm run build` passes and no FAQ/Chevron references remain. Not checked: the page in a browser.
