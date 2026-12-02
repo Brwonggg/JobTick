@@ -3,7 +3,7 @@ import { useAction, useQuery } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import exportResumePdf from '../utils/exportResumePdf';
 import { useErrorToast, cleanErrorMessage } from '../hooks/useErrorToast';
-import { EXTRA_KEYS, skillLabel, skillsHeading, orderedSkillEntries } from '../utils/skillSections';
+import { EXTRA_KEYS, skillLabel, skillsHeading, orderedSkillEntries, normalizeSkills } from '../utils/skillSections';
 
 const STEPS = [
   {
@@ -70,9 +70,7 @@ const STEPS = [
     label: 'Skills, Awards & Interests',
     fields: [
       { key: 'languages', label: 'Programming Languages', type: 'text', required: true, placeholder: 'e.g. Python, JavaScript, Java, C++' },
-      { key: 'frameworks', label: 'Frameworks & Libraries', type: 'text', required: true, placeholder: 'e.g. React, Node.js, Django, Flask' },
-      { key: 'tools', label: 'Tools & Platforms', type: 'text', required: true, placeholder: 'e.g. Git, Docker, AWS, Linux' },
-      { key: 'databases', label: 'Databases', type: 'text', required: false, placeholder: 'e.g. PostgreSQL, MongoDB, Redis, SQL' },
+      { key: 'technologies', label: 'Technologies', type: 'text', required: true, placeholder: 'e.g. React, Node.js, Docker, Git, PostgreSQL' },
       { key: 'certifications', label: 'Certifications (optional)', type: 'text', required: false, placeholder: 'e.g. AWS Certified Developer (2023)' },
       { key: 'honors_awards', label: 'Honors & Awards (optional)', type: 'text', required: false, placeholder: 'e.g. 1st Place HackMIT 2024, Google Code Jam Finalist' },
       { key: 'interests', label: 'Interests (optional)', type: 'text', required: false, placeholder: 'e.g. Rock Climbing, Chess, Specialty Coffee' },
@@ -124,9 +122,7 @@ function ResumeCreator({ onComplete }) {
     ],
     skills: {
       languages: '',
-      frameworks: '',
-      tools: '',
-      databases: '',
+      technologies: '',
       certifications: '',
       honors_awards: '',
       interests: '',
@@ -383,8 +379,7 @@ ${[proj.summary, proj.impact1, proj.impact2].map(l => (l || '').trim()).filter(B
       ).join('\n\n---\n\n');
 
       const skillsText = `Languages: ${formData.skills.languages}
-Frameworks: ${formData.skills.frameworks}
-Tools: ${formData.skills.tools}${formData.skills.databases ? `\nDatabases: ${formData.skills.databases}` : ''}${formData.skills.certifications ? `\nCertifications: ${formData.skills.certifications}` : ''}`;
+Technologies: ${formData.skills.technologies}${formData.skills.certifications ? `\nCertifications: ${formData.skills.certifications}` : ''}`;
 
       const parsedData = await formatFromForm({
         personalText,
@@ -433,7 +428,7 @@ Tools: ${formData.skills.tools}${formData.skills.databases ? `\nDatabases: ${for
     if (editing.section === 'personal_info') {
       data.personal_info = { ...data.personal_info, [editing.field]: editValue };
     } else if (editing.section === 'skills') {
-      const skills = { ...data.skills };
+      const skills = normalizeSkills(data.skills);
       skills[editing.field] = editValue.split(',').map(s => s.trim()).filter(Boolean);
       data.skills = skills;
     } else {

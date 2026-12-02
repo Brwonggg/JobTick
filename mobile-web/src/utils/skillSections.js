@@ -20,13 +20,29 @@ export function skillsHeading(skills = {}) {
   return 'Technical Skills';
 }
 
-// Technical categories in their stored order, then Certifications, Honors & Awards, then Interests.
+// Rows: Languages, one merged Technologies row (every other technical category, in stored order),
+// then Certifications, Honors & Awards, Interests.
 const TAIL_KEYS = ['certifications', ...EXTRA_KEYS];
+
+const toList = (items) => (Array.isArray(items) ? items : String(items || '').split(',')).map(t => String(t).trim()).filter(Boolean);
 
 export function orderedSkillEntries(skills = {}) {
   const entries = Object.entries(skills);
+  const technologies = [];
+  for (const [key, items] of entries) {
+    if (key === 'languages' || TAIL_KEYS.includes(key)) continue;
+    toList(items).forEach(t => {
+      if (!technologies.some(x => x.toLowerCase() === t.toLowerCase())) technologies.push(t);
+    });
+  }
   return [
-    ...entries.filter(([key]) => !TAIL_KEYS.includes(key)),
+    ...(key => (key in skills ? [[key, skills[key]]] : []))('languages'),
+    ...(technologies.length ? [['technologies', technologies]] : []),
     ...TAIL_KEYS.filter(key => key in skills).map(key => [key, skills[key]]),
   ];
+}
+
+// Stored shape with the folded rows, so an edit to "Technologies" does not create a duplicate row.
+export function normalizeSkills(skills = {}) {
+  return Object.fromEntries(orderedSkillEntries(skills));
 }

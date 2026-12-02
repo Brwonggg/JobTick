@@ -3,7 +3,7 @@ import { useMutation } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import exportResumePdf from '../utils/exportResumePdf';
 import { useErrorToast } from '../hooks/useErrorToast';
-import { skillLabel, skillsHeading, orderedSkillEntries } from '../utils/skillSections';
+import { skillLabel, skillsHeading, orderedSkillEntries, normalizeSkills } from '../utils/skillSections';
 
 function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
   const data = resume.parsedData || {};
@@ -47,6 +47,7 @@ function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
     if (section === 'personal_info') {
       updated.personal_info[field] = editValue;
     } else if (section === 'skills') {
+      updated.skills = normalizeSkills(updated.skills);
       updated.skills[field] = editValue.split(',').map(s => s.trim()).filter(Boolean);
     } else if (section === 'experience' || section === 'education' || section === 'projects') {
       if (field === 'achievements') {

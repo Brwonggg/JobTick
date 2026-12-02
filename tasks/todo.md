@@ -1,3 +1,25 @@
+# Compress technical skills into two rows (Languages + Technologies)
+
+Spec: `.plans/skills-compress-rows-spec.md`. Paths are relative to `mobile-web/`. Old resumes are merged at display time; nothing is migrated.
+
+- [x] **Shared helper.** In `src/utils/skillSections.js`, make `orderedSkillEntries` return `languages`, one merged `technologies` row (all other technical categories, de-duplicated), then certifications, honors & awards, interests. Add `normalizeSkills()` for edits.
+- [x] **Step 5 form.** In `ResumeCreator.jsx`, replace the four skill inputs with "Programming Languages" and "Technologies"; update initial state and the `skillsText` sent to the AI; check the master-resume prefill.
+- [x] **Inline edit.** Call `normalizeSkills` before applying a skills edit in `ResumeCreator.jsx` and `ResumeViewer.jsx` (no duplicate row).
+- [x] **AI prompt.** In `convex/resumes.ts` change `formatFromForm` categories to Languages and Technologies (tailoring untouched).
+- [x] **PDF.** Confirm bolding in `src/utils/exportResumePdf.js` still uses Languages + Technologies items.
+- [x] **Verify.** `npm run build`, `npx convex dev --once`, then check the browser: new resume, old resume with 4+ keys, edit a row, export PDF.
+
+## Review
+- **Display:** `orderedSkillEntries` now returns Languages, one merged Technologies row (all other technical categories, de-duplicated, stored order), then Certifications, Honors & Awards, Interests. Old, uploaded and tailored resumes get this without migration.
+- **Form:** Step 5 has "Programming Languages" and "Technologies" instead of four inputs; both required.
+- **Editing:** the preview and viewer convert the stored skills to the folded shape (`normalizeSkills`) before applying a skills edit, so no duplicate row.
+- **AI prompt:** `formatFromForm` now uses only `languages` and `technologies` (plus certifications) and keeps the user's order. Tailoring is untouched.
+- **PDF:** bolding reads every skill key, so it still covers Languages and Technologies; no change needed.
+- **Verified:** `npm run build` passes, backend pushed to Development, and a quick Node check of the fold looks right.
+- **Not verified in the browser** (needs sign-in). Not deployed to production.
+
+---
+
 # Split Projects (Step 4) into an Import page and a Form page
 
 Spec: `.plans/projects-two-page-split-spec.md`. Only `mobile-web/src/components/ResumeCreator.jsx` changes. Step 4 stays one step ("Step 4 of 5") with two sub-pages tracked by a `projectsPage` state.
