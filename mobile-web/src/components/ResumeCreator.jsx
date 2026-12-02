@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useAction, useQuery } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import exportResumePdf from '../utils/exportResumePdf';
+import SkillPicker from './SkillPicker';
+import { LANGUAGE_OPTIONS, TECHNOLOGY_GROUPS } from '../data/skillOptions';
 import { useErrorToast, cleanErrorMessage } from '../hooks/useErrorToast';
 import { EXTRA_KEYS, skillLabel, skillsHeading, orderedSkillEntries, normalizeSkills } from '../utils/skillSections';
 
@@ -69,8 +71,8 @@ const STEPS = [
     key: 'skills',
     label: 'Skills, Awards & Interests',
     fields: [
-      { key: 'languages', label: 'Programming Languages', type: 'text', required: true, placeholder: 'e.g. Python, JavaScript, Java, C++' },
-      { key: 'technologies', label: 'Technologies', type: 'text', required: true, placeholder: 'e.g. React, Node.js, Docker, Git, PostgreSQL' },
+      { key: 'languages', label: 'Programming Languages', type: 'text', required: true, placeholder: 'Add another language, press Enter', options: LANGUAGE_OPTIONS },
+      { key: 'technologies', label: 'Technologies', type: 'text', required: true, placeholder: 'Add another technology, press Enter', options: TECHNOLOGY_GROUPS },
       { key: 'certifications', label: 'Certifications (optional)', type: 'text', required: false, placeholder: 'e.g. AWS Certified Developer (2023)' },
       { key: 'honors_awards', label: 'Honors & Awards (optional)', type: 'text', required: false, placeholder: 'e.g. 1st Place HackMIT 2024, Google Code Jam Finalist' },
       { key: 'interests', label: 'Interests (optional)', type: 'text', required: false, placeholder: 'e.g. Rock Climbing, Chess, Specialty Coffee' },
@@ -541,7 +543,14 @@ Technologies: ${formData.skills.technologies}${formData.skills.certifications ? 
           {field.label}
           {field.required && <span className="required-indicator">*</span>}
         </label>
-        {field.type === 'textarea' ? (
+        {field.options ? (
+          <SkillPicker
+            value={value}
+            options={field.options}
+            placeholder={field.placeholder}
+            onChange={(v) => setFormData({ ...formData, [stepKey]: { ...formData[stepKey], [field.key]: v } })}
+          />
+        ) : field.type === 'textarea' ? (
           <textarea
             className="form-textarea"
             value={value}

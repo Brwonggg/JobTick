@@ -449,3 +449,21 @@ Spec: `.plans/github-project-import-spec.md`. Paths are relative to `mobile-web/
 - **Import UI:** "Import from GitHub" box at the top of Step 4 with a repo picker (up to 5). It replaces only the empty starter card, skips repos already added, and caps at 5 projects.
 - `npm run build` passes and the backend typechecks. GitHub's repo endpoint returns the expected fields for a real profile.
 - **Not verified:** the import end to end in the browser (the pane is signed out), and the AI summary quality. `GITHUB_TOKEN` is not set in Convex Development; without it GitHub allows only 60 requests/hour per IP, so set it with `npx convex env set GITHUB_TOKEN <token>` (a token with no scopes is enough for public repos).
+
+---
+
+# Pill picker for Languages and Technologies (Step 5)
+
+Spec: `.plans/skill-picker-pills-spec.md`. Paths relative to `mobile-web/`. The form data stays a comma-joined string, so the backend, PDF and `canProceed` are untouched.
+
+- [x] **Option lists.** Add `src/data/skillOptions.js` with ~20 languages and ~50 technologies in 5 groups (Frontend, Backend, Data and AI, Cloud and DevOps, Tools).
+- [x] **Picker component.** Add `src/components/SkillPicker.jsx`: parses the comma string into an ordered list, toggles list pills, adds custom items (Enter/comma/paste, case-insensitive de-dupe), removes customs, writes back a comma string.
+- [x] **Wire into Step 5.** In `ResumeCreator.jsx` give the two skills fields an `options` prop and render `SkillPicker` in `renderField` when present.
+- [x] **Styles.** Add pill, selected (accent tint + check icon), group name and custom-input styles to `src/styles/App.css` using existing tokens, 0.96 press scale, hover-capable only, reduced-motion safe.
+- [x] **Verify.** `npm run build`, then browser check: empty state, select, custom add, duplicate, remove, Back/Next restore, click order in the final resume, mobile width, keyboard.
+
+## Review
+- Added `SkillPicker.jsx` and `skillOptions.js`; Step 5 Languages and Technologies now render pills via an `options` prop in `renderField`. Data stays a comma string, so backend, PDF and validation are unchanged.
+- Pills toggle with a check icon, customs add on Enter/comma/blur with a × to remove, duplicates match case-insensitively, order follows clicks, saved text is parsed back into pills.
+- Styles use existing tokens, 0.96 press scale, hover-capable only, reduced-motion gated.
+- `npm run build` passes. Not verified in the browser (resume creator is behind sign-in); not deployed.

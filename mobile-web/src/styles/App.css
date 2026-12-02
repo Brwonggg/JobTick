@@ -6559,3 +6559,43 @@
   border-color: var(--blue-500);
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15), inset 0 2px 4px rgba(0,0,0,0.02);
 }
+
+/* Skill picker pills (resume creator step 5) */
+.skill-picker { display: flex; flex-direction: column; gap: 12px; }
+.skill-group { display: flex; flex-direction: column; gap: 6px; }
+.skill-group-name { font-size: 13px; color: var(--text-muted); }
+.skill-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.skill-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-white);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.skill-pill.selected { background: var(--blue-100); border-color: var(--accent-light); color: var(--accent); }
+.skill-pill:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25); }
+.skill-pill-remove {
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 18px;
+  line-height: 1;
+  padding: 0 0 0 2px;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .skill-pill:not(.selected):hover { background: var(--bg-subtle); border-color: var(--silver); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skill-pill { transition-property: background-color, border-color, color, scale; transition-duration: 150ms; transition-timing-function: ease-out; }
+  button.skill-pill:active { scale: 0.96; }
+}
