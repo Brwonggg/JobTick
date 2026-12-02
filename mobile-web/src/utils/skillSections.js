@@ -20,11 +20,13 @@ export function skillsHeading(skills = {}) {
   return 'Technical Skills';
 }
 
-// Technical categories in their stored order, then Honors & Awards, then Interests.
+// Technical categories in their stored order, then Certifications, Honors & Awards, then Interests.
+const TAIL_KEYS = ['certifications', ...EXTRA_KEYS];
+
 export function orderedSkillEntries(skills = {}) {
   const entries = Object.entries(skills);
   return [
-    ...entries.filter(([key]) => !EXTRA_KEYS.includes(key)),
-    ...EXTRA_KEYS.filter(key => key in skills).map(key => [key, skills[key]]),
+    ...entries.filter(([key]) => !TAIL_KEYS.includes(key)),
+    ...TAIL_KEYS.filter(key => key in skills).map(key => [key, skills[key]]),
   ];
 }
