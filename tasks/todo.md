@@ -353,3 +353,35 @@ Only `mobile-web/src/screens/LandingPage.jsx` and `mobile-web/src/styles/Landing
 - Removed the FAQ section, `faqItems`, FAQ state and the unused `ChevronIcon` from `LandingPage.jsx`, and the `.lp-faq*` rules from `LandingPage.css`. About 180 lines deleted, nothing added.
 - This also removes the FAQPage SEO schema.
 - `npm run build` passes and no FAQ/Chevron references remain. Not checked: the page in a browser.
+
+---
+
+# Autofill Personal Details and Education from the master resume
+
+Spec: `.plans/resume-autofill-spec.md`. Optional button on Steps 1 and 2; forms start blank. Paths are relative to `mobile-web/`.
+
+- [x] **Save form inputs.** In `src/components/ResumeCreator.jsx`, add `formInputs` (`personal` and `education` only) to the parsed data when a resume is created, so the exact typing is stored with it.
+- [x] **Find the master.** Use `api.resumes.list` in `ResumeCreator` to find the resume with `isMaster`. No master means no button.
+- [x] **Fill helper.** Add one function: use `formInputs` if present, otherwise fall back to `personal_info` and `education` from the parsed data (links stripped to handles). Fill only empty fields; copy all education entries, max 5.
+- [x] **Button and note.** Show "Use details from your master resume" on the personal and education steps, then the note "Filled from <resume title>".
+- [x] **Verify.** `npm run build`; test in the browser with a master that has `formInputs`, an uploaded master, and no master. Check no console errors.
+
+## Review
+- Only `mobile-web/src/components/ResumeCreator.jsx` changed (about 50 lines added).
+- New resumes now store `formInputs` (personal and education as typed). The button "Use details from your master resume" shows on Steps 1 and 2 only when a master exists, and fills only empty fields. Education copies all schools (max 5). Masters without `formInputs` fall back to the parsed resume (no minor, GPA or honours).
+- `npm run build` passes. Not verified: the button in a browser (needs a signed-in account with a master resume).
+
+---
+
+# Replace the autofill button with automatic prefill
+
+Spec: `.plans/resume-autoprefill-spec.md`. Paths are relative to `mobile-web/`.
+
+- [x] **Remove the button.** In `src/components/ResumeCreator.jsx`, delete the autofill button block, the `filledFrom` state and its `setFilledFrom` call. In `src/styles/App.css`, delete the `.autofill-chip` rules.
+- [x] **Prefill automatically.** Turn `autofillFromMaster` into a one-time effect that runs when the master resume first loads, filling both Personal Details and Education (empty fields only, same data rules as before).
+- [x] **Verify.** `npm run build`; in the browser, open Create Resume with a master and confirm Steps 1 and 2 are already filled; with no master, forms are blank; no console errors.
+
+## Review
+- `ResumeCreator.jsx`: removed the button, the `filledFrom` state and the click handler. A one-time `useEffect` now fills empty personal and education fields when the master resume first loads (saved form entries first, parsed resume as fallback).
+- `App.css`: the `.autofill-chip` styles are gone, so that file is back to its committed state.
+- `npm run build` passes. Not verified in a browser (the pane is signed out).

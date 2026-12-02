@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
-import { useAction } from 'convex/react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { useAction, useQuery } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import exportResumePdf from '../utils/exportResumePdf';
 import { useErrorToast, cleanErrorMessage } from '../hooks/useErrorToast';
@@ -124,6 +124,8 @@ function ResumeCreator({ onComplete }) {
     },
   });
   const [title, setTitle] = useState('My Resume');
+  const masterResume = (useQuery(api.resumes.list) || []).find(r => r.isMaster && r.parsedData);
+  const prefilled = useRef(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [preview, setPreview] = useState(null);
@@ -187,6 +189,44 @@ function ResumeCreator({ onComplete }) {
       experience: formData.experience.filter((_, i) => i !== index),
     });
   };
+
+  // Once, when the master resume loads: prefill empty personal and education fields from it
+  useEffect(() => {
+    if (!masterResume || prefilled.current) return;
+    prefilled.current = true;
+    const data = masterResume.parsedData;
+    const saved = data.formInputs;
+    const info = data.personal_info || {};
+    const stripUrl = (v, host) => (v || '').replace(new RegExp(`^(https?://)?(www\\.)?${host}`, 'i'), '').replace(/\/$/, '');
+    const personal = saved?.personal || {
+      fullName: info.name || '',
+      email: info.email || '',
+      phone: info.phone || '',
+      linkedin: stripUrl(info.linkedin, 'linkedin\\.com/in/'),
+      github: stripUrl(info.github, 'github\\.com/'),
+    };
+    const education = (saved?.education || (data.education || []).map(e => ({
+      school: e.institution || '',
+      location: e.location || '',
+      degree: [e.degree, e.field].filter(Boolean).join(' in '),
+      dates: e.dates || '',
+    }))).slice(0, 5);
+    setFormData(prev => {
+      const mergedPersonal = { ...prev.personal };
+      Object.keys(mergedPersonal).forEach(k => { mergedPersonal[k] = prev.personal[k] || personal[k] || ''; });
+      const mergedEducation = education.map((inc, i) => {
+        const cur = prev.education[i] || {};
+        const out = { school: '', location: '', degree: '', minor: '', dates: '', gpa: '', honours: '' };
+        Object.keys(out).forEach(k => { out[k] = cur[k] || inc[k] || ''; });
+        return out;
+      });
+      return {
+        ...prev,
+        personal: mergedPersonal,
+        education: mergedEducation.length ? [...mergedEducation, ...prev.education.slice(mergedEducation.length)] : prev.education,
+      };
+    });
+  }, [masterResume]);
 
   const addEducation = () => {
     if (formData.education.length >= 5) return;
@@ -298,6 +338,8 @@ Tools: ${formData.skills.tools}${formData.skills.databases ? `\nDatabases: ${for
           return { ...edu, achievements: bullet ? [bullet] : [] };
         });
       }
+      // Keep the exact form entries so a later resume can autofill from this one
+      parsedData.formInputs = { personal: formData.personal, education: formData.education };
       setPreview({ parsed_data: parsedData, title });
       setStep(STEPS.length);
     } catch (err) {
