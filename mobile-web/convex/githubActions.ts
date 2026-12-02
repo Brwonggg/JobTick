@@ -153,7 +153,7 @@ Return JSON: {"summary": string, "frameworks": string[]}
       .slice(0, 4);
   }
 
-  const technologies = [...new Set([...languages, ...frameworks])].join(", ");
+  const technologies = [...new Set([...languages, ...frameworks].map((t) => t.charAt(0).toUpperCase() + t.slice(1)))].join(", ");
   const links = [repo.html_url, repo.homepage].filter(Boolean).join(", ");
   return { name: prettyName(name), technologies, links, summary };
 }
