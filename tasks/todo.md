@@ -598,9 +598,39 @@ Resumes already saved as "My Resume" can be renamed from the resumes list.
 
 Cause: jobtick.dev is the Vercel production site and serves `master`. Resume scoring and polish mode (and later changes) are only on `feat/resume-scoring` in open PR 5. The production backend (`youthful-blackbird-884`) is also old: `resumes.tailor` still requires a job link.
 
-- [ ] **Commit and push** the resume name fix to PR 5.
-- [ ] **Backend.** From `mobile-web/`, run `npx convex deploy` to production.
-- [ ] **Frontend.** Merge PR 5 into `master` so Vercel redeploys.
-- [ ] **Verify.** Check the live bundle and production function signatures; user tests polish while signed in.
+- [x] **Commit and push** the resume name fix to PR 5.
+- [x] **Backend.** From `mobile-web/`, run `npx convex deploy` to production.
+- [x] **Frontend.** Merge PR 5 into `master` so Vercel redeploys.
+- [x] **Verify.** Check the live bundle and production function signatures; user still to test polish while signed in.
 
 Localhost uses the development backend, so its accounts and saved resumes stay separate from the live site.
+
+## Review
+- Pushed the name fix (`a87f253`), deployed Convex production, merged PR 5 (`04e7366`).
+- Live bundle has "Polish Resume" and the project link arrow, no follow-up prompt, and points to production. Production `resumes.tailor` takes an optional `jobUrl`.
+- Not verified: signed-in flows on jobtick.dev.
+
+---
+
+# Project links missing on a tailored resume
+
+Cause: the source resume was generated at 13:28 on 4 Dec, before the release merged at 13:35, so no project link was ever saved in it. The copy polished from it at 13:37 had nothing to carry over. Production data confirms neither has a `link` field. Header links work because they come from the contact details, which were always saved.
+
+Proposed fix (add links to saved resumes without regenerating):
+
+- [ ] **Link field.** `mobile-web/src/components/ResumeViewer.jsx`: an editable Link line under each project, saved as `proj.link` through `pickProjectLink`.
+- [ ] **Verify.** Build, check a sample PDF.
+- [ ] **Release.** Frontend only; needs a merge into `master`.
+
+---
+
+# Prefill skills, awards and interests from the master resume
+
+- [x] **Prefill.** `mobile-web/src/components/ResumeCreator.jsx` (the one-time prefill): fill empty Languages, Technologies, Certifications, Honors & Awards and Interests from the master's `parsedData.skills`. Other technical categories (uploaded resumes) fold into Technologies using `orderedSkillEntries`. Anything already typed is kept.
+- [x] **Verify.** Build, run the prefill logic on sample data.
+
+Reads the saved skills directly, so existing master resumes work without regenerating.
+
+## Review
+- The one-time master prefill in `ResumeCreator.jsx` now fills the five skills fields. Projects are not prefilled.
+- `npm run build` passes. The skills mapping was run in Node with sample data (full, typed text kept with extra categories, no skills). Not checked in the signed-in app. Not committed or released.
