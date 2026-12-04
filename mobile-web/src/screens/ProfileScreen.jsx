@@ -11,7 +11,7 @@ import ResumeViewer from '../components/ResumeViewer';
 import { useSubscription } from '../hooks/useSubscription';
 import { useErrorToast, cleanErrorMessage } from '../hooks/useErrorToast';
 import UpgradePrompt from '../components/UpgradePrompt';
-import { skillLabel, skillsHeading, orderedSkillEntries } from '../utils/skillSections';
+import { skillLabel, skillsHeading, orderedSkillEntries, tidyLibraryNames } from '../utils/skillSections';
 
 function ProfileScreen() {
   const { isPremium, canUploadResume, canTailor, canUsePdfParsing, usage } = useSubscription();
@@ -849,7 +849,7 @@ function ProfileScreen() {
                       {tailorResult.tailored_resume.projects.map((proj, i) => (
                         <div key={i} className="preview-item">
                           <div className="preview-item-header">
-                            <div><strong className={proj.link ? 'linked-name' : undefined}>{proj.name}</strong><LinkArrow url={proj.link} />{proj.technologies?.length > 0 ? ` | ${proj.technologies.join(', ')}` : ''}</div>
+                            <div><strong className={proj.link ? 'linked-name' : undefined}>{proj.name}</strong><LinkArrow url={proj.link} />{proj.technologies?.length > 0 ? ` | ${tidyLibraryNames(proj.technologies).join(', ')}` : ''}</div>
                             {proj.dates && <div className="preview-dates">{proj.dates}</div>}
                           </div>
                           {proj.achievements?.length > 0 && (
