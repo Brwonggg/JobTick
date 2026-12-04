@@ -488,6 +488,10 @@ ${[proj.summary, proj.impact1, proj.impact2].map(l => (l || '').trim()).filter(B
           items[editing.index][editing.field] = editValue.split('\n').map(s => s.trim()).filter(Boolean);
         } else if (editing.field === 'technologies') {
           items[editing.index][editing.field] = editValue.split(',').map(s => s.trim()).filter(Boolean);
+        } else if (editing.field === 'degree') {
+          // The box holds the whole line ("degree in field"), so it is all saved as the degree
+          items[editing.index].degree = editValue;
+          items[editing.index].field = '';
         } else {
           items[editing.index][editing.field] = editValue;
         }

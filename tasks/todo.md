@@ -729,3 +729,23 @@ Cause: in `mobile-web/src/components/ResumeViewer.jsx` the degree line is a hand
 ## Review
 - The degree line in `ResumeViewer.jsx` now uses `EditableField`, so clicking it opens a text box with Save and Cancel.
 - `npm run build` passes. On localhost I opened a saved resume, then edited, cancelled and saved the line on screen. Nothing was saved to the account. Not deployed.
+
+---
+
+# Degree text grows when edited, and typing jumps in saved resumes
+
+Causes (under `mobile-web/src/components/`):
+- A degree is shown as `degree in field`. `ResumeCreator.jsx` saves the edited text into `degree` only and keeps the old `field`, so "in <field>" is added again.
+- `ResumeViewer.jsx` defines `EditableField` inside the component, so the input box is rebuilt on every keystroke and the cursor jumps to the end.
+
+- [x] **Degree save.** In both files, save the typed text as `degree` and clear `field`.
+- [x] **Typing.** In `ResumeViewer.jsx`, call `EditableField` as a plain function so the input box stays in place.
+- [x] **Verify.** Build, then type in the middle of the text, one key at a time, in both views.
+- [x] **Review.** Add a review section here.
+
+## Review
+- Editing the degree line in either view now saves exactly what is typed and clears the old `field`.
+- `ResumeViewer.jsx` calls `editableField` as a function, so the input is no longer rebuilt on each keystroke.
+- `npm run build` passes. On localhost: typed mid-text one key at a time in a saved resume; saved and reopened the degree twice in the saved resume and in a generated Create preview, with no added text. Nothing was saved to the account. Not deployed.
+- A resume already saved with the repeated text needs it deleted once by hand.
+

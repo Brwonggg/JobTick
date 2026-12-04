@@ -58,14 +58,9 @@ function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
       } else if (field === 'technologies') {
         updated[section][index].technologies = editValue.split(',').map(s => s.trim()).filter(Boolean);
       } else if (section === 'education' && field === 'degree') {
-        const inIdx = editValue.indexOf(' in ');
-        if (inIdx !== -1) {
-          updated[section][index].degree = editValue.substring(0, inIdx);
-          updated[section][index].field = editValue.substring(inIdx + 4);
-        } else {
-          updated[section][index].degree = editValue;
-          updated[section][index].field = '';
-        }
+        // The box holds the whole line ("degree in field"), so it is all saved as the degree
+        updated[section][index].degree = editValue;
+        updated[section][index].field = '';
       } else {
         updated[section][index][field] = editValue;
       }
@@ -102,7 +97,9 @@ function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
   const stripDateDots = (str) =>
     str ? str.replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\./gi, '$1') : str;
 
-  const EditableField = ({ section, index, field, value, display }) => {
+  // Called as a function, not a <Component />: a component defined in here is rebuilt on every
+  // keystroke, which moves the cursor to the end of the input
+  const editableField = ({ section, index, field, value, display }) => {
     const isEditing = editing?.section === section && editing?.index === index && editing?.field === field;
 
     if (isEditing) {
@@ -177,13 +174,13 @@ function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
           <div className="preview-section-title">Contact Information</div>
           <div className="preview-personal">
             <div className="preview-name">
-              <EditableField section="personal_info" index={null} field="name" value={localData.personal_info.name} />
+              {editableField({ section: 'personal_info', index: null, field: 'name', value: localData.personal_info.name })}
             </div>
             <div className="preview-contact-row">
               {['email', 'phone', 'linkedin', 'github'].map((f) => (
                 localData.personal_info[f] ? (
                   <span key={f} className="contact-item">
-                    <EditableField section="personal_info" index={null} field={f} value={localData.personal_info[f]} />
+                    {editableField({ section: 'personal_info', index: null, field: f, value: localData.personal_info[f] })}
                   </span>
                 ) : null
               ))}
@@ -201,19 +198,19 @@ function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
               <div className="preview-item-header">
                 <div>
                   <strong>
-                    <EditableField section="education" index={i} field="institution" value={edu.institution} />
+                    {editableField({ section: 'education', index: i, field: 'institution', value: edu.institution })}
                   </strong>
                   {edu.location && (
-                    <span className="preview-location"> — <EditableField section="education" index={i} field="location" value={edu.location} /></span>
+                    <span className="preview-location"> — {editableField({ section: 'education', index: i, field: 'location', value: edu.location })}</span>
                   )}
                 </div>
                 <div className="preview-dates">
-                  <EditableField section="education" index={i} field="dates" value={stripDateDots(edu.dates)} />
+                  {editableField({ section: 'education', index: i, field: 'dates', value: stripDateDots(edu.dates) })}
                 </div>
               </div>
               <div className="preview-item-sub">
                 <em>
-                  <EditableField section="education" index={i} field="degree" value={[edu.degree, edu.field].filter(Boolean).join(' in ')} />
+                  {editableField({ section: 'education', index: i, field: 'degree', value: [edu.degree, edu.field].filter(Boolean).join(' in ') })}
                 </em>
               </div>
               {edu.achievements && edu.achievements.length > 0 && (
@@ -235,17 +232,17 @@ function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
               <div className="preview-item-header">
                 <div>
                   <strong>
-                    <EditableField section="experience" index={i} field="title" value={exp.title} />
+                    {editableField({ section: 'experience', index: i, field: 'title', value: exp.title })}
                   </strong>
                   {exp.company && (
-                    <span> — <EditableField section="experience" index={i} field="company" value={exp.company} /></span>
+                    <span> — {editableField({ section: 'experience', index: i, field: 'company', value: exp.company })}</span>
                   )}
                   {exp.location && (
-                    <span className="preview-location"> — <EditableField section="experience" index={i} field="location" value={exp.location} /></span>
+                    <span className="preview-location"> — {editableField({ section: 'experience', index: i, field: 'location', value: exp.location })}</span>
                   )}
                 </div>
                 <div className="preview-dates">
-                  <EditableField section="experience" index={i} field="dates" value={stripDateDots(exp.dates)} />
+                  {editableField({ section: 'experience', index: i, field: 'dates', value: stripDateDots(exp.dates) })}
                 </div>
               </div>
               {exp.achievements && exp.achievements.length > 0 ? (
@@ -287,14 +284,14 @@ function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
               <div className="preview-item-header">
                 <div>
                   <strong className={proj.link ? 'linked-name' : undefined}>
-                    <EditableField section="projects" index={i} field="name" value={proj.name} />
+                    {editableField({ section: 'projects', index: i, field: 'name', value: proj.name })}
                   </strong>
                   <LinkArrow url={proj.link} />
-                  <span className="preview-tech"> | <EditableField section="projects" index={i} field="technologies" value={tidyLibraryNames(proj.technologies).join(', ')} /></span>
+                  <span className="preview-tech"> | {editableField({ section: 'projects', index: i, field: 'technologies', value: tidyLibraryNames(proj.technologies).join(', ') })}</span>
                 </div>
                 {proj.dates && (
                   <div className="preview-dates">
-                    <EditableField section="projects" index={i} field="dates" value={stripDateDots(proj.dates)} />
+                    {editableField({ section: 'projects', index: i, field: 'dates', value: stripDateDots(proj.dates) })}
                   </div>
                 )}
               </div>
@@ -347,13 +344,7 @@ function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
               return (
                 <div key={category} className="preview-skill-row">
                   <strong>{label}:</strong>{' '}
-                  <EditableField
-                    section="skills"
-                    index={null}
-                    field={category}
-                    value={Array.isArray(items) ? items.join(', ') : items}
-                    display={displayItems}
-                  />
+                  {editableField({ section: 'skills', index: null, field: category, value: Array.isArray(items) ? items.join(', ') : items, display: displayItems })}
                 </div>
               );
             })}
