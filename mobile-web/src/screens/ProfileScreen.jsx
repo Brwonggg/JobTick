@@ -5,6 +5,7 @@ import { TailoringContext } from '../App';
 import { api } from '../../convex/_generated/api';
 import ScoreDisplay from '../components/ScoreDisplay';
 import SuggestionCard from '../components/SuggestionCard';
+import LinkArrow from '../components/LinkArrow';
 import ResumeCreator from '../components/ResumeCreator';
 import ResumeViewer from '../components/ResumeViewer';
 import { useSubscription } from '../hooks/useSubscription';
@@ -848,7 +849,7 @@ function ProfileScreen() {
                       {tailorResult.tailored_resume.projects.map((proj, i) => (
                         <div key={i} className="preview-item">
                           <div className="preview-item-header">
-                            <div><strong>{proj.name}</strong>{proj.technologies?.length > 0 ? ` | ${proj.technologies.join(', ')}` : ''}</div>
+                            <div><strong className={proj.link ? 'linked-name' : undefined}>{proj.name}</strong><LinkArrow url={proj.link} />{proj.technologies?.length > 0 ? ` | ${proj.technologies.join(', ')}` : ''}</div>
                             {proj.dates && <div className="preview-dates">{proj.dates}</div>}
                           </div>
                           {proj.achievements?.length > 0 && (

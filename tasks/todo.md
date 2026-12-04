@@ -538,3 +538,40 @@ Spec: `.plans/score-rings-redesign-spec.md`. Paths relative to `mobile-web/`. Fr
 - Rings fill in sequence with a count-up; skipped under reduced motion.
 - `npm run build` passes. Checked with sample scores (gain, drop, unchanged, single) on desktop and phone width, final values correct, no console errors.
 - Not verified: reduced-motion setting, the signed-in result and saved views. Not committed.
+
+---
+
+# Remove the application follow-up prompt
+
+Remove the "Any updates on your application?" card from the home screen. Paths relative to `mobile-web/`. Frontend only.
+
+- [x] **Home screen.** In `src/screens/HomeScreen.jsx`: remove the follow-up section, the `OutcomePrompt` import, and the `followupApps` and `recordOutcome` lines.
+- [x] **Component.** Delete `src/components/OutcomePrompt.jsx`.
+- [x] **Styles.** Delete the OUTCOME PROMPT block in `src/styles/App.css`.
+- [x] **Verify.** Run `npm run build`.
+
+Backend (`applications.needsFollowup`, `outcomes.record`, the `outcomeTracking` table) stays, so saved data is untouched.
+
+## Review
+- Removed the follow-up card: deleted `OutcomePrompt.jsx`, its section and two data hooks in `HomeScreen.jsx`, and its styles in `App.css`.
+- `npm run build` passes and no references remain in `src/`. Not checked in the signed-in app. Not committed.
+
+---
+
+# Clickable project and header links in the resume PDF
+
+Spec: `.plans/clickable-project-links-spec.md`. Paths relative to `mobile-web/`.
+
+- [x] **Link helper.** Add `src/utils/links.js` and check it in Node.
+- [x] **Save the link.** `ResumeCreator.jsx`: attach `proj.link` after generating.
+- [x] **Tailoring.** `convex/resumes.ts`: copy links back by project name.
+- [x] **PDF.** `exportResumePdf.js`: underlined, clickable project names and header items.
+- [x] **Previews.** Underline and `↗` in the three previews, plus one CSS rule.
+- [x] **Verify.** Build, check a sample PDF.
+
+## Review
+- Cause: the AI reply format has no link field, so links were dropped. `ResumeCreator.jsx` now attaches `proj.link` in code.
+- New `src/utils/links.js` (pick and clean the URL) and `src/components/LinkArrow.jsx` (↗ in the three previews).
+- PDF: project names and header email, LinkedIn and GitHub are underlined and clickable. `convex/resumes.ts` copies links back by name after tailoring.
+- Tested: link helper in Node; `npm run build` passes; sample PDF has the four expected link targets and correct underlines.
+- Not verified: signed-in generate, tailor and preview screens. Convex change pushed to development (unique-swan-477); production not deployed. Not committed.

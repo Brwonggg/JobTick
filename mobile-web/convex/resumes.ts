@@ -368,6 +368,15 @@ Return only the JSON object, no markdown.`,
           if (!same) tailored.skills = { ...tailored.skills, [key]: orig };
         }
 
+        // Project links are facts: copy them back by name, never keep a URL the AI wrote
+        if (Array.isArray(tailored.projects)) {
+          const key = (p: any) => String(p?.name ?? "").trim().toLowerCase();
+          tailored.projects = tailored.projects.map((proj: any) => ({
+            ...proj,
+            link: (resume.projects || []).find((p: any) => key(p) === key(proj))?.link || "",
+          }));
+        }
+
         // Education bullets (GPA, academic honours) are facts: copy them back by position
         const origEdu = resume.education || [];
         if (Array.isArray(tailored.education) && tailored.education.length === origEdu.length) {
