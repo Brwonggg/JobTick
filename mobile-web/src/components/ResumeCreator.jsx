@@ -4,6 +4,7 @@ import { api } from '../../convex/_generated/api';
 import exportResumePdf from '../utils/exportResumePdf';
 import SkillPicker from './SkillPicker';
 import LinkArrow from './LinkArrow';
+import AddBullets from './AddBullets';
 import { pickProjectLink } from '../utils/links';
 import { LANGUAGE_OPTIONS, TECHNOLOGY_GROUPS } from '../data/skillOptions';
 import { useErrorToast, cleanErrorMessage } from '../hooks/useErrorToast';
@@ -456,7 +457,9 @@ Technologies: ${formData.skills.technologies}${formData.skills.certifications ? 
 
   const startEdit = (section, index, field, currentValue) => {
     setEditing({ section, index, field });
-    setEditValue(Array.isArray(currentValue) ? currentValue.join(', ') : (currentValue || ''));
+    // Bullets are edited one per line, matching how they are split on save
+    const separator = field === 'achievements' ? '\n' : ', ';
+    setEditValue(Array.isArray(currentValue) ? currentValue.join(separator) : (currentValue || ''));
   };
 
   const handleEditSave = () => {
@@ -1089,7 +1092,7 @@ Technologies: ${formData.skills.technologies}${formData.skills.certifications ? 
                     </div>
                   )
                 )}
-                {edu.achievements && edu.achievements.length > 0 && (
+                {(
                   editing?.section === 'education' && editing?.index === i && editing?.field === 'achievements' ? (
                     <textarea
                       value={editValue}
@@ -1101,6 +1104,8 @@ Technologies: ${formData.skills.technologies}${formData.skills.certifications ? 
                       className="inline-edit-textarea"
                       style={{ width: '100%', marginTop: '4px' }}
                     />
+                  ) : !edu.achievements?.length ? (
+                    <AddBullets onClick={() => startEdit('education', i, 'achievements', [])} />
                   ) : (
                     <ul className="preview-bullets">
                       {edu.achievements.map((a, j) => (
@@ -1224,7 +1229,7 @@ Technologies: ${formData.skills.technologies}${formData.skills.certifications ? 
                     )
                   )}
                 </div>
-                {exp.achievements && exp.achievements.length > 0 && (
+                {(
                   editing?.section === 'experience' && editing?.index === i && editing?.field === 'achievements' ? (
                     <textarea
                       value={editValue}
@@ -1236,6 +1241,8 @@ Technologies: ${formData.skills.technologies}${formData.skills.certifications ? 
                       className="inline-edit-textarea"
                       style={{ width: '100%', marginTop: '4px' }}
                     />
+                  ) : !exp.achievements?.length ? (
+                    <AddBullets onClick={() => startEdit('experience', i, 'achievements', [])} />
                   ) : (
                     <ul className="preview-bullets">
                       {exp.achievements.map((a, j) => (
@@ -1335,7 +1342,7 @@ Technologies: ${formData.skills.technologies}${formData.skills.certifications ? 
                     )
                   )}
                 </div>
-                {proj.achievements && proj.achievements.length > 0 && (
+                {(
                   editing?.section === 'projects' && editing?.index === i && editing?.field === 'achievements' ? (
                     <textarea
                       value={editValue}
@@ -1347,6 +1354,8 @@ Technologies: ${formData.skills.technologies}${formData.skills.certifications ? 
                       className="inline-edit-textarea"
                       style={{ width: '100%', marginTop: '4px' }}
                     />
+                  ) : !proj.achievements?.length ? (
+                    <AddBullets onClick={() => startEdit('projects', i, 'achievements', [])} />
                   ) : (
                     <ul className="preview-bullets">
                       {proj.achievements.map((a, j) => (

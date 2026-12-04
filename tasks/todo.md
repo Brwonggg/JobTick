@@ -633,4 +633,23 @@ Reads the saved skills directly, so existing master resumes work without regener
 
 ## Review
 - The one-time master prefill in `ResumeCreator.jsx` now fills the five skills fields. Projects are not prefilled.
-- `npm run build` passes. The skills mapping was run in Node with sample data (full, typed text kept with extra categories, no skills). Not checked in the signed-in app. Not committed or released.
+- `npm run build` passes. The skills mapping was run in Node with sample data (full, typed text kept with extra categories, no skills). Released to jobtick.dev in PR 6. Not checked in the signed-in app.
+
+---
+
+# Empty bullet sections cannot be edited again
+
+Root causes (both previews are under `mobile-web/src/components/`):
+- Bullets are only drawn when there is at least one, so an emptied section leaves nothing to click.
+- In `ResumeCreator.jsx`, `startEdit` joins bullets with ", " but saving splits on new lines, so editing merges all bullets into one.
+
+- [x] **Add back.** Show a clickable "+ Add bullet points" line when empty: projects and experience in `ResumeCreator.jsx` and `ResumeViewer.jsx`, education in `ResumeCreator.jsx`.
+- [x] **Merged bullets.** `ResumeCreator.jsx` `startEdit`: join achievements with new lines.
+- [x] **Verify.** Build, check editing in Node or the browser.
+
+The placeholder is on screen only; the PDF shows no bullet for an empty section.
+
+## Review
+- New `AddBullets.jsx` button shows in empty sections in both previews; one CSS rule.
+- `ResumeCreator.jsx` now opens bullets one per line, so editing no longer merges them.
+- `npm run build` passes. Saved-resume view tested in the browser with sample data (add, reopen, empty, add button returns). The Create Resume preview was not clicked through. Not committed or released.
