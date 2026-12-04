@@ -703,3 +703,15 @@ Spec: `.plans/skills-libraries-row-spec.md`. Paths are relative to `mobile-web/`
 - **Verified:** Node check of the split; `npm run build`; signed in on localhost: Step 5, a generated preview (not saved), an inline edit on a saved resume (not saved); a sample PDF generated from the export code.
 - **Not checked:** mobile width, the tailor result screen, and prefill from a master resume that contains libraries. Not deployed.
 
+---
+
+# PDF bolds some tool names inside bullets
+
+Cause: `buildTechRegex` in `mobile-web/src/utils/exportResumePdf.js` bolds exact matches of skill and project technology names, so "OpenCV" is bold but "YOLOv8" is not. Approved: remove the bullet bolding.
+
+- [x] **Remove.** Delete `buildTechRegex` and the bold branch in `drawBullet`.
+- [x] **Verify.** Build and check a sample PDF.
+
+## Review
+- Removed `buildTechRegex` and the bold branch in `drawBullet`; bullets are now plain text in the PDF. Headings, titles, project names and skill labels stay bold.
+- `npm run build` passes; a sample PDF shows no bold words in bullets. Not deployed.
