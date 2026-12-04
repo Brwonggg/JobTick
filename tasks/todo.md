@@ -668,3 +668,16 @@ Keep the one-bullet-per-line change; reverting it would merge bullets again.
 ## Review
 - The three bullet textboxes in the create preview now size to their content.
 - `npm run build` passes. Sizing logic tested in the browser on a textbox with the same style: nothing hidden for merged, three-line and empty text. The signed-in preview was not clicked through.
+
+---
+
+# Certifications prefill into Technologies
+
+Cause: the master resume ("Latest", uploaded) stores skill categories with capitals: `Certifications`, `Languages`, `Databases`, `Frameworks`, `Tools`. `orderedSkillEntries` in `mobile-web/src/utils/skillSections.js` matches only lowercase names, so Certifications and Languages are folded into Technologies. The same affects the previews and PDF for that resume.
+
+- [x] **Fix.** In `orderedSkillEntries`, lowercase category names (merging duplicates) before sorting into rows.
+- [x] **Verify.** Build, run it in Node on the master's category layout.
+
+## Review
+- `orderedSkillEntries` now matches category names in lowercase and merges duplicates.
+- `npm run build` passes. Run in Node with the master's category layout: certifications and languages land in their own rows. Not checked signed in.
