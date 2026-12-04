@@ -3293,6 +3293,8 @@
 .editable-field:hover { border-bottom-color: var(--accent-light); }
 .editable-bullets { cursor: pointer; border-radius: 4px; transition: background 0.2s; }
 .editable-bullets:hover { background: var(--bg-subtle); }
+.add-bullets { display: block; background: none; border: none; padding: 4px 0; font-size: 13px; color: var(--text-muted); cursor: pointer; }
+.add-bullets:hover { color: var(--accent); }
 .inline-edit { margin: 8px 0; }
 .inline-edit .form-input, .inline-edit .form-textarea { width: 100%; margin-bottom: 8px; }
 .inline-edit-actions { display: flex; gap: 8px; }

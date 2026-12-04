@@ -3,6 +3,7 @@ import { useMutation } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import ScoreDisplay from './ScoreDisplay';
 import LinkArrow from './LinkArrow';
+import AddBullets from './AddBullets';
 import exportResumePdf from '../utils/exportResumePdf';
 import { useErrorToast } from '../hooks/useErrorToast';
 import { skillLabel, skillsHeading, orderedSkillEntries, normalizeSkills } from '../utils/skillSections';
@@ -253,12 +254,14 @@ function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
                   <EditableField section="experience" index={i} field="dates" value={stripDateDots(exp.dates)} />
                 </div>
               </div>
-              {exp.achievements && exp.achievements.length > 0 && (
+              {exp.achievements && exp.achievements.length > 0 ? (
                 <div className="editable-bullets" onClick={() => startEdit('experience', i, 'achievements', exp.achievements.join('\n'))}>
                   <ul className="preview-bullets">
                     {exp.achievements.map((a, j) => <li key={j}>{a}</li>)}
                   </ul>
                 </div>
+              ) : !(editing?.section === 'experience' && editing?.index === i && editing?.field === 'achievements') && (
+                <AddBullets onClick={() => startEdit('experience', i, 'achievements', '')} />
               )}
               {editing?.section === 'experience' && editing?.index === i && editing?.field === 'achievements' && (
                 <div className="inline-edit">
@@ -313,7 +316,9 @@ function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
                     <li>{proj.description}</li>
                   </ul>
                 </div>
-              ) : null}
+              ) : !(editing?.section === 'projects' && editing?.index === i && editing?.field === 'achievements') && (
+                <AddBullets onClick={() => startEdit('projects', i, 'achievements', '')} />
+              )}
               {editing?.section === 'projects' && editing?.index === i && (editing?.field === 'achievements' || editing?.field === 'description') && (
                 <div className="inline-edit">
                   <textarea
