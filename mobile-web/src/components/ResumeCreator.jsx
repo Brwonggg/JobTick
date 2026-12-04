@@ -538,7 +538,7 @@ Technologies: ${formData.skills.technologies}${formData.skills.certifications ? 
       // The resume was already saved when created, just notify parent
       setSaved(true);
       if (onComplete) {
-        onComplete(preview);
+        onComplete({ ...preview, title });
       }
     } catch (err) {
       setError('Failed to save resume.');

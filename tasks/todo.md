@@ -575,3 +575,32 @@ Spec: `.plans/clickable-project-links-spec.md`. Paths relative to `mobile-web/`.
 - PDF: project names and header email, LinkedIn and GitHub are underlined and clickable. `convex/resumes.ts` copies links back by name after tailoring.
 - Tested: link helper in Node; `npm run build` passes; sample PDF has the four expected link targets and correct underlines.
 - Not verified: signed-in generate, tailor and preview screens. Convex change pushed to development (unique-swan-477); production not deployed. Not committed.
+
+---
+
+# Edited resume name is not saved
+
+Root cause: `ResumeCreator.jsx` copies the title into `preview` when the resume is generated (still "My Resume"). The Resume Title box on the preview only updates the separate `title` state, and Save sends the old `preview`.
+
+- [x] **Fix.** `mobile-web/src/components/ResumeCreator.jsx` (`handleSave`): send `{ ...preview, title }`.
+- [x] **Verify.** Run `npm run build`.
+
+Resumes already saved as "My Resume" can be renamed from the resumes list.
+
+## Review
+- One-line fix: Save now sends the title typed on the preview.
+- `npm run build` passes. Not checked in the signed-in app. Not committed.
+- Not changed: the Done button shown after saving would create a second copy (read from code, not reproduced).
+
+---
+
+# Bring jobtick.dev up to date with localhost
+
+Cause: jobtick.dev is the Vercel production site and serves `master`. Resume scoring and polish mode (and later changes) are only on `feat/resume-scoring` in open PR 5. The production backend (`youthful-blackbird-884`) is also old: `resumes.tailor` still requires a job link.
+
+- [ ] **Commit and push** the resume name fix to PR 5.
+- [ ] **Backend.** From `mobile-web/`, run `npx convex deploy` to production.
+- [ ] **Frontend.** Merge PR 5 into `master` so Vercel redeploys.
+- [ ] **Verify.** Check the live bundle and production function signatures; user tests polish while signed in.
+
+Localhost uses the development backend, so its accounts and saved resumes stay separate from the live site.
