@@ -228,7 +228,7 @@ function ResumeCreator({ onComplete }) {
     });
   };
 
-  // Once, when the master resume loads: prefill empty personal, education and experience fields from it
+  // Once, when the master resume loads: prefill empty personal, education, experience and skills fields from it
   useEffect(() => {
     if (!masterResume || prefilled.current) return;
     prefilled.current = true;
@@ -256,7 +256,11 @@ function ResumeCreator({ onComplete }) {
       dates: e.dates || '',
       description: (e.achievements || []).map(a => `• ${a}`).join('\n') || e.description || '',
     }));
+    // Read from the saved skills, so older and uploaded masters prefill too; extra categories fold into technologies
+    const skills = Object.fromEntries(orderedSkillEntries(data.skills || {}).map(([k, v]) => [k, Array.isArray(v) ? v.join(', ') : v || '']));
     setFormData(prev => {
+      const mergedSkills = { ...prev.skills };
+      Object.keys(mergedSkills).forEach(k => { mergedSkills[k] = prev.skills[k] || skills[k] || ''; });
       const mergedPersonal = { ...prev.personal };
       Object.keys(mergedPersonal).forEach(k => { mergedPersonal[k] = prev.personal[k] || personal[k] || ''; });
       const mergedEducation = education.map((inc, i) => {
@@ -275,6 +279,7 @@ function ResumeCreator({ onComplete }) {
         ...prev,
         experience: mergedExperience.length ? [...mergedExperience, ...prev.experience.slice(mergedExperience.length)] : prev.experience,
         personal: mergedPersonal,
+        skills: mergedSkills,
         education: mergedEducation.length ? [...mergedEducation, ...prev.education.slice(mergedEducation.length)] : prev.education,
       };
     });
