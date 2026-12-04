@@ -486,3 +486,17 @@ Paths relative to the repo root. Uses `better-ui` and `frontend-design`, with ex
 - At 5 picked, the other cards fade and are disabled, and the counter says the maximum is reached.
 - `npm run build` passes. Layout checked on desktop and mobile with sample cards injected into the local page using the real CSS. Not verified: the real picker behind sign-in (clicking, keyboard), backend typecheck.
 - Not deployed: topics appear only after the Convex function is pushed.
+
+---
+
+# Prefill Experience from the master resume
+
+- [x] **Prefill.** In `mobile-web/src/components/ResumeCreator.jsx`, extend the existing one-time master prefill so Experience gets one entry per experience in the master (all of them, no trimming to 5). Same rules as Education: only empty fields are filled.
+- [x] **Source.** Use the saved form entries if the master has them; otherwise the parsed resume (title, company, location, dates, achievements turned into bullet lines).
+- [x] **Save entries.** Add `experience` to the saved `formInputs` so later prefills keep the exact text.
+- [x] **Verify.** `npm run build`, plus a check of the mapping with a sample master resume.
+
+## Review
+- The one-time master prefill now also fills Experience, one entry per master experience; typed fields are kept.
+- New resumes save `experience` in `formInputs`; older masters fall back to the parsed resume.
+- `npm run build` passes. The prefill code was run in Node with sample data (7 entries, typed text kept, saved text, no experience, older saved inputs). Not verified in the signed-in app. Not committed.

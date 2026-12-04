@@ -226,7 +226,7 @@ function ResumeCreator({ onComplete }) {
     });
   };
 
-  // Once, when the master resume loads: prefill empty personal and education fields from it
+  // Once, when the master resume loads: prefill empty personal, education and experience fields from it
   useEffect(() => {
     if (!masterResume || prefilled.current) return;
     prefilled.current = true;
@@ -247,6 +247,13 @@ function ResumeCreator({ onComplete }) {
       degree: [e.degree, e.field].filter(Boolean).join(' in '),
       dates: e.dates || '',
     }))).slice(0, 5);
+    const experience = saved?.experience || (data.experience || []).map(e => ({
+      title: e.title || '',
+      company: e.company || '',
+      location: e.location || '',
+      dates: e.dates || '',
+      description: (e.achievements || []).map(a => `• ${a}`).join('\n') || e.description || '',
+    }));
     setFormData(prev => {
       const mergedPersonal = { ...prev.personal };
       Object.keys(mergedPersonal).forEach(k => { mergedPersonal[k] = prev.personal[k] || personal[k] || ''; });
@@ -256,8 +263,15 @@ function ResumeCreator({ onComplete }) {
         Object.keys(out).forEach(k => { out[k] = cur[k] || inc[k] || ''; });
         return out;
       });
+      const mergedExperience = experience.map((inc, i) => {
+        const cur = prev.experience[i] || {};
+        const out = { title: '', company: '', location: '', dates: '', description: '' };
+        Object.keys(out).forEach(k => { out[k] = cur[k] || inc[k] || ''; });
+        return out;
+      });
       return {
         ...prev,
+        experience: mergedExperience.length ? [...mergedExperience, ...prev.experience.slice(mergedExperience.length)] : prev.experience,
         personal: mergedPersonal,
         education: mergedEducation.length ? [...mergedEducation, ...prev.education.slice(mergedEducation.length)] : prev.education,
       };
@@ -419,7 +433,7 @@ Technologies: ${formData.skills.technologies}${formData.skills.certifications ? 
         });
       }
       // Keep the exact form entries so a later resume can autofill from this one
-      parsedData.formInputs = { personal: formData.personal, education: formData.education };
+      parsedData.formInputs = { personal: formData.personal, education: formData.education, experience: formData.experience };
       setPreview({ parsed_data: parsedData, title });
       setStep(STEPS.length);
     } catch (err) {
