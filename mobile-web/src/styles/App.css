@@ -6599,3 +6599,54 @@
   .skill-pill { transition-property: background-color, border-color, color, scale; transition-duration: 150ms; transition-timing-function: ease-out; }
   button.skill-pill:active { scale: 0.96; }
 }
+
+/* GitHub repo picker (resume creator projects import) */
+.repo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  max-height: 340px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 3px;
+}
+.repo-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: start;
+  gap: 10px;
+  padding: 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-white);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.repo-card input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.repo-card.selected { background: var(--blue-100); border-color: var(--accent-light); }
+.repo-card:has(input:focus-visible) { box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25); }
+.repo-card:has(input:disabled) { opacity: 0.45; cursor: not-allowed; }
+.repo-name { font-size: 14px; font-weight: 600; line-height: 20px; color: var(--text); overflow-wrap: anywhere; }
+.repo-check {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--silver);
+  border-radius: var(--radius-sm);
+  background: var(--bg-white);
+  color: transparent;
+}
+.repo-card.selected .repo-check { background: var(--accent); border-color: var(--accent); color: var(--white); }
+.repo-tech { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.repo-tech span { padding: 2px 8px; border-radius: 4px; background: var(--bg-subtle); color: var(--text-secondary); font-size: 12px; }
+.repo-card.selected .repo-tech span { background: var(--bg-white); color: var(--accent); }
+@media (hover: hover) {
+  .repo-card:not(.selected):not(:has(input:disabled)):hover { border-color: var(--silver); background: var(--bg-subtle); }
+  .repo-card:not(.selected):not(:has(input:disabled)):hover .repo-tech span { background: var(--bg-white); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .repo-card { transition-property: background-color, border-color, opacity, scale; transition-duration: 150ms; transition-timing-function: ease-out; }
+  .repo-card:not(:has(input:disabled)):active { scale: 0.96; }
+}

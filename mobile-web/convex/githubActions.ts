@@ -75,6 +75,7 @@ export const listRepos = action({
           name: r.name,
           description: r.description ?? "",
           language: r.language ?? "",
+          topics: r.topics ?? [],
           stars: r.stargazers_count ?? 0,
         })),
     };

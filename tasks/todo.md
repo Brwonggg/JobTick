@@ -467,3 +467,22 @@ Spec: `.plans/skill-picker-pills-spec.md`. Paths relative to `mobile-web/`. The 
 - Pills toggle with a check icon, customs add on Enter/comma/blur with a × to remove, duplicates match case-insensitively, order follows clicks, saved text is parsed back into pills.
 - Styles use existing tokens, 0.96 press scale, hover-capable only, reduced-motion gated.
 - `npm run build` passes. Not verified in the browser (resume creator is behind sign-in); not deployed.
+
+---
+
+# GitHub repo picker redesign (projects import step)
+
+Paths relative to the repo root. Uses `better-ui` and `frontend-design`, with existing app tokens only (no new fonts or colors).
+
+- [x] **Technologies data.** In `convex/githubActions.ts` `listRepos`, also return each repo's `topics` (already in the same GitHub response, so no extra requests).
+- [x] **Markup.** In `mobile-web/src/components/ResumeCreator.jsx`, render each repo as a rectangle card showing only the name and technologies (main language plus topics, max 4). Drop descriptions and stars. Keep a real checkbox for keyboard and screen reader use.
+- [x] **Max state.** Once 5 are picked, disable and fade the unpicked cards; the counter says the maximum is reached.
+- [x] **Styles.** Add `.repo-card` styles to `mobile-web/src/styles/App.css`: 2-column grid (1 on mobile), accent border and tint when selected, check mark, 0.96 press scale, hover only on hover-capable pointers, reduced-motion safe.
+- [x] **Verify.** `npm run build`, then check the picker in the browser.
+
+## Review
+- `listRepos` now returns each repo's GitHub `topics`.
+- Repos render as rectangle cards (name, check box, up to 4 technology tags); descriptions and stars removed.
+- At 5 picked, the other cards fade and are disabled, and the counter says the maximum is reached.
+- `npm run build` passes. Layout checked on desktop and mobile with sample cards injected into the local page using the real CSS. Not verified: the real picker behind sign-in (clicking, keyboard), backend typecheck.
+- Not deployed: topics appear only after the Convex function is pushed.

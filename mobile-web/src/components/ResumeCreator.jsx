@@ -80,6 +80,18 @@ const STEPS = [
   },
 ];
 
+// Main language first, then GitHub topics, without repeats, max 4
+const repoTechnologies = (repo) => {
+  const seen = new Map();
+  [repo.language, ...(repo.topics || []).map(t => t.replace(/-/g, ' '))]
+    .filter(Boolean)
+    .forEach(t => {
+      const key = t.toLowerCase();
+      if (!seen.has(key)) seen.set(key, t.charAt(0).toUpperCase() + t.slice(1));
+    });
+  return [...seen.values()].slice(0, 4);
+};
+
 function ResumeCreator({ onComplete }) {
   const formatFromForm = useAction(api.resumes.formatFromForm);
   const { showErrorToast } = useErrorToast();
@@ -1530,17 +1542,26 @@ Technologies: ${formData.skills.technologies}${formData.skills.certifications ? 
             )}
             {!ghBusy && ghList && ghList.repos.length > 0 && (
               <>
-                <p className="creator-step-label">Choose up to 5 projects ({ghPicked.length} selected)</p>
-                <div style={{ maxHeight: 280, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  {ghList.repos.map(r => (
-                    <label key={r.name} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', cursor: 'pointer' }}>
-                      <input type="checkbox" checked={ghPicked.includes(r.name)} onChange={() => toggleGhRepo(r.name)} />
-                      <span>
-                        <strong>{r.name}</strong>{r.language ? ` · ${r.language}` : ''}{r.stars ? ` · ${r.stars} stars` : ''}
-                        {r.description && <span style={{ display: 'block', fontSize: 13, color: 'var(--text-secondary)' }}>{r.description}</span>}
-                      </span>
-                    </label>
-                  ))}
+                <p className="creator-step-label" aria-live="polite">
+                  {ghPicked.length < 5 ? `Choose up to 5 projects (${ghPicked.length} selected)` : 'Maximum of 5 projects selected'}
+                </p>
+                <div className="repo-grid">
+                  {ghList.repos.map(r => {
+                    const picked = ghPicked.includes(r.name);
+                    const tech = repoTechnologies(r);
+                    return (
+                      <label key={r.name} className={`repo-card${picked ? ' selected' : ''}`}>
+                        <input type="checkbox" checked={picked} disabled={!picked && ghPicked.length >= 5} onChange={() => toggleGhRepo(r.name)} />
+                        <span className="repo-name">{r.name}</span>
+                        <span className="repo-check" aria-hidden="true">
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                        </span>
+                        {tech.length > 0 && (
+                          <span className="repo-tech">{tech.map(t => <span key={t}>{t}</span>)}</span>
+                        )}
+                      </label>
+                    );
+                  })}
                 </div>
               </>
             )}
