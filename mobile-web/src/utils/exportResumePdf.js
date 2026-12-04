@@ -11,6 +11,7 @@
  */
 import { jsPDF } from 'jspdf';
 import { EXTRA_KEYS, skillLabel, skillsHeading, orderedSkillEntries } from './skillSections';
+import { toUrl } from './links';
 
 // Page constants (letter size in pt: 612 x 792)
 const PAGE_W = 612;
@@ -69,6 +70,20 @@ function buildTechRegex(parsedData) {
   const sorted = [...terms].sort((a, b) => b.length - a.length);
   const escaped = sorted.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   return new RegExp(`\\b(${escaped.join('|')})\\b`, 'i');
+}
+
+/**
+ * Draw text in the current font. With a URL it is also underlined and clickable.
+ */
+function drawLinked(doc, text, x, y, url) {
+  doc.text(text, x, y);
+  if (!url) return;
+  const width = doc.getTextWidth(text);
+  const size = doc.getFontSize();
+  doc.setLineWidth(0.5);
+  doc.setDrawColor(0, 0, 0);
+  doc.line(x, y + 1.5, x + width, y + 1.5);
+  doc.link(x, y - size * 0.8, width, size, { url });
 }
 
 /**
@@ -198,14 +213,26 @@ export default function exportResumePdf(parsedData, title = 'resume') {
   // === Contact line (10.5pt, centered, pipe-separated) ===
   const contactParts = [];
   for (const field of ['phone', 'email', 'linkedin', 'github']) {
-    if (personal[field]) contactParts.push(personal[field]);
+    const text = personal[field];
+    if (!text) continue;
+    let url = '';
+    if (field === 'email') url = `mailto:${text.trim()}`;
+    else if (field !== 'phone') url = toUrl(text);
+    contactParts.push({ text, url });
   }
   if (contactParts.length) {
     doc.setFont('times', 'normal');
     doc.setFontSize(10.5);
-    const contactLine = contactParts.join(' | ');
-    const cw = doc.getTextWidth(contactLine);
-    doc.text(contactLine, (PAGE_W - cw) / 2, y + 12);
+    const cw = doc.getTextWidth(contactParts.map(p => p.text).join(' | '));
+    let x = (PAGE_W - cw) / 2;
+    contactParts.forEach(({ text, url }, i) => {
+      if (i > 0) {
+        doc.text(' | ', x, y + 12);
+        x += doc.getTextWidth(' | ');
+      }
+      drawLinked(doc, text, x, y + 12, url);
+      x += doc.getTextWidth(text);
+    });
     y += 20;
   }
 
@@ -313,7 +340,7 @@ export default function exportResumePdf(parsedData, title = 'resume') {
       doc.setFont('times', 'bold');
       doc.setFontSize(11);
       let leftX = MARGIN_LEFT + CONTENT_INDENT;
-      doc.text(proj.name || '', leftX, y);
+      drawLinked(doc, proj.name || '', leftX, y, toUrl(proj.link));
       leftX += doc.getTextWidth(proj.name || '') + 4;
 
       if (proj.technologies && proj.technologies.length) {

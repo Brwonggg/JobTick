@@ -17,6 +17,7 @@ import LandingPage from './screens/LandingPage';
 import TopNav from './components/TopNav';
 import BottomNav from './components/BottomNav';
 import UpgradeBanner from './components/UpgradeBanner';
+import { ConvexError } from 'convex/values';
 import AuthGuard from './components/AuthGuard';
 import { ErrorToastProvider, cleanErrorMessage } from './hooks/useErrorToast';
 import './styles/App.css';
@@ -31,15 +32,17 @@ function TailoringProvider({ children }) {
   const [tailorError, setTailorError] = useState(null);
   const [originalResumeData, setOriginalResumeData] = useState(null);
 
-  const startTailor = async (resumeId, jobUrl, resumeData) => {
+  const startTailor = async (resumeId, jobUrl, jobDescription, resumeData) => {
     setOriginalResumeData(resumeData);
     setTailoring(true);
     setTailorResult(null);
     setTailorError(null);
     try {
-      const result = await tailorResume({ resumeId, jobUrl, tailoringLevel: 'rewrite' });
+      const result = await tailorResume({ resumeId, jobUrl, jobDescription, tailoringLevel: 'rewrite' });
       setTailorResult(result);
     } catch (err) {
+      // ConvexError messages reach the user in production too
+      if (err instanceof ConvexError) { setTailorError(err.data); return; }
       const msg = cleanErrorMessage(err.message) || 'Tailoring failed. Please try again.';
       setTailorError(msg.toLowerCase().includes('rate') || msg.toLowerCase().includes('too many')
         ? 'You\'re tailoring too quickly. Please wait a moment and try again.'

@@ -2,7 +2,6 @@ import { useState, useMemo, useRef, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation } from 'convex/react';
 import { api } from '../../convex/_generated/api';
-import OutcomePrompt from '../components/OutcomePrompt';
 import { JobAddingContext } from '../App';
 import { useSubscription } from '../hooks/useSubscription';
 import { useErrorToast } from '../hooks/useErrorToast';
@@ -454,13 +453,11 @@ function HomeScreen() {
   // Convex reactive queries
   const allJobsQuery = useQuery(api.jobs.list, { limit: 100 });
   const applicationsQuery = useQuery(api.applications.list);
-  const followupApps = useQuery(api.applications.needsFollowup) ?? [];
 
   const allJobs = allJobsQuery ?? [];
   const applications = applicationsQuery ?? [];
 
   // Convex mutations
-  const recordOutcome = useMutation(api.outcomes.record);
   const updateApplication = useMutation(api.applications.update);
   const removeApplication = useMutation(api.applications.remove);
   const updateJob = useMutation(api.jobs.updateJob);
@@ -626,20 +623,6 @@ function HomeScreen() {
 
   return (
     <div className="screen">
-      {followupApps.length > 0 && (
-        <div className="followup-section">
-          {followupApps.map((app) => (
-            <OutcomePrompt
-              key={app._id}
-              application={app}
-              onRecord={async (appId, outcome) => {
-                await recordOutcome({ applicationId: appId, outcome });
-              }}
-            />
-          ))}
-        </div>
-      )}
-
       {/* Applied Jobs Tracker */}
       <div className="card card-compact" style={{ marginTop: '16px' }}>
         <div className="card-title" style={{ fontWeight: '600', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>

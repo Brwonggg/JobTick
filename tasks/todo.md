@@ -500,3 +500,107 @@ Paths relative to the repo root. Uses `better-ui` and `frontend-design`, with ex
 - The one-time master prefill now also fills Experience, one entry per master experience; typed fields are kept.
 - New resumes save `experience` in `formInputs`; older masters fall back to the parsed resume.
 - `npm run build` passes. The prefill code was run in Node with sample data (7 entries, typed text kept, saved text, no experience, older saved inputs). Not verified in the signed-in app. Not committed.
+
+---
+
+# Resume scoring fix and polish mode
+
+Spec: `.plans/resume-scoring-spec.md`. Paths relative to `mobile-web/`.
+
+- [x] **Scoring maths.** Add `convex/lib/scoring.ts` (evidence check, fit, strength, readability, caps, swaps) and check it in Node.
+- [x] **Backend.** In `convex/resumes.ts`: remove the example scores, make job link optional, accept pasted text, extract requirements, judge both versions, detect bad job pages, add free polish mode.
+- [x] **Form.** Optional link, paste box, "Polish Resume" state (`ProfileScreen.jsx`, `App.jsx`).
+- [x] **Results.** Before/after scores, requirement list, suggestions; remove the 85 fallback; save scores with the resume and show them.
+- [x] **Verify.** Build, push to Convex development, compare strong and weak resumes.
+
+## Review
+- Cause of the constant 85: the prompt's example scores, plus an `|| 85` fallback in the results screen. Both removed.
+- New `convex/lib/scoring.ts` (all maths) and `convex/lib/judge.ts` (AI calls). Original and tailored resumes are both scored; job link is optional, pasted text accepted, free polish mode without a job.
+- Results show before/after, missing requirements, swaps and weak bullets with rewrites; scores are saved with the resume.
+- Changes from the spec: rewrites are a separate AI call, a fixed seed was added, and code adds the number blank when the model omits it.
+- Tested: scoring maths in Node; on Convex Development with made-up resumes, strong scored 100, middling 37 (same on 4 runs), weak 0, a login page was rejected; build passes; results panel rendered with sample data.
+- Not verified: the signed-in tailor and polish flows end to end, credit refund, saving and reopening scores, a real job link. Not committed; production not deployed.
+
+---
+
+# Score display: before and after rings
+
+Spec: `.plans/score-rings-redesign-spec.md`. Paths relative to `mobile-web/`. Frontend only.
+
+- [x] **Rings.** In `src/components/ScoreDisplay.jsx`: remove the wording and breakdown row; show two equal rings with an arrow; screen reader label.
+- [x] **Motion.** Fill sequence with count-up, off under reduced motion.
+- [x] **Saved view.** Single ring with the lists (`ResumeViewer.jsx`).
+- [x] **Styles.** Row and arrow in `src/styles/App.css`; delete the unused breakdown rule.
+- [x] **Verify.** Build and check in the browser.
+
+## Review
+- The score area is now two equal rings with an arrow; wording and breakdown row removed. Saved resumes show one ring. Frontend only.
+- Rings fill in sequence with a count-up; skipped under reduced motion.
+- `npm run build` passes. Checked with sample scores (gain, drop, unchanged, single) on desktop and phone width, final values correct, no console errors.
+- Not verified: reduced-motion setting, the signed-in result and saved views. Not committed.
+
+---
+
+# Remove the application follow-up prompt
+
+Remove the "Any updates on your application?" card from the home screen. Paths relative to `mobile-web/`. Frontend only.
+
+- [x] **Home screen.** In `src/screens/HomeScreen.jsx`: remove the follow-up section, the `OutcomePrompt` import, and the `followupApps` and `recordOutcome` lines.
+- [x] **Component.** Delete `src/components/OutcomePrompt.jsx`.
+- [x] **Styles.** Delete the OUTCOME PROMPT block in `src/styles/App.css`.
+- [x] **Verify.** Run `npm run build`.
+
+Backend (`applications.needsFollowup`, `outcomes.record`, the `outcomeTracking` table) stays, so saved data is untouched.
+
+## Review
+- Removed the follow-up card: deleted `OutcomePrompt.jsx`, its section and two data hooks in `HomeScreen.jsx`, and its styles in `App.css`.
+- `npm run build` passes and no references remain in `src/`. Not checked in the signed-in app. Not committed.
+
+---
+
+# Clickable project and header links in the resume PDF
+
+Spec: `.plans/clickable-project-links-spec.md`. Paths relative to `mobile-web/`.
+
+- [x] **Link helper.** Add `src/utils/links.js` and check it in Node.
+- [x] **Save the link.** `ResumeCreator.jsx`: attach `proj.link` after generating.
+- [x] **Tailoring.** `convex/resumes.ts`: copy links back by project name.
+- [x] **PDF.** `exportResumePdf.js`: underlined, clickable project names and header items.
+- [x] **Previews.** Underline and `↗` in the three previews, plus one CSS rule.
+- [x] **Verify.** Build, check a sample PDF.
+
+## Review
+- Cause: the AI reply format has no link field, so links were dropped. `ResumeCreator.jsx` now attaches `proj.link` in code.
+- New `src/utils/links.js` (pick and clean the URL) and `src/components/LinkArrow.jsx` (↗ in the three previews).
+- PDF: project names and header email, LinkedIn and GitHub are underlined and clickable. `convex/resumes.ts` copies links back by name after tailoring.
+- Tested: link helper in Node; `npm run build` passes; sample PDF has the four expected link targets and correct underlines.
+- Not verified: signed-in generate, tailor and preview screens. Convex change pushed to development (unique-swan-477); production not deployed. Not committed.
+
+---
+
+# Edited resume name is not saved
+
+Root cause: `ResumeCreator.jsx` copies the title into `preview` when the resume is generated (still "My Resume"). The Resume Title box on the preview only updates the separate `title` state, and Save sends the old `preview`.
+
+- [x] **Fix.** `mobile-web/src/components/ResumeCreator.jsx` (`handleSave`): send `{ ...preview, title }`.
+- [x] **Verify.** Run `npm run build`.
+
+Resumes already saved as "My Resume" can be renamed from the resumes list.
+
+## Review
+- One-line fix: Save now sends the title typed on the preview.
+- `npm run build` passes. Not checked in the signed-in app. Not committed.
+- Not changed: the Done button shown after saving would create a second copy (read from code, not reproduced).
+
+---
+
+# Bring jobtick.dev up to date with localhost
+
+Cause: jobtick.dev is the Vercel production site and serves `master`. Resume scoring and polish mode (and later changes) are only on `feat/resume-scoring` in open PR 5. The production backend (`youthful-blackbird-884`) is also old: `resumes.tailor` still requires a job link.
+
+- [ ] **Commit and push** the resume name fix to PR 5.
+- [ ] **Backend.** From `mobile-web/`, run `npx convex deploy` to production.
+- [ ] **Frontend.** Merge PR 5 into `master` so Vercel redeploys.
+- [ ] **Verify.** Check the live bundle and production function signatures; user tests polish while signed in.
+
+Localhost uses the development backend, so its accounts and saved resumes stay separate from the live site.

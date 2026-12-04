@@ -3,6 +3,8 @@ import { useAction, useQuery } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import exportResumePdf from '../utils/exportResumePdf';
 import SkillPicker from './SkillPicker';
+import LinkArrow from './LinkArrow';
+import { pickProjectLink } from '../utils/links';
 import { LANGUAGE_OPTIONS, TECHNOLOGY_GROUPS } from '../data/skillOptions';
 import { useErrorToast, cleanErrorMessage } from '../hooks/useErrorToast';
 import { EXTRA_KEYS, skillLabel, skillsHeading, orderedSkillEntries, normalizeSkills } from '../utils/skillSections';
@@ -401,7 +403,7 @@ ${exp.description}`
       // Format multiple projects
       const projectsText = formData.projects.map(proj =>
         `${proj.name}
-${proj.technologies}${proj.dates ? `\n${proj.dates}` : ''}${proj.links ? `\n${proj.links}` : ''}
+${proj.technologies}${proj.dates ? `\n${proj.dates}` : ''}
 
 ${[proj.summary, proj.impact1, proj.impact2].map(l => (l || '').trim()).filter(Boolean).map(l => `- ${l}`).join('\n')}`
       ).join('\n\n---\n\n');
@@ -431,6 +433,10 @@ Technologies: ${formData.skills.technologies}${formData.skills.certifications ? 
           const bullet = [gpaPart, honours].filter(Boolean).join(' | ');
           return { ...edu, achievements: bullet ? [bullet] : [] };
         });
+      }
+      // Links skip the AI. Matched by position, so only when the AI kept the same number of projects.
+      if (parsedData.projects?.length === formData.projects.length) {
+        parsedData.projects = parsedData.projects.map((proj, i) => ({ ...proj, link: pickProjectLink(formData.projects[i].links) }));
       }
       // Keep the exact form entries so a later resume can autofill from this one
       parsedData.formInputs = { personal: formData.personal, education: formData.education, experience: formData.experience };
@@ -532,7 +538,7 @@ Technologies: ${formData.skills.technologies}${formData.skills.certifications ? 
       // The resume was already saved when created, just notify parent
       setSaved(true);
       if (onComplete) {
-        onComplete(preview);
+        onComplete({ ...preview, title });
       }
     } catch (err) {
       setError('Failed to save resume.');
@@ -1267,13 +1273,14 @@ Technologies: ${formData.skills.technologies}${formData.skills.certifications ? 
                       />
                     ) : (
                       <strong
-                        className="editable"
+                        className={proj.link ? 'editable linked-name' : 'editable'}
                         onClick={() => startEdit('projects', i, 'name', proj.name)}
                         title="Click to edit project name"
                       >
                         {proj.name}
                       </strong>
                     )}
+                    <LinkArrow url={proj.link} />
                     {proj.technologies && proj.technologies.length > 0 && (
                       <span className="preview-tech">
                         {' | '}

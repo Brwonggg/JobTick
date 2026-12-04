@@ -39,6 +39,7 @@ export async function chatCompletion(
     temperature?: number;
     maxTokens?: number;
     jsonMode?: boolean;
+    seed?: number;
     costCtx?: { runMutation: Function };
   } = {}
 ): Promise<string> {
@@ -49,6 +50,7 @@ export async function chatCompletion(
     messages,
     temperature: options.temperature ?? 0.7,
     max_tokens: options.maxTokens,
+    seed: options.seed,
     response_format: options.jsonMode ? { type: "json_object" } : undefined,
   });
 
@@ -75,6 +77,7 @@ export async function chatCompletionJSON<T = unknown>(
     model?: string;
     temperature?: number;
     maxTokens?: number;
+    seed?: number;
     costCtx?: { runMutation: Function };
   } = {}
 ): Promise<T> {

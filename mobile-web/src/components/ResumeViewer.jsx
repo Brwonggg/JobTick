@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useMutation } from 'convex/react';
 import { api } from '../../convex/_generated/api';
+import ScoreDisplay from './ScoreDisplay';
+import LinkArrow from './LinkArrow';
 import exportResumePdf from '../utils/exportResumePdf';
 import { useErrorToast } from '../hooks/useErrorToast';
 import { skillLabel, skillsHeading, orderedSkillEntries, normalizeSkills } from '../utils/skillSections';
@@ -161,6 +163,13 @@ function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
         </div>
       )}
 
+      {localData.scores && (
+        <div className="card">
+          <div className="card-title">Score when saved</div>
+          <ScoreDisplay scores={localData.scores} single />
+        </div>
+      )}
+
       {/* Personal Info */}
       {localData.personal_info && (
         <div className="preview-section">
@@ -280,9 +289,10 @@ function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
             <div key={i} className="preview-item">
               <div className="preview-item-header">
                 <div>
-                  <strong>
+                  <strong className={proj.link ? 'linked-name' : undefined}>
                     <EditableField section="projects" index={i} field="name" value={proj.name} />
                   </strong>
+                  <LinkArrow url={proj.link} />
                   <span className="preview-tech"> | <EditableField section="projects" index={i} field="technologies" value={proj.technologies?.join(', ') || ''} /></span>
                 </div>
                 {proj.dates && (
