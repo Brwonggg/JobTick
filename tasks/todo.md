@@ -705,6 +705,19 @@ Spec: `.plans/skills-libraries-row-spec.md`. Paths are relative to `mobile-web/`
 
 ---
 
+# PDF bolds some tool names inside bullets
+
+Cause: `buildTechRegex` in `mobile-web/src/utils/exportResumePdf.js` bolds exact matches of skill and project technology names, so "OpenCV" is bold but "YOLOv8" is not. Approved: remove the bullet bolding.
+
+- [x] **Remove.** Delete `buildTechRegex` and the bold branch in `drawBullet`.
+- [x] **Verify.** Build and check a sample PDF.
+
+## Review
+- Removed `buildTechRegex` and the bold branch in `drawBullet`; bullets are now plain text in the PDF. Headings, titles, project names and skill labels stay bold.
+- `npm run build` passes; a sample PDF shows no bold words in bullets. Not deployed.
+
+---
+
 # Degree line cannot be edited in a saved resume
 
 Cause: in `mobile-web/src/components/ResumeViewer.jsx` the degree line is a hand-written span. Clicking it starts an edit, but it never draws the input box, unlike the other fields, which use `EditableField`.
@@ -716,4 +729,3 @@ Cause: in `mobile-web/src/components/ResumeViewer.jsx` the degree line is a hand
 ## Review
 - The degree line in `ResumeViewer.jsx` now uses `EditableField`, so clicking it opens a text box with Save and Cancel.
 - `npm run build` passes. On localhost I opened a saved resume, then edited, cancelled and saved the line on screen. Nothing was saved to the account. Not deployed.
-
