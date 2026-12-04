@@ -213,13 +213,7 @@ function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
               </div>
               <div className="preview-item-sub">
                 <em>
-                  <span
-                    className="editable-field"
-                    onClick={() => startEdit('education', i, 'degree', [edu.degree, edu.field].filter(Boolean).join(' in '))}
-                    title="Click to edit"
-                  >
-                    {[edu.degree, edu.field].filter(Boolean).join(' in ') || '(empty)'}
-                  </span>
+                  <EditableField section="education" index={i} field="degree" value={[edu.degree, edu.field].filter(Boolean).join(' in ')} />
                 </em>
               </div>
               {edu.achievements && edu.achievements.length > 0 && (
