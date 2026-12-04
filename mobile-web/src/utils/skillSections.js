@@ -26,7 +26,18 @@ const TAIL_KEYS = ['certifications', ...EXTRA_KEYS];
 
 const toList = (items) => (Array.isArray(items) ? items : String(items || '').split(',')).map(t => String(t).trim()).filter(Boolean);
 
-export function orderedSkillEntries(skills = {}) {
+// Uploaded resumes may capitalise category names ("Certifications"), so match them in lowercase
+function lowercaseKeys(skills) {
+  const result = {};
+  for (const [key, items] of Object.entries(skills)) {
+    const name = key.toLowerCase();
+    result[name] = name in result ? [...toList(result[name]), ...toList(items)] : items;
+  }
+  return result;
+}
+
+export function orderedSkillEntries(raw = {}) {
+  const skills = lowercaseKeys(raw);
   const entries = Object.entries(skills);
   const technologies = [];
   for (const [key, items] of entries) {
