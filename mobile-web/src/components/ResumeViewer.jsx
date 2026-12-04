@@ -6,7 +6,7 @@ import LinkArrow from './LinkArrow';
 import AddBullets from './AddBullets';
 import exportResumePdf from '../utils/exportResumePdf';
 import { useErrorToast } from '../hooks/useErrorToast';
-import { skillLabel, skillsHeading, orderedSkillEntries, normalizeSkills } from '../utils/skillSections';
+import { skillLabel, skillsHeading, orderedSkillEntries, normalizeSkills, tidyLibraryNames } from '../utils/skillSections';
 
 function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
   const data = resume.parsedData || {};
@@ -296,7 +296,7 @@ function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
                     <EditableField section="projects" index={i} field="name" value={proj.name} />
                   </strong>
                   <LinkArrow url={proj.link} />
-                  <span className="preview-tech"> | <EditableField section="projects" index={i} field="technologies" value={proj.technologies?.join(', ') || ''} /></span>
+                  <span className="preview-tech"> | <EditableField section="projects" index={i} field="technologies" value={tidyLibraryNames(proj.technologies).join(', ')} /></span>
                 </div>
                 {proj.dates && (
                   <div className="preview-dates">

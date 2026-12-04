@@ -1,3 +1,5 @@
+import { LIBRARY_OPTIONS, LIBRARY_ALIASES, TECHNOLOGY_GROUPS } from '../data/skillOptions';
+
 // Skills rows that are not technical skills. Always shown last, never bolded as tech terms.
 export const EXTRA_KEYS = ['honors_awards', 'interests'];
 
@@ -20,9 +22,19 @@ export function skillsHeading(skills = {}) {
   return 'Technical Skills';
 }
 
-// Rows: Languages, one merged Technologies row (every other technical category, in stored order),
+// Rows: Languages, Technologies (every other technical category, in stored order), Libraries,
 // then Certifications, Honors & Awards, Interests.
 const TAIL_KEYS = ['certifications', ...EXTRA_KEYS];
+
+const LIBRARY_NAMES = new Map([
+  ...LIBRARY_OPTIONS.map(name => [name.toLowerCase(), name]),
+  ...Object.entries(LIBRARY_ALIASES),
+]);
+const TECHNOLOGY_NAMES = new Set(TECHNOLOGY_GROUPS.flatMap(g => g.items).map(name => name.toLowerCase()));
+
+const libraryName = (item) => LIBRARY_NAMES.get(String(item).trim().toLowerCase());
+
+export const tidyLibraryNames = (list = []) => list.map(item => libraryName(item) || item);
 
 const toList = (items) => (Array.isArray(items) ? items : String(items || '').split(',')).map(t => String(t).trim()).filter(Boolean);
 
@@ -38,17 +50,22 @@ function lowercaseKeys(skills) {
 
 export function orderedSkillEntries(raw = {}) {
   const skills = lowercaseKeys(raw);
-  const entries = Object.entries(skills);
-  const technologies = [];
-  for (const [key, items] of entries) {
-    if (key === 'languages' || TAIL_KEYS.includes(key)) continue;
-    toList(items).forEach(t => {
-      if (!technologies.some(x => x.toLowerCase() === t.toLowerCase())) technologies.push(t);
+  const rows = { languages: [], technologies: [], libraries: [] };
+  const add = (row, item) => {
+    if (!rows[row].some(x => x.toLowerCase() === item.toLowerCase())) rows[row].push(item);
+  };
+  for (const [key, items] of Object.entries(skills)) {
+    if (TAIL_KEYS.includes(key)) continue;
+    toList(items).forEach(item => {
+      const library = libraryName(item);
+      if (library) add('libraries', library);
+      else if (key === 'languages') add('languages', item);
+      else if (key === 'libraries' && !TECHNOLOGY_NAMES.has(item.toLowerCase())) add('libraries', item);
+      else add('technologies', item);
     });
   }
   return [
-    ...(key => (key in skills ? [[key, skills[key]]] : []))('languages'),
-    ...(technologies.length ? [['technologies', technologies]] : []),
+    ...Object.entries(rows).filter(([, items]) => items.length),
     ...TAIL_KEYS.filter(key => key in skills).map(key => [key, skills[key]]),
   ];
 }

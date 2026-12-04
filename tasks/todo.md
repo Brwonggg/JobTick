@@ -681,3 +681,25 @@ Cause: the master resume ("Latest", uploaded) stores skill categories with capit
 ## Review
 - `orderedSkillEntries` now matches category names in lowercase and merges duplicates.
 - `npm run build` passes. Run in Node with the master's category layout: certifications and languages land in their own rows. Not checked signed in.
+
+---
+
+# Separate "Libraries" skills row
+
+Spec: `.plans/skills-libraries-row-spec.md`. Paths are relative to `mobile-web/`. Frontend only; no data migration, no Convex deploy.
+
+- [x] **Library list.** `src/data/skillOptions.js`: add `LIBRARY_OPTIONS` (20 Data/ML names) and a small alias map; rename the "Data and AI" group to "Databases" and remove its five library pills.
+- [x] **Row split.** `src/utils/skillSections.js`: add `tidyLibraryNames`; `orderedSkillEntries` returns Languages, Technologies, Libraries, then the tail rows. Known libraries move to Libraries; Technologies pills move out of Libraries.
+- [x] **Step 5 form.** `src/components/ResumeCreator.jsx`: add the optional Libraries picker, make Technologies optional, add Libraries to the result without sending it to the AI, and omit the empty "Technologies:" line.
+- [x] **Project lines.** Tidy aliases where project technologies are shown: creator preview, `ResumeViewer.jsx`, `ProfileScreen.jsx`, `src/utils/exportResumePdf.js`.
+- [x] **Verify.** Node check of the split, `npm run build`, browser check of Step 5, previews, inline edit and PDF.
+- [x] **Review.** Add a review section here.
+
+## Review
+- **Library list:** `skillOptions.js` has 20 Data/ML names and their aliases. "Data and AI" is now "Databases".
+- **Row split:** `orderedSkillEntries` returns Languages, Technologies, Libraries, then the other rows. Old resumes split at display time. Empty rows are left out.
+- **Form:** Step 5 has an optional Libraries picker. Technologies is optional. Libraries skip the AI.
+- **Project lines:** aliases are tidied in the previews and the PDF. Bullet text is unchanged.
+- **Verified:** Node check of the split; `npm run build`; signed in on localhost: Step 5, a generated preview (not saved), an inline edit on a saved resume (not saved); a sample PDF generated from the export code.
+- **Not checked:** mobile width, the tailor result screen, and prefill from a master resume that contains libraries. Not deployed.
+

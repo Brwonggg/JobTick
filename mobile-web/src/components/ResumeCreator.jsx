@@ -6,9 +6,9 @@ import SkillPicker from './SkillPicker';
 import LinkArrow from './LinkArrow';
 import AddBullets from './AddBullets';
 import { pickProjectLink } from '../utils/links';
-import { LANGUAGE_OPTIONS, TECHNOLOGY_GROUPS } from '../data/skillOptions';
+import { LANGUAGE_OPTIONS, TECHNOLOGY_GROUPS, LIBRARY_OPTIONS } from '../data/skillOptions';
 import { useErrorToast, cleanErrorMessage } from '../hooks/useErrorToast';
-import { EXTRA_KEYS, skillLabel, skillsHeading, orderedSkillEntries, normalizeSkills } from '../utils/skillSections';
+import { EXTRA_KEYS, skillLabel, skillsHeading, orderedSkillEntries, normalizeSkills, tidyLibraryNames } from '../utils/skillSections';
 
 const STEPS = [
   {
@@ -75,7 +75,8 @@ const STEPS = [
     label: 'Skills, Awards & Interests',
     fields: [
       { key: 'languages', label: 'Programming Languages', type: 'text', required: true, placeholder: 'Add another language, press Enter', options: LANGUAGE_OPTIONS },
-      { key: 'technologies', label: 'Technologies', type: 'text', required: true, placeholder: 'Add another technology, press Enter', options: TECHNOLOGY_GROUPS },
+      { key: 'technologies', label: 'Technologies', type: 'text', required: false, placeholder: 'Add another technology, press Enter', options: TECHNOLOGY_GROUPS },
+      { key: 'libraries', label: 'Libraries (optional)', type: 'text', required: false, placeholder: 'Add another library, press Enter', options: LIBRARY_OPTIONS },
       { key: 'certifications', label: 'Certifications (optional)', type: 'text', required: false, placeholder: 'e.g. AWS Certified Developer (2023)' },
       { key: 'honors_awards', label: 'Honors & Awards (optional)', type: 'text', required: false, placeholder: 'e.g. 1st Place HackMIT 2024, Google Code Jam Finalist' },
       { key: 'interests', label: 'Interests (optional)', type: 'text', required: false, placeholder: 'e.g. Rock Climbing, Chess, Specialty Coffee' },
@@ -147,6 +148,7 @@ function ResumeCreator({ onComplete }) {
     skills: {
       languages: '',
       technologies: '',
+      libraries: '',
       certifications: '',
       honors_awards: '',
       interests: '',
@@ -421,8 +423,7 @@ ${proj.technologies}${proj.dates ? `\n${proj.dates}` : ''}
 ${[proj.summary, proj.impact1, proj.impact2].map(l => (l || '').trim()).filter(Boolean).map(l => `- ${l}`).join('\n')}`
       ).join('\n\n---\n\n');
 
-      const skillsText = `Languages: ${formData.skills.languages}
-Technologies: ${formData.skills.technologies}${formData.skills.certifications ? `\nCertifications: ${formData.skills.certifications}` : ''}`;
+      const skillsText = `Languages: ${formData.skills.languages}${formData.skills.technologies ? `\nTechnologies: ${formData.skills.technologies}` : ''}${formData.skills.certifications ? `\nCertifications: ${formData.skills.certifications}` : ''}`;
 
       const parsedData = await formatFromForm({
         personalText,
@@ -431,8 +432,8 @@ Technologies: ${formData.skills.technologies}${formData.skills.certifications ? 
         projectsText,
         skillsText,
       });
-      // Awards and interests skip the AI and are added exactly as typed
-      for (const key of EXTRA_KEYS) {
+      // Libraries, awards and interests skip the AI and are added exactly as typed
+      for (const key of ['libraries', ...EXTRA_KEYS]) {
         const items = formData.skills[key].split(',').map(s => s.trim()).filter(Boolean);
         if (items.length) parsedData.skills = { ...parsedData.skills, [key]: items };
       }
@@ -1320,7 +1321,7 @@ Technologies: ${formData.skills.technologies}${formData.skills.certifications ? 
                             onClick={() => startEdit('projects', i, 'technologies', proj.technologies)}
                             title="Click to edit technologies"
                           >
-                            {proj.technologies.join(', ')}
+                            {tidyLibraryNames(proj.technologies).join(', ')}
                           </span>
                         )}
                       </span>

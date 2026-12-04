@@ -10,7 +10,7 @@
  * - Bullets: indented with bullet character
  */
 import { jsPDF } from 'jspdf';
-import { EXTRA_KEYS, skillLabel, skillsHeading, orderedSkillEntries } from './skillSections';
+import { EXTRA_KEYS, skillLabel, skillsHeading, orderedSkillEntries, tidyLibraryNames } from './skillSections';
 import { toUrl } from './links';
 
 // Page constants (letter size in pt: 612 x 792)
@@ -349,7 +349,7 @@ export default function exportResumePdf(parsedData, title = 'resume') {
         doc.text(sep, leftX, y);
         leftX += doc.getTextWidth(sep);
         doc.setFont('times', 'italic');
-        const techStr = proj.technologies.join(', ');
+        const techStr = tidyLibraryNames(proj.technologies).join(', ');
         doc.text(techStr, leftX, y);
       }
 
