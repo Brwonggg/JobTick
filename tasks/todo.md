@@ -703,3 +703,17 @@ Spec: `.plans/skills-libraries-row-spec.md`. Paths are relative to `mobile-web/`
 - **Verified:** Node check of the split; `npm run build`; signed in on localhost: Step 5, a generated preview (not saved), an inline edit on a saved resume (not saved); a sample PDF generated from the export code.
 - **Not checked:** mobile width, the tailor result screen, and prefill from a master resume that contains libraries. Not deployed.
 
+---
+
+# Degree line cannot be edited in a saved resume
+
+Cause: in `mobile-web/src/components/ResumeViewer.jsx` the degree line is a hand-written span. Clicking it starts an edit, but it never draws the input box, unlike the other fields, which use `EditableField`.
+
+- [x] **Fix.** Render the degree line with `EditableField` (saving already handles `degree`).
+- [x] **Verify.** Build, then click, edit and cancel the line in the browser.
+- [x] **Review.** Add a review section here.
+
+## Review
+- The degree line in `ResumeViewer.jsx` now uses `EditableField`, so clicking it opens a text box with Save and Cancel.
+- `npm run build` passes. On localhost I opened a saved resume, then edited, cancelled and saved the line on screen. Nothing was saved to the account. Not deployed.
+
