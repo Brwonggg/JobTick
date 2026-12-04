@@ -652,4 +652,19 @@ The placeholder is on screen only; the PDF shows no bullet for an empty section.
 ## Review
 - New `AddBullets.jsx` button shows in empty sections in both previews; one CSS rule.
 - `ResumeCreator.jsx` now opens bullets one per line, so editing no longer merges them.
-- `npm run build` passes. Saved-resume view tested in the browser with sample data (add, reopen, empty, add button returns). The Create Resume preview was not clicked through. Not committed or released.
+- `npm run build` passes. Saved-resume view tested in the browser with sample data (add, reopen, empty, add button returns). The Create Resume preview was not clicked through. Released to jobtick.dev in PR 7.
+
+---
+
+# Bullet textbox cuts off text
+
+Cause: in `ResumeCreator.jsx` the box height counts only line breaks (`rows`), not wrapped lines, so a long single bullet is clipped. History shows the sizing line was not changed recently. The JobTick text is still one saved bullet because of the earlier comma-joining bug; each bullet needs to be on its own line.
+
+- [x] **Fit the text.** `mobile-web/src/components/ResumeCreator.jsx`: size the three bullet textboxes to their content, including wrapped lines.
+- [x] **Verify.** Build, check height and three-line parsing.
+
+Keep the one-bullet-per-line change; reverting it would merge bullets again.
+
+## Review
+- The three bullet textboxes in the create preview now size to their content.
+- `npm run build` passes. Sizing logic tested in the browser on a textbox with the same style: nothing hidden for merged, three-line and empty text. The signed-in preview was not clicked through.

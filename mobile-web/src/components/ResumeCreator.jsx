@@ -95,6 +95,13 @@ const repoTechnologies = (repo) => {
   return [...seen.values()].slice(0, 4);
 };
 
+// Grows a textbox to show all its text, including wrapped lines
+const fitHeight = (el) => {
+  if (!el) return;
+  el.style.height = 'auto';
+  el.style.height = `${el.scrollHeight + 4}px`; // 4px for the border
+};
+
 function ResumeCreator({ onComplete }) {
   const formatFromForm = useAction(api.resumes.formatFromForm);
   const { showErrorToast } = useErrorToast();
@@ -1100,7 +1107,7 @@ Technologies: ${formData.skills.technologies}${formData.skills.certifications ? 
                       onBlur={handleEditSave}
                       onKeyDown={(e) => handleKeyDown(e, true)}
                       autoFocus
-                      rows={Math.min(editValue.split('\n').length + 1, 8)}
+                      ref={el => fitHeight(el)}
                       className="inline-edit-textarea"
                       style={{ width: '100%', marginTop: '4px' }}
                     />
@@ -1237,7 +1244,7 @@ Technologies: ${formData.skills.technologies}${formData.skills.certifications ? 
                       onBlur={handleEditSave}
                       onKeyDown={(e) => handleKeyDown(e, true)}
                       autoFocus
-                      rows={Math.min(editValue.split('\n').length + 1, 8)}
+                      ref={el => fitHeight(el)}
                       className="inline-edit-textarea"
                       style={{ width: '100%', marginTop: '4px' }}
                     />
@@ -1350,7 +1357,7 @@ Technologies: ${formData.skills.technologies}${formData.skills.certifications ? 
                       onBlur={handleEditSave}
                       onKeyDown={(e) => handleKeyDown(e, true)}
                       autoFocus
-                      rows={Math.min(editValue.split('\n').length + 1, 8)}
+                      ref={el => fitHeight(el)}
                       className="inline-edit-textarea"
                       style={{ width: '100%', marginTop: '4px' }}
                     />
