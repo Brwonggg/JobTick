@@ -1,7 +1,9 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { mutation, query, action } from "./_generated/server";
 import { api, internal } from "./_generated/api";
 import { chatCompletionJSON } from "./lib/openai";
+import { extractRequirements, judgeAndScore, polishResume, suggestRewrites } from "./lib/judge";
+import { findSwaps, mergePolish } from "./lib/scoring";
 import { assertMaxLength, assertMaxJsonSize, validateExternalUrl } from "./lib/validators";
 import { rateLimiter } from "./lib/rateLimits";
 import { enforceAISecurityGate } from "./lib/securityGate";
@@ -163,46 +165,86 @@ export const generateUploadUrl = mutation({
   },
 });
 
+// Only the final version needs per-item detail; the original keeps just its numbers
+function buildScores(mode: "job" | "polish", before: any, after: any, swaps: any[]) {
+  const { requirements: _requirements, bullets: _bullets, ...summary } = before;
+  return { mode, before: summary, after, swaps };
+}
+
 export const tailor = action({
   args: {
     resumeId: v.id("resumes"),
-    jobUrl: v.string(),
+    jobUrl: v.optional(v.string()),
+    jobDescription: v.optional(v.string()),
     tailoringLevel: v.string(),
     saveVersion: v.optional(v.boolean()),
   },
   returns: v.any(),
   handler: async (ctx, args) => {
     // SECURITY: Input validation + rate limiting
-    assertMaxLength(args.jobUrl, 2_000, "jobUrl");
+    const jobUrl = (args.jobUrl ?? "").trim();
+    const pasted = (args.jobDescription ?? "").trim();
+    assertMaxLength(jobUrl, 2_000, "jobUrl");
+    assertMaxLength(pasted, 15_000, "jobDescription");
     assertMaxLength(args.tailoringLevel, 50, "tailoringLevel");
 
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
     await enforceAISecurityGate(ctx, identity.subject);
 
+    // No job link or description means a free polish, decided here and not by the client
+    const hasJob = Boolean(jobUrl || pasted);
+
     // SUBSCRIPTION: Free users limited to 3 tailors/month
-    await ctx.runMutation(internal.subscriptions.checkAndIncrementUsage, {
-      clerkId: identity.subject,
-      feature: "resume_tailoring",
-    });
+    if (hasJob) {
+      await ctx.runMutation(internal.subscriptions.checkAndIncrementUsage, {
+        clerkId: identity.subject,
+        feature: "resume_tailoring",
+      });
+    }
 
     try {
-      // Scrape job description from URL
-      const fetchUrl = toPublicUrl(args.jobUrl);
-      validateExternalUrl(fetchUrl);
-      const response = await fetch(`https://r.jina.ai/${fetchUrl}`, {
-        headers: { "Accept": "text/plain" },
-      });
-      if (!response.ok) throw new Error(`Failed to fetch job URL (${response.status})`);
-      const jobDescription = (await response.text()).slice(0, 15_000);
-      if (jobDescription.length < 50) throw new Error("Could not extract content from this URL");
+      const record = await ctx.runQuery(api.resumes.get, { id: args.resumeId });
+      if (!record) throw new Error("Resume not found");
 
-      const resume = await ctx.runQuery(api.resumes.get, { id: args.resumeId });
-      if (!resume) throw new Error("Resume not found");
-
-      if (!resume.parsedData) {
+      if (!record.parsedData) {
         throw new Error(
           "This resume has no parsed data. Please create a resume using the Create tab first."
+        );
+      }
+      // Saved form entries and old scores are not resume content, so no prompt sees them
+      const { formInputs: _formInputs, scores: _scores, ...resume } = record.parsedData as Record<string, any>;
+
+      if (!hasJob) {
+        const polished = await polishResume(ctx, resume);
+        const tailored = mergePolish(resume, polished);
+        const [before, after] = await Promise.all([
+          judgeAndScore(ctx, resume, null),
+          judgeAndScore(ctx, tailored, null),
+        ]);
+        return {
+          tailored_resume: tailored,
+          insights: { key_changes: Array.isArray(polished?.key_changes) ? polished.key_changes : [] },
+          scores: buildScores("polish", before, await suggestRewrites(ctx, after), []),
+        };
+      }
+
+      let jobDescription = pasted;
+      if (!jobDescription) {
+        // Scrape job description from URL
+        const fetchUrl = toPublicUrl(jobUrl);
+        validateExternalUrl(fetchUrl);
+        const response = await fetch(`https://r.jina.ai/${fetchUrl}`, {
+          headers: { "Accept": "text/plain" },
+        });
+        jobDescription = response.ok ? (await response.text()).slice(0, 15_000) : "";
+      }
+      const requirements = jobDescription.length < 50 ? null : await extractRequirements(ctx, jobDescription);
+      if (!requirements) {
+        throw new ConvexError(
+          pasted
+            ? "That text doesn't read like a job description. Paste the full posting, including its requirements."
+            : "We couldn't read a job posting from that link. Paste the job description into the box instead."
         );
       }
 
@@ -220,9 +262,6 @@ export const tailor = action({
     "education": [{ "degree": "Bachelor's", "field": "Computer Science", "institution": "", "location": "", "dates": "", "gpa": "" }]
   },
   "insights": {
-    "combined_score": 85,
-    "ats_score": 80,
-    "readability_score": 90,
     "key_changes": ["change 1", "change 2"],
     "ats_keywords_added": ["keyword1", "keyword2"],
     "recommendations": [
@@ -291,8 +330,6 @@ ATS OPTIMIZATION (without fabrication):
 - Use the EXACT phrasing from the job description, not synonyms. ATS systems perform literal string matching. If the JD says "cross-functional collaboration", use that exact phrase — not "working across teams".
 - For ats_keywords_added: list existing skills and terms from the resume that are relevant to this job. These are keywords HIGHLIGHTED as relevant, not keywords you invented.
 
-The combined_score is the weighted average of ats_score and readability_score.
-
 Career Development Roadmap Rules:
 Return EXACTLY 3 recommendations — one of each type: course, project, certification. Each must be THE SINGLE HIGHEST-LEVERAGE action in its category — the one thing that, if completed, would most dramatically increase the candidate's chances of landing THIS specific role.
 
@@ -310,14 +347,14 @@ Return only the JSON object, no markdown.`,
           },
           {
             role: "user",
-            content: `Resume:\n${JSON.stringify(resume.parsedData, null, 2)}\n\nJob Description:\n${jobDescription}`,
+            content: `Resume:\n${JSON.stringify(resume, null, 2)}\n\nJob Description:\n${jobDescription}`,
           },
         ],
         { model: "gpt-4o-mini", temperature: 0.3, costCtx: ctx }
       );
 
       // Awards and interests must survive tailoring unchanged (reordering allowed)
-      const origSkills = resume.parsedData.skills || {};
+      const origSkills: any = resume.skills || {};
       const tailored = result?.tailored_resume;
       if (tailored) {
         for (const key of ["honors_awards", "interests"]) {
@@ -332,7 +369,7 @@ Return only the JSON object, no markdown.`,
         }
 
         // Education bullets (GPA, academic honours) are facts: copy them back by position
-        const origEdu = resume.parsedData.education || [];
+        const origEdu = resume.education || [];
         if (Array.isArray(tailored.education) && tailored.education.length === origEdu.length) {
           tailored.education = tailored.education.map((edu: any, i: number) =>
             origEdu[i]?.achievements?.length ? { ...edu, achievements: origEdu[i].achievements } : edu
@@ -340,13 +377,22 @@ Return only the JSON object, no markdown.`,
         }
       }
 
-      return result;
+      if (!tailored) throw new Error("AI returned an invalid response. Please try again.");
+      const [before, after] = await Promise.all([
+        judgeAndScore(ctx, resume, requirements),
+        judgeAndScore(ctx, tailored, requirements),
+      ]);
+
+      const swaps = findSwaps(resume, tailored, before, after);
+      return { ...result, scores: buildScores("job", before, await suggestRewrites(ctx, after), swaps) };
     } catch (err) {
       // Give the credit back so a failed request does not use up the free quota
-      await ctx.runMutation(internal.subscriptions.refundUsage, {
-        clerkId: identity.subject,
-        feature: "resume_tailoring",
-      });
+      if (hasJob) {
+        await ctx.runMutation(internal.subscriptions.refundUsage, {
+          clerkId: identity.subject,
+          feature: "resume_tailoring",
+        });
+      }
       throw err;
     }
   },

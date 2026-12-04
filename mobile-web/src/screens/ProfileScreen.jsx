@@ -45,6 +45,7 @@ function ProfileScreen() {
   const { tailoring, tailorResult, tailorError, originalResumeData, startTailor, clearTailorResult } = useContext(TailoringContext);
   const [selectedResume, setSelectedResume] = useState('');
   const [jobUrl, setJobUrl] = useState('');
+  const [jobText, setJobText] = useState('');
   const [suggestions, setSuggestions] = useState([]);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
   const [tailorTip, setTailorTip] = useState(0);
@@ -236,9 +237,9 @@ function ProfileScreen() {
 
   const handleTailor = (e) => {
     e.preventDefault();
-    if (!selectedResume || !jobUrl.trim()) return;
+    if (!selectedResume) return;
     const resume = resumes.find((r) => r._id === selectedResume);
-    startTailor(selectedResume, jobUrl.trim(), resume?.parsedData || null);
+    startTailor(selectedResume, jobUrl.trim(), jobText.trim(), resume?.parsedData || null);
   };
 
   // Cycle tips while tailoring is in progress (cleanup on unmount or when tailoring ends)
@@ -604,12 +605,8 @@ function ProfileScreen() {
             <div ref={tailorResultRef}>
               {/* Score summary */}
               <div className="card">
-                <div className="card-title">Tailoring Complete</div>
-                <ScoreDisplay
-                  combinedScore={tailorResult.insights?.combined_score || tailorResult.insights?.match_score || 85}
-                  atsScore={tailorResult.insights?.ats_score || '—'}
-                  readabilityScore={tailorResult.insights?.readability_score || '—'}
-                />
+                <div className="card-title">{tailorResult.scores?.mode === 'polish' ? 'Polish Complete' : 'Tailoring Complete'}</div>
+                <ScoreDisplay scores={tailorResult.scores} />
               </div>
 
               {/* Key changes explanation */}
@@ -790,7 +787,7 @@ function ProfileScreen() {
                 <div className="card">
                   <div className="card-title">Your Tailored Resume</div>
                   <p style={{ color: '#059669', fontSize: '14px', margin: '0 0 16px 0' }}>
-                    All suggestions reviewed. Here is your final tailored resume.
+                    Here is your final resume.
                   </p>
 
                   {tailorResult.tailored_resume.personal_info && (
@@ -882,8 +879,8 @@ function ProfileScreen() {
                       onClick={async () => {
                         try {
                           await createResume({
-                            title: `Tailored — ${new Date().toLocaleDateString()}`,
-                            parsedData: tailorResult.tailored_resume,
+                            title: `${tailorResult.scores?.mode === 'polish' ? 'Polished' : 'Tailored'} — ${new Date().toLocaleDateString()}`,
+                            parsedData: { ...tailorResult.tailored_resume, scores: tailorResult.scores },
                           });
                           setActiveTab('resumes');
                           setSearchParams({ tab: 'resumes' });
@@ -946,11 +943,13 @@ function ProfileScreen() {
                   </div>
 
                   <p style={{ fontSize: '13px', color: '#64748B', margin: '0 0 12px 0', padding: '0 4px' }}>
-                    If your resume has more than 3 experiences or projects, the AI will select the top 3 most relevant for the job.
+                    {jobUrl.trim() || jobText.trim()
+                      ? 'If your resume has more than 3 experiences or projects, the AI will select the top 3 most relevant for the job.'
+                      : 'Without a job, your whole resume is polished and scored for strength. This is free.'}
                   </p>
 
                   <div className="card">
-                    <div className="card-title">Job URL</div>
+                    <div className="card-title">Job (optional)</div>
                     {appliedJobOptions.length > 0 && (
                       <div style={{
                         maxHeight: '180px',
@@ -983,13 +982,15 @@ function ProfileScreen() {
                       placeholder="Paste job posting URL (e.g. LinkedIn, Indeed)..."
                       value={jobUrl}
                       onChange={(e) => setJobUrl(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && selectedResume && jobUrl.trim()) {
-                          e.preventDefault();
-                          e.target.form.requestSubmit();
-                        }
-                      }}
-                      required
+                    />
+                    <textarea
+                      className="form-textarea"
+                      placeholder="Or paste the job description here (used instead of the link)"
+                      value={jobText}
+                      onChange={(e) => setJobText(e.target.value)}
+                      maxLength={15000}
+                      rows={5}
+                      style={{ marginTop: '8px' }}
                     />
                   </div>
 
@@ -1007,9 +1008,9 @@ function ProfileScreen() {
                   <button
                     type="submit"
                     className="btn btn-primary"
-                    disabled={!selectedResume || !resumes.find(r => r._id === selectedResume)?.parsedData || !canTailor}
+                    disabled={!selectedResume || !resumes.find(r => r._id === selectedResume)?.parsedData || (!canTailor && Boolean(jobUrl.trim() || jobText.trim()))}
                   >
-                    Tailor Resume
+                    {jobUrl.trim() || jobText.trim() ? 'Tailor Resume' : 'Polish Resume'}
                   </button>
                 </form>
               )}

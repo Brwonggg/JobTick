@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation } from 'convex/react';
 import { api } from '../../convex/_generated/api';
+import ScoreDisplay from './ScoreDisplay';
 import exportResumePdf from '../utils/exportResumePdf';
 import { useErrorToast } from '../hooks/useErrorToast';
 import { skillLabel, skillsHeading, orderedSkillEntries, normalizeSkills } from '../utils/skillSections';
@@ -158,6 +159,13 @@ function ResumeViewer({ resume, onUpdate, onClose, onExportPdf }) {
       {isEmpty && (
         <div className="card" style={{ textAlign: 'center', color: '#64748B', marginTop: '24px' }}>
           <p>This resume has no content yet. Upload or create a resume to get started.</p>
+        </div>
+      )}
+
+      {localData.scores && (
+        <div className="card">
+          <div className="card-title">Score when saved</div>
+          <ScoreDisplay scores={localData.scores} single />
         </div>
       )}
 
