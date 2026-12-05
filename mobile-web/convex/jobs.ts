@@ -2,8 +2,8 @@ import { v } from "convex/values";
 import { mutation, query, action, internalMutation } from "./_generated/server";
 import { assertMaxLength, assertNumberBounds } from "./lib/validators";
 import { rateLimiter } from "./lib/rateLimits";
-import { enforceLifetimeLimit } from "./lib/usageLimits";
-import { getEffectiveTier } from "./subscriptions";
+import { enforceStorageLimit } from "./lib/limits";
+import { canSee, viewerId } from "./lib/jobAccess";
 
 
 // ---- Queries ----
@@ -20,6 +20,13 @@ export const list = query({
     assertMaxLength(args.search, 200, "search");
     assertNumberBounds(args.limit, 1, 100, "limit");
 
+    // Filtered inside the query, so other people's jobs do not use up the limit
+    const userId = await viewerId(ctx);
+    const visible = (q: any) =>
+      userId
+        ? q.or(q.neq(q.field("source"), "manual"), q.eq(q.field("ownerId"), userId))
+        : q.neq(q.field("source"), "manual");
+
     let jobs;
 
     if (args.search) {
@@ -29,12 +36,14 @@ export const list = query({
         .withSearchIndex("search_title", (q) =>
           q.search("title", args.search!)
         )
+        .filter(visible)
         .take(args.limit ?? 50);
       const byCompany = await ctx.db
         .query("jobs")
         .withSearchIndex("search_company", (q) =>
           q.search("company", args.search!)
         )
+        .filter(visible)
         .take(args.limit ?? 50);
       // Merge and deduplicate
       const seen = new Set<string>();
@@ -48,6 +57,7 @@ export const list = query({
         .query("jobs")
         .withIndex("by_isActive", (q) => q.eq("isActive", true))
         .order("desc")
+        .filter(visible)
         .take(args.limit ?? 50);
     }
 
@@ -63,7 +73,8 @@ export const get = query({
   args: { id: v.id("jobs") },
   returns: v.any(),
   handler: async (ctx, args) => {
-    return await ctx.db.get(args.id);
+    const job = await ctx.db.get(args.id);
+    return canSee(job, await viewerId(ctx)) ? job : null;
   },
 });
 
@@ -88,7 +99,7 @@ export const getBookmarked = query({
     const jobs = await Promise.all(
       bookmarks.map((b) => ctx.db.get(b.jobId))
     );
-    return jobs.filter(Boolean);
+    return jobs.filter((j) => canSee(j, user._id));
   },
 });
 
@@ -129,6 +140,8 @@ export const bookmark = mutation({
       .withIndex("by_clerkId", (q) => q.eq("clerkId", identity.subject))
       .unique();
     if (!user) throw new Error("User not found");
+
+    if (!canSee(await ctx.db.get(args.jobId), user._id)) throw new Error("Job not found");
 
     // Prevent duplicates
     const existing = await ctx.db
@@ -181,6 +194,12 @@ export const updateJob = mutation({
     sourceUrl: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    // SECURITY: Input length validation (these fields reach AI prompts)
+    for (const field of ["jobType", "salaryRange", "location", "title", "company"] as const) {
+      assertMaxLength(args[field], 200, field);
+    }
+    assertMaxLength(args.sourceUrl, 2_000, "sourceUrl");
+
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
 
@@ -192,7 +211,7 @@ export const updateJob = mutation({
 
     // Only allow modifying manual jobs where the user has an application
     const job = await ctx.db.get(args.id);
-    if (!job) throw new Error("Job not found");
+    if (!job || !canSee(job, user._id)) throw new Error("Job not found");
     if (job.source !== "manual") throw new Error("Cannot modify scraped jobs");
 
     const app = await ctx.db
@@ -221,9 +240,13 @@ export const createManualJob = mutation({
   handler: async (ctx) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
+    await rateLimiter.limit(ctx, "createApplication", { key: identity.subject, throws: true });
+    const ownerId = await viewerId(ctx);
+    if (!ownerId) throw new Error("User not found");
 
     const now = Date.now();
     return await ctx.db.insert("jobs", {
+      ownerId: ownerId as any,
       externalId: `manual-${now}-${Math.random().toString(36).slice(2, 8)}`,
       source: "manual",
       title: "",
@@ -251,11 +274,12 @@ export const createManualJobWithApplication = mutation({
     if (!user) throw new Error("User not found");
 
     await rateLimiter.limit(ctx, "createApplication", { key: identity.subject, throws: true });
-    await enforceLifetimeLimit(ctx, user._id, getEffectiveTier(user), "applications", "applications");
+    await enforceStorageLimit(ctx, user._id, "applications");
 
     const now = Date.now();
 
     const jobId = await ctx.db.insert("jobs", {
+      ownerId: user._id,
       externalId: `manual-${now}-${Math.random().toString(36).slice(2, 8)}`,
       source: "manual",
       title: "",
@@ -283,6 +307,7 @@ export const upsertJob = internalMutation({
   args: {
     externalId: v.string(),
     source: v.string(),
+    ownerId: v.optional(v.id("users")),
     title: v.string(),
     company: v.string(),
     location: v.optional(v.string()),
@@ -394,14 +419,40 @@ export const fixLocations = internalMutation({
   },
 });
 
+// One-off: give manual jobs saved before owners existed to the one user who uses them
+export const backfillOwners = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const links = [
+      ...(await ctx.db.query("applications").collect()),
+      ...(await ctx.db.query("bookmarks").collect()),
+    ];
+    let owned = 0;
+    let deactivated = 0;
+    for (const job of await ctx.db.query("jobs").collect()) {
+      if (job.source !== "manual" || job.ownerId) continue;
+      const owners = [...new Set(links.filter((l) => l.jobId === job._id).map((l) => l.userId))];
+      if (owners.length === 1 && (await ctx.db.get(owners[0]))) {
+        await ctx.db.patch(job._id, { ownerId: owners[0] });
+        owned++;
+      } else if (job.isActive) {
+        await ctx.db.patch(job._id, { isActive: false });
+        deactivated++;
+      }
+    }
+    return { owned, deactivated };
+  },
+});
+
 // ---- Queries (by IDs) ----
 
 export const getByIds = query({
   args: { ids: v.array(v.id("jobs")) },
   returns: v.array(v.any()),
   handler: async (ctx, args) => {
+    const userId = await viewerId(ctx);
     const jobs = await Promise.all(args.ids.map((id) => ctx.db.get(id)));
-    return jobs.filter(Boolean);
+    return jobs.filter((j) => canSee(j, userId));
   },
 });
 
@@ -462,7 +513,7 @@ export const getMatch = query({
     }
 
     const job = await ctx.db.get(args.jobId);
-    if (!job) return null;
+    if (!job || !canSee(job, user._id)) return null;
 
     const jobSkills = job.skills ?? [];
     if (!jobSkills.length || !userSkills.length) {

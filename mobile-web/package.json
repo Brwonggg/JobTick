@@ -5,9 +5,7 @@
   "private": true,
   "dependencies": {
     "@clerk/clerk-react": "^5.61.1",
-    "@convex-dev/polar": "^0.8.1",
     "@convex-dev/rate-limiter": "^0.3.2",
-    "@polar-sh/checkout": "^0.2.0",
     "@sentry/react": "^10.45.0",
     "@sentry/vite-plugin": "^5.1.1",
     "convex": "^1.32.0",

@@ -312,23 +312,6 @@
   color: var(--text);
 }
 
-.settings-tier-badge {
-  font-size: 12px;
-  font-weight: 600;
-  padding: 3px 10px;
-  border-radius: 20px;
-}
-
-.settings-tier-badge.free {
-  background: var(--bg-subtle);
-  color: var(--text-secondary);
-}
-
-.settings-tier-badge.pro {
-  background: #F0FDF4;
-  color: #16A34A;
-}
-
 .settings-unlimited-msg {
   font-size: 14px;
   color: var(--text-secondary);
@@ -384,43 +367,6 @@
 
 .settings-usage-fill.depleted {
   background: #DC2626;
-}
-
-.settings-upgrade-section {
-  text-align: center;
-}
-
-.settings-upgrade-text {
-  font-size: 14px;
-  color: var(--text-secondary);
-  margin-bottom: 12px;
-}
-
-.settings-interval-toggle {
-  display: inline-flex;
-  background: var(--bg-secondary, #f3f4f6);
-  border-radius: 8px;
-  padding: 3px;
-  margin-bottom: 14px;
-  gap: 2px;
-}
-
-.settings-interval-btn {
-  padding: 6px 18px;
-  border: none;
-  border-radius: 6px;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  background: transparent;
-  color: var(--text-secondary, #6b7280);
-  transition: all 0.2s ease;
-}
-
-.settings-interval-btn.active {
-  background: #fff;
-  color: var(--text-primary, #111827);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
 .settings-btn {
@@ -483,7 +429,6 @@
 .settings-btn-secondary:hover:not(:disabled) {
   background: var(--border);
 }
-
 
 /* Legacy top-nav classes kept for landing page if needed */
 .top-nav {
@@ -2090,24 +2035,6 @@
   font-weight: 500;
   color: var(--text);
   font-size: 14px;
-}
-
-.subscription-badge {
-  display: inline-block;
-  padding: 6px 14px;
-  border-radius: var(--radius-sm);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.subscription-badge.free {
-  background: var(--bg-subtle);
-  color: var(--text-secondary);
-}
-
-.subscription-badge.premium {
-  background: #FFFBEB;
-  color: #92400E;
 }
 
 /* ============================================
@@ -3732,7 +3659,6 @@
   50% { transform: translate(20px, -30px) scale(1.04); }
 }
 
-
 .landing-hero {
   text-align: center;
   padding: clamp(140px, 16vw, 200px) 32px clamp(80px, 10vw, 120px);
@@ -5272,7 +5198,6 @@
   position: relative;
 }
 
-
 .notes-input {
   width: 100%;
   border: 1px solid #3B82F6;
@@ -6180,228 +6105,13 @@
   margin-top: 4px;
 }
 
-/* ============================================
-   UPGRADE PROMPT
-   ============================================ */
-
-.upgrade-prompt {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding: 24px;
-  background: linear-gradient(135deg, var(--blue-100) 0%, var(--white) 100%);
-  border: 1px solid var(--accent-border);
-  border-radius: var(--radius-lg);
-  text-align: center;
-}
-
-.upgrade-prompt-icon {
-  color: var(--accent);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  background: var(--accent-bg);
-  border-radius: 50%;
-}
-
-.upgrade-prompt-text {
-  margin: 0;
-  font-size: 14px;
-  color: var(--text-secondary);
-  line-height: 1.5;
-}
-
-.upgrade-prompt-remaining {
-  margin: 0;
-  font-size: 12px;
-  color: var(--text-muted);
-}
-
-.upgrade-prompt-btn {
-  position: relative;
-  overflow: hidden;
-  padding: 8px 22px;
-  background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 40%, #16213e 70%, #0f3460 100%);
-  color: white;
-  border: none;
-  border-radius: var(--radius-pill);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.3px;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: box-shadow 0.3s ease, transform 0.2s ease;
-  box-shadow: 0 2px 8px rgba(15, 52, 96, 0.3);
-}
-
-.upgrade-prompt-btn::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 60%;
-  height: 100%;
-  background: linear-gradient(
-    105deg,
-    transparent 20%,
-    rgba(255, 255, 255, 0.12) 40%,
-    rgba(255, 255, 255, 0.25) 50%,
-    rgba(255, 255, 255, 0.12) 60%,
-    transparent 80%
-  );
-  animation: bannerShimmer 3s ease-in-out infinite;
-  pointer-events: none;
-}
-
-.upgrade-prompt-btn:hover {
-  box-shadow: 0 4px 16px rgba(15, 52, 96, 0.5), 0 0 12px rgba(99, 140, 255, 0.15);
-  transform: translateY(-1px);
-}
-
-.upgrade-prompt-inline-btn,
-.upgrade-prompt-btn {
-  font-family: 'Roboto', sans-serif;
-}
-
-.upgrade-prompt-inline {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  background: var(--blue-100);
-  border: 1px solid var(--accent-border);
-  border-radius: var(--radius);
-  font-size: 12px;
-}
-
-.upgrade-prompt-inline-text {
-  color: var(--text-secondary);
-  flex: 1;
-}
-
-.upgrade-prompt-inline-btn {
-  position: relative;
-  overflow: hidden;
-  padding: 4px 14px;
-  background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 40%, #16213e 70%, #0f3460 100%);
-  color: white;
-  border: none;
-  border-radius: var(--radius-pill);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.3px;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: box-shadow 0.3s ease, transform 0.2s ease;
-  box-shadow: 0 1px 6px rgba(15, 52, 96, 0.25);
-}
-
-.upgrade-prompt-inline-btn::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 60%;
-  height: 100%;
-  background: linear-gradient(
-    105deg,
-    transparent 20%,
-    rgba(255, 255, 255, 0.12) 40%,
-    rgba(255, 255, 255, 0.25) 50%,
-    rgba(255, 255, 255, 0.12) 60%,
-    transparent 80%
-  );
-  animation: bannerShimmer 3s ease-in-out infinite;
-  pointer-events: none;
-}
-
-.upgrade-prompt-inline-btn:hover {
-  box-shadow: 0 3px 12px rgba(15, 52, 96, 0.45), 0 0 8px rgba(99, 140, 255, 0.12);
-  transform: translateY(-1px);
-}
-
-/* Upgrade Banner (full-width, top of page for free users) */
-.upgrade-banner {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  padding: 10px 24px;
-  margin-left: var(--sidebar-width);
-  background: linear-gradient(135deg, var(--blue-100) 0%, var(--white) 100%);
-  border-bottom: 1px solid var(--accent-border);
-  font-size: 13px;
-}
-
-.upgrade-banner-text {
-  color: var(--text-secondary);
-}
-
-.upgrade-banner-btn {
-  position: relative;
-  overflow: hidden;
-  padding: 8px 22px;
-  background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 40%, #16213e 70%, #0f3460 100%);
-  color: white;
-  border: none;
-  border-radius: var(--radius-pill);
-  font-family: 'Roboto', sans-serif;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.3px;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: box-shadow 0.3s ease, transform 0.2s ease;
-  box-shadow: 0 2px 8px rgba(15, 52, 96, 0.3);
-}
-
-.upgrade-banner-btn::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 60%;
-  height: 100%;
-  background: linear-gradient(
-    105deg,
-    transparent 20%,
-    rgba(255, 255, 255, 0.12) 40%,
-    rgba(255, 255, 255, 0.25) 50%,
-    rgba(255, 255, 255, 0.12) 60%,
-    transparent 80%
-  );
-  animation: bannerShimmer 3s ease-in-out infinite;
-  pointer-events: none;
+@media (max-width: 768px) {
+  .apply-compact-header { align-items: flex-start; }
 }
 
 @keyframes bannerShimmer {
   0% { left: -100%; }
   100% { left: 200%; }
-}
-
-.upgrade-banner-btn:hover {
-  box-shadow: 0 4px 16px rgba(15, 52, 96, 0.5), 0 0 12px rgba(99, 140, 255, 0.15);
-  transform: translateY(-1px);
-}
-
-.upgrade-banner-btn:disabled {
-  opacity: 0.6;
-  cursor: default;
-  transform: none;
-  box-shadow: none;
-}
-
-@media (max-width: 768px) {
-  .upgrade-banner {
-    margin-left: 0;
-    flex-direction: column;
-    gap: 8px;
-    text-align: center;
-  }
-  .apply-compact-header { align-items: flex-start; }
 }
 
 /* ============================================
@@ -6647,4 +6357,21 @@
 @media (prefers-reduced-motion: no-preference) {
   .repo-card { transition-property: background-color, border-color, opacity, scale; transition-duration: 150ms; transition-timing-function: ease-out; }
   .repo-card:not(:has(input:disabled)):active { scale: 0.96; }
+}
+
+/* AI credits */
+.credits-bar {
+  padding: 6px 16px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+}
+.credits-bar-blocked {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+.ai-cost {
+  font-weight: 400;
+  opacity: 0.85;
 }

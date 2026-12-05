@@ -1,8 +1,19 @@
+import { ConvexError } from "convex/values";
+
 /**
  * Runtime input validation helpers for Convex handlers.
  * Convex v.string() doesn't support max length natively,
  * so we validate at the start of each handler.
  */
+
+export const MAX_PROMPT_RESUME = 30_000;
+
+/** A stored resume may be far larger than anything we are willing to send to the AI */
+export function assertResumeSize(resume: unknown): void {
+  if (JSON.stringify(resume).length > MAX_PROMPT_RESUME) {
+    throw new ConvexError("This resume is too long for the AI tools. Shorten it and try again.");
+  }
+}
 
 export function assertMaxLength(
   value: string | undefined,
@@ -10,7 +21,7 @@ export function assertMaxLength(
   fieldName: string
 ): void {
   if (value !== undefined && value.length > maxLen) {
-    throw new Error(
+    throw new ConvexError(
       `${fieldName} exceeds maximum length of ${maxLen} characters`
     );
   }

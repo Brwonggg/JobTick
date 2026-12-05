@@ -4,7 +4,9 @@ import { v } from "convex/values";
 import { action } from "./_generated/server";
 import { api, internal } from "./_generated/api";
 import { chatCompletionJSON } from "./lib/openai";
-import { enforceAISecurityGate } from "./lib/securityGate";
+import { withCredits } from "./lib/gate";
+import { assertResumeSize } from "./lib/validators";
+import { INTERVIEW_PREP } from "./lib/shapes";
 
 const SYSTEM_PROMPT = `You are an expert interview coach. Given a candidate's resume (and optionally a target job), generate personalized interview preparation material. Return JSON with this exact structure:
 
@@ -60,17 +62,14 @@ export const generate = action({
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
-    await enforceAISecurityGate(ctx, identity.subject);
 
-    // SUBSCRIPTION: Free users limited to 1 interview prep/month
-    await ctx.runMutation(internal.subscriptions.checkAndIncrementUsage, {
-      clerkId: identity.subject,
-      feature: "interview_prep",
-    });
-
-    try {
+    return await withCredits(ctx, "interview_prep", async (meter) => {
       const resume = await ctx.runQuery(api.resumes.get, { id: args.resumeId });
       if (!resume?.parsedData) throw new Error("Resume has no parsed data. Please upload or create a resume first.");
+
+      // Saved form entries and old scores are not resume content
+      const { formInputs: _formInputs, scores: _scores, ...content } = resume.parsedData as Record<string, any>;
+      assertResumeSize(content);
 
       let jobContext = "";
       let company = "";
@@ -78,9 +77,9 @@ export const generate = action({
       if (args.jobId) {
         const job = await ctx.runQuery(api.jobs.get, { id: args.jobId });
         if (job) {
-          company = job.company || "";
-          title = job.title || "";
-          jobContext = `\n\nTarget Job:\nTitle: ${job.title}\nCompany: ${job.company}\nDescription: ${(job.description || "").slice(0, 3000)}\nSkills: ${job.skills?.join(", ") || "N/A"}`;
+          company = (job.company || "").slice(0, 200);
+          title = (job.title || "").slice(0, 200);
+          jobContext = `\n\nTarget Job:\nTitle: ${title}\nCompany: ${company}\nDescription: ${(job.description || "").slice(0, 3000)}\nSkills: ${job.skills?.join(", ").slice(0, 1000) || "N/A"}`;
         }
       }
 
@@ -105,10 +104,10 @@ export const generate = action({
           { role: "system", content: SYSTEM_PROMPT },
           {
             role: "user",
-            content: `Resume:\n${JSON.stringify(resume.parsedData)}${jobContext}${researchContext}`,
+            content: `Resume:\n${JSON.stringify(content)}${jobContext}${researchContext}`,
           },
         ],
-        { model: "gpt-4o-mini", temperature: 0.4, costCtx: ctx }
+        { model: "gpt-4o-mini", temperature: 0.4, meter, shape: INTERVIEW_PREP }
       );
 
       // Persist prep session for cross-device access
@@ -120,13 +119,6 @@ export const generate = action({
       });
 
       return result;
-    } catch (err) {
-      // Give the credit back so a failed request does not use up the free quota
-      await ctx.runMutation(internal.subscriptions.refundUsage, {
-        clerkId: identity.subject,
-        feature: "interview_prep",
-      });
-      throw err;
-    }
+    });
   },
 });

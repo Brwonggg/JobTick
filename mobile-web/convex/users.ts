@@ -1,10 +1,10 @@
 import { v } from "convex/values";
 import { mutation, query, internalMutation } from "./_generated/server";
 import { assertMaxLength, assertMaxJsonSize } from "./lib/validators";
+import { verifiedEmail } from "./lib/identity";
 
 export const getOrCreateUser = mutation({
   args: {
-    email: v.string(),
     dateOfBirth: v.optional(v.string()),
     userType: v.optional(
       v.union(
@@ -17,7 +17,6 @@ export const getOrCreateUser = mutation({
   returns: v.id("users"),
   handler: async (ctx, args) => {
     // SECURITY: Input length validation
-    assertMaxLength(args.email, 320, "email");
     assertMaxLength(args.dateOfBirth, 10, "dateOfBirth");
 
     const identity = await ctx.auth.getUserIdentity();
@@ -30,16 +29,24 @@ export const getOrCreateUser = mutation({
       .withIndex("by_clerkId", (q) => q.eq("clerkId", clerkId))
       .unique();
 
-    if (existing) return existing._id;
+    // SECURITY: never take the email from the browser, it decides which account you get
+    const email = verifiedEmail(identity);
+    const byEmail = email
+      ? await ctx.db
+          .query("users")
+          .withIndex("by_email", (q) => q.eq("email", email))
+          .first()
+      : null;
 
-    // Fallback: if same email exists under a different clerkId, merge accounts
-    // This handles sign-in via different methods (e.g. email vs Google) for the same person
-    const email = (args.email || identity.email || "").toLowerCase().trim();
+    if (existing) {
+      if (email && existing.email !== email && !byEmail) {
+        await ctx.db.patch(existing._id, { email, updatedAt: Date.now() });
+      }
+      return existing._id;
+    }
+
+    // Same verified email under a different clerkId (e.g. email vs Google sign-in): same person
     if (email) {
-      const byEmail = await ctx.db
-        .query("users")
-        .withIndex("by_email", (q) => q.eq("email", email))
-        .unique();
       if (byEmail) {
         await ctx.db.patch(byEmail._id, { clerkId, updatedAt: Date.now() });
         return byEmail._id;
@@ -52,7 +59,6 @@ export const getOrCreateUser = mutation({
       email,
       dateOfBirth: args.dateOfBirth,
       userType: args.userType ?? "student",
-      subscriptionTier: "free",
       preferences: {},
       createdAt: now,
       updatedAt: now,
@@ -98,7 +104,6 @@ export const getOrCreateUserInternal = internalMutation({
       clerkId,
       email,
       userType: "student",
-      subscriptionTier: "free",
       preferences: {},
       createdAt: now,
       updatedAt: now,
@@ -119,28 +124,15 @@ export const getCurrentUser = query({
   },
 });
 
-// Internal mutation called from Polar webhook to update subscription tier
-export const updateSubscriptionTier = internalMutation({
-  args: {
-    email: v.string(),
-    subscriptionTier: v.union(v.literal("free"), v.literal("premium")),
-  },
-  handler: async (ctx, args) => {
-    const email = args.email.toLowerCase().trim();
-    const user = await ctx.db
-      .query("users")
-      .withIndex("by_email", (q) => q.eq("email", email))
-      .unique();
-
-    if (!user) {
-      console.error(`User not found for email: ${args.email}`);
-      return;
+// One-off: clear the old plan fields. Once run everywhere, remove them from the schema.
+export const clearPlanFields = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const users = await ctx.db.query("users").collect();
+    for (const user of users) {
+      await ctx.db.patch(user._id, { subscriptionTier: undefined, devTestingFree: undefined });
     }
-
-    await ctx.db.patch(user._id, {
-      subscriptionTier: args.subscriptionTier,
-      updatedAt: Date.now(),
-    });
+    return users.length;
   },
 });
 
@@ -150,8 +142,8 @@ export const deleteUserAndData = internalMutation({
   handler: async (ctx, args) => {
     const tables = [
       "resumes", "applications", "bookmarks", "outcomeTracking",
-      "resumeFeedback", "interviewScripts", "usageTracking", "dailyCompletions",
-      "interviewPrepSessions",
+      "resumeFeedback", "interviewScripts", "dailyCompletions",
+      "interviewPrepSessions", "aiCredits",
     ] as const;
 
     for (const table of tables) {
@@ -163,6 +155,12 @@ export const deleteUserAndData = internalMutation({
         await ctx.db.delete(record._id);
       }
     }
+
+    const ownJobs = await ctx.db
+      .query("jobs")
+      .withIndex("by_ownerId", (q) => q.eq("ownerId", args.userId))
+      .collect();
+    for (const job of ownJobs) await ctx.db.delete(job._id);
 
     await ctx.db.delete(args.userId);
   },
@@ -191,7 +189,6 @@ export const mergeDuplicateUsers = internalMutation({
     ] as const;
     // Tables with compound indexes (first field is still userId)
     const COMPOUND_INDEXES: Array<{ table: string; index: string }> = [
-      { table: "usageTracking", index: "by_userId_feature" },
       { table: "dailyCompletions", index: "by_userId_date" },
     ];
 
@@ -224,6 +221,11 @@ export const mergeDuplicateUsers = internalMutation({
             await ctx.db.patch(record._id, { userId: survivor._id } as any);
           }
         }
+        const jobs = await ctx.db
+          .query("jobs")
+          .withIndex("by_ownerId", (q) => q.eq("ownerId", dup._id))
+          .collect();
+        for (const job of jobs) await ctx.db.patch(job._id, { ownerId: survivor._id });
         await ctx.db.delete(dup._id);
         mergedCount++;
       }

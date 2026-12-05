@@ -1,8 +1,6 @@
 import { useMemo, useState, useEffect } from 'react';
 import { useQuery } from 'convex/react';
 import { api } from '../../convex/_generated/api';
-import { useSubscription } from '../hooks/useSubscription';
-import UpgradePrompt from '../components/UpgradePrompt';
 
 /* ── palette ── */
 const PALETTE = {
@@ -78,7 +76,6 @@ function layoutRow(items, width, refTotal) {
 }
 
 function AnalyticsScreen() {
-  const { isPremium, canUseAnalytics, isLoading: subLoading } = useSubscription();
   const applicationsQuery = useQuery(api.applications.list);
   const applications = applicationsQuery ?? [];
   const loading = applicationsQuery === undefined;
@@ -226,23 +223,10 @@ function AnalyticsScreen() {
     return { desktop, mobile };
   }, [stats, total]);
 
-  if (loading || subLoading) {
+  if (loading) {
     return (
       <div className="screen" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
         <div className="loading"><div className="spinner"></div><p>Loading analytics...</p></div>
-      </div>
-    );
-  }
-
-  if (!canUseAnalytics) {
-    return (
-      <div className="screen screen-flex">
-        <div className="card card-compact" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '48px 24px' }}>
-          <UpgradePrompt
-            feature="Analytics"
-            message="Sankey diagram analytics and conversion rate stats are available on the Pro plan. Upgrade to visualize your application pipeline."
-          />
-        </div>
       </div>
     );
   }

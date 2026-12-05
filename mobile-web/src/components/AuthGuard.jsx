@@ -24,7 +24,7 @@ function AuthGuard({ children }) {
   useEffect(() => {
     if (isSignedIn && user) {
       const email = user.emailAddresses?.[0]?.emailAddress || '';
-      getOrCreateUser({ email }).catch(console.error);
+      getOrCreateUser({}).catch(console.error);
       Sentry.setUser({ id: user.id, email });
       if (posthog.__loaded) posthog.identify(user.id, { email });
     }

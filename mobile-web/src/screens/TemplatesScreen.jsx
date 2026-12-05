@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from 'react';
 import { useQuery, useAction } from 'convex/react';
 import { api as convexApi } from '../../convex/_generated/api';
 import exportResumePdf from '../utils/exportResumePdf';
+import { useErrorToast } from '../hooks/useErrorToast';
+import Cost from '../components/Cost';
 
 /* ── mobile detection hook (shared pattern) ── */
 function useIsMobile() {
@@ -222,6 +224,7 @@ function TemplatesScreen() {
   const [fillingTemplate, setFillingTemplate] = useState(null);
   const [placeholderValues, setPlaceholderValues] = useState({});
   const [polishing, setPolishing] = useState(false);
+  const { showErrorToast } = useErrorToast();
   const [selectedResumeId, setSelectedResumeId] = useState('');
   const [previewEmail, setPreviewEmail] = useState(null);
   const [copied, setCopied] = useState(false);
@@ -336,8 +339,9 @@ function TemplatesScreen() {
     try {
       const res = await polishEmail({ emailText: filled });
       filled = res.polished_text;
-    } catch {
-      // Use unpolished text if API fails
+    } catch (err) {
+      // Use unpolished text if API fails, and say why
+      showErrorToast(err.message);
     }
     setPolishing(false);
 
@@ -520,6 +524,7 @@ function TemplatesScreen() {
                   Open in Gmail
                 </>
               )}
+              {!polishing && <Cost tool="email_polish" />}
             </button>
           </div>
         </div>
