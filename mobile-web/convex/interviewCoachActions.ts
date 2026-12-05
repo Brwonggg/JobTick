@@ -2,9 +2,11 @@
 
 import { v } from "convex/values";
 import { action } from "./_generated/server";
-import { api, internal } from "./_generated/api";
+import { api } from "./_generated/api";
 import { chatCompletionJSON } from "./lib/openai";
-import { enforceAISecurityGate } from "./lib/securityGate";
+import { withCredits } from "./lib/gate";
+import { assertMaxLength } from "./lib/validators";
+import { ASSESSMENT } from "./lib/shapes";
 
 const ASSESS_SYSTEM_PROMPT = `You are an expert interview coach and recruiter. Assess a candidate's interview response and provide specific, actionable improvement suggestions.
 
@@ -69,18 +71,14 @@ export const assessResponse = action({
   },
   returns: v.any(),
   handler: async (ctx, args) => {
+    assertMaxLength(args.question, 1_000, "question");
+    assertMaxLength(args.response, 8_000, "response");
+    assertMaxLength(args.category, 50, "category");
+
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
 
-    await enforceAISecurityGate(ctx, identity.subject);
-
-    // SUBSCRIPTION: Free users limited to 3 coach assessments/month
-    await ctx.runMutation(internal.subscriptions.checkAndIncrementUsage, {
-      clerkId: identity.subject,
-      feature: "interview_coach",
-    });
-
-    try {
+    return await withCredits(ctx, "interview_coach", async (meter) => {
       // Gather optional resume context
       let resumeContext = "";
       if (args.resumeId) {
@@ -95,7 +93,7 @@ export const assessResponse = action({
       if (args.jobId) {
         const job = await ctx.runQuery(api.jobs.get, { id: args.jobId });
         if (job) {
-          jobContext = `\n\nTarget Job:\nTitle: ${job.title}\nCompany: ${job.company}\nDescription: ${(job.description || "").slice(0, 2000)}`;
+          jobContext = `\n\nTarget Job:\nTitle: ${job.title.slice(0, 200)}\nCompany: ${job.company.slice(0, 200)}\nDescription: ${(job.description || "").slice(0, 2000)}`;
         }
       }
 
@@ -124,17 +122,10 @@ export const assessResponse = action({
             content: `Question: ${args.question}\nCategory: ${args.category || "general"}\n\nCandidate's Response:\n${args.response}${resumeContext}${jobContext}${researchContext}`,
           },
         ],
-        { model: "gpt-4o-mini", temperature: 0.4, costCtx: ctx }
+        { model: "gpt-4o-mini", temperature: 0.4, meter, shape: ASSESSMENT }
       );
 
       return result;
-    } catch (err) {
-      // Give the credit back so a failed request does not use up the free quota
-      await ctx.runMutation(internal.subscriptions.refundUsage, {
-        clerkId: identity.subject,
-        feature: "interview_coach",
-      });
-      throw err;
-    }
+    });
   },
 });

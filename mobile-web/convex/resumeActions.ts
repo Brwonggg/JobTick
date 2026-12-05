@@ -1,11 +1,15 @@
 "use node";
 
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { action } from "./_generated/server";
 import { api, internal } from "./_generated/api";
 import { chatCompletionJSON } from "./lib/openai";
 import { assertMaxLength } from "./lib/validators";
-import { enforceAISecurityGate } from "./lib/securityGate";
+import { withCredits } from "./lib/gate";
+import { RESUME } from "./lib/shapes";
+
+const MAX_PDF_BYTES = 5 * 1024 * 1024;
+const MAX_PDF_TEXT = 20_000;
 
 export const uploadAndParse = action({
   args: {
@@ -20,11 +24,9 @@ export const uploadAndParse = action({
 
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
-    await enforceAISecurityGate(ctx, identity.subject);
+    await ctx.runQuery(internal.usage.checkStorage, { table: "resumes" });
 
-    // SUBSCRIPTION: AI PDF parsing is premium only
-    await ctx.runQuery(internal.subscriptions.enforcePremiumOnly, { clerkId: identity.subject });
-
+    return await withCredits(ctx, "pdf_parse", async (meter) => {
     // Fetch the uploaded file from Convex storage
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const fileUrl = await ctx.storage.getUrl(args.storageId as any);
@@ -32,6 +34,7 @@ export const uploadAndParse = action({
 
     const fileResponse = await fetch(fileUrl);
     const fileBuffer = await fileResponse.arrayBuffer();
+    if (fileBuffer.byteLength > MAX_PDF_BYTES) throw new ConvexError("That PDF is larger than 5 MB. Please upload a smaller file.");
 
     // Extract text from PDF using pdf-parse
     // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -47,6 +50,8 @@ export const uploadAndParse = action({
     if (!resumeText.trim()) {
       throw new Error("No text found in this PDF. Please use the Create tab instead.");
     }
+
+    if (resumeText.length > MAX_PDF_TEXT) throw new ConvexError("That PDF has too much text for a resume. Please upload a shorter one.");
 
     // Parse resume text into structured JSON using OpenAI
     const parsedData = await chatCompletionJSON(
@@ -65,7 +70,7 @@ Return only valid JSON. achievements should be arrays of strings.`,
         },
         { role: "user", content: resumeText },
       ],
-      { model: "gpt-4o-mini", temperature: 0, costCtx: ctx }
+      { model: "gpt-4o-mini", temperature: 0, maxTokens: 8_000, meter, shape: RESUME }
     );
 
     // Save resume with parsed data
@@ -77,5 +82,6 @@ Return only valid JSON. achievements should be arrays of strings.`,
     });
 
     return null;
+    });
   },
 });

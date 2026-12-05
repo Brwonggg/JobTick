@@ -3,9 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import { JobAddingContext } from '../App';
-import { useSubscription } from '../hooks/useSubscription';
 import { useErrorToast } from '../hooks/useErrorToast';
-import UpgradePrompt from '../components/UpgradePrompt';
+import Cost from '../components/Cost';
 
 const _pendingDeletes = new Set();
 
@@ -419,7 +418,6 @@ function TrackerRow({ app, job, index, isMobile, onStatusChange, onTypeChange, o
 }
 
 function HomeScreen() {
-  const { isPremium, canUseUrlParsing, canAddApplication, usage } = useSubscription();
   const { showErrorToast } = useErrorToast();
   const [deleteConfirm, setDeleteConfirm] = useState({ show: false, appId: null, jobTitle: '', company: '' });
 
@@ -628,7 +626,6 @@ function HomeScreen() {
         <div className="card-title" style={{ fontWeight: '600', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           Applied Jobs
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          {isPremium && (
             <div
               ref={conversionRef}
               className="conversion-popover-trigger"
@@ -667,7 +664,6 @@ function HomeScreen() {
                 </div>
               )}
             </div>
-          )}
           <button
             className="mobile-add-btn"
             onClick={handleAddManualRow}
@@ -733,23 +729,9 @@ function HomeScreen() {
                   onDeleteRequest={() => { setPendingManualRow(null); appCountBeforeAdd.current = null; abortManualAdd.current = true; }}
                 />
               )}
-              {!isPremium && usage?.applications && (
-                <tr>
-                  <td colSpan="11" style={{ padding: '8px 12px' }}>
-                    <UpgradePrompt
-                      feature="applications"
-                      remaining={usage.applications.remaining}
-                      limit={usage.applications.limit}
-                      compact
-                      lifetime
-                    />
-                  </td>
-                </tr>
-              )}
               <tr>
                 <td colSpan="11" style={{ padding: '0' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 12px' }}>
-                    {canUseUrlParsing ? (
                     <>
                     <input
                       type="url"
@@ -774,14 +756,9 @@ function HomeScreen() {
                         fontSize: '13px', fontWeight: '500', whiteSpace: 'nowrap',
                       }}
                     >
-                      {addingJob ? 'Adding...' : '+ Add'}
+                      {addingJob ? 'Adding...' : <>+ Add<Cost tool="job_link" /></>}
                     </button>
                     </>
-                    ) : (
-                      <span style={{ flex: 1, fontSize: '13px', color: 'var(--text-muted)', padding: '8px 0' }}>
-                        URL parsing is a Pro feature. <a href="/#pricing" style={{ color: 'var(--accent)' }}>Upgrade</a>
-                      </span>
-                    )}
                     <button
                       className="mobile-hide"
                       onClick={handleAddManualRow}

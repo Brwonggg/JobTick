@@ -41,9 +41,10 @@ function getFriendlyMessage(raw) {
 
   // Already user-friendly — pass through as-is
   if (
-    lower.includes('account has been suspended') ||
-    lower.includes('free plan limit') ||
-    lower.includes('requires a pro subscription') ||
+    lower.includes('credits') ||
+    lower.includes('ai tools') ||
+    lower.includes('limit of') ||
+    lower.includes('that pdf') ||
     lower.includes('ai service is not available') ||
     lower.includes('ai returned an invalid') ||
     lower.includes('ai features are temporarily') ||
@@ -59,7 +60,6 @@ function getFriendlyMessage(raw) {
     lower.includes('must be between') ||
     lower.includes('data is too large') ||
     lower.includes('cannot modify scraped') ||
-    lower.includes('upgrade to pro') ||
     lower.includes('please try again')
   ) {
     return msg;

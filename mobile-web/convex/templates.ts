@@ -4,7 +4,7 @@ import { v } from "convex/values";
 import { action } from "./_generated/server";
 import { chatCompletion } from "./lib/openai";
 import { assertMaxLength } from "./lib/validators";
-import { enforceAISecurityGate } from "./lib/securityGate";
+import { withCredits } from "./lib/gate";
 
 export const polishEmail = action({
   args: { emailText: v.string() },
@@ -14,9 +14,8 @@ export const polishEmail = action({
 
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
-    await enforceAISecurityGate(ctx, identity.subject);
 
-    const polished = await chatCompletion(
+    const polished = await withCredits(ctx, "email_polish", (meter) => chatCompletion(
       [
         {
           role: "system",
@@ -30,8 +29,8 @@ export const polishEmail = action({
         },
         { role: "user", content: args.emailText },
       ],
-      { model: "gpt-4o-mini", temperature: 0.3, costCtx: ctx }
-    );
+      { model: "gpt-4o-mini", temperature: 0.3, meter }
+    ));
 
     return { polished_text: polished.trim() };
   },

@@ -2,7 +2,6 @@ import { httpRouter } from "convex/server";
 import { httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { Webhook } from "svix";
-import { polar } from "./polar";
 
 const http = httpRouter();
 
@@ -45,8 +44,12 @@ http.route({
 
     if (type === "user.created" || type === "user.updated") {
       const clerkId = data.id as string;
-      const emailAddresses = data.email_addresses as Array<{ email_address: string }> | undefined;
-      const email = emailAddresses?.[0]?.email_address ?? "";
+      const emailAddresses = data.email_addresses as
+        | Array<{ id: string; email_address: string; verification?: { status?: string } | null }>
+        | undefined;
+      // SECURITY: only a verified primary email may be used to match accounts
+      const primary = emailAddresses?.find((e) => e.id === data.primary_email_address_id);
+      const email = primary?.verification?.status === "verified" ? primary.email_address : "";
 
       await ctx.runMutation(internal.users.getOrCreateUserInternal, { clerkId, email });
     }
@@ -54,33 +57,5 @@ http.route({
     return new Response(null, { status: 200 });
   }),
 });
-
-// Polar webhooks — handles subscription and product events
-// Only register if Polar is configured (requires POLAR_ORGANIZATION_TOKEN env var)
-if (polar) {
-  // Shared handler: map Polar subscription status to tier and update user
-  const syncSubscriptionTier = async (ctx: any, event: any) => {
-    const email = event.data.customer?.email;
-    if (!email) return;
-
-    const status = event.data.status;
-    const tier = (status === "active" || status === "trialing") ? "premium" : "free";
-    await ctx.runMutation(internal.users.updateSubscriptionTier, {
-      email,
-      subscriptionTier: tier,
-    });
-  };
-
-  polar.registerRoutes(http, {
-    path: "/polar/events",
-    events: {
-      "subscription.created": syncSubscriptionTier,
-      "subscription.updated": syncSubscriptionTier,
-      "subscription.active": syncSubscriptionTier,
-      "subscription.canceled": syncSubscriptionTier,
-      "subscription.revoked": syncSubscriptionTier,
-    },
-  });
-}
 
 export default http;

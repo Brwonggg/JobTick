@@ -5,7 +5,8 @@ import { action } from "./_generated/server";
 import { api, internal } from "./_generated/api";
 import { chatCompletionJSON } from "./lib/openai";
 import { assertMaxLength, validateExternalUrl } from "./lib/validators";
-import { enforceAISecurityGate } from "./lib/securityGate";
+import { withCredits } from "./lib/gate";
+import { BRIEFING, JOB_LINK } from "./lib/shapes";
 
 // Rewrite LinkedIn authenticated URLs to public job view URLs
 export function toPublicUrl(url: string): string {
@@ -29,14 +30,12 @@ export const addFromUrl = action({
 
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
-    await enforceAISecurityGate(ctx, identity.subject);
-
-    // SUBSCRIPTION: URL parsing is premium only
-    await ctx.runQuery(internal.subscriptions.enforcePremiumOnly, { clerkId: identity.subject });
+    const userId: any = await ctx.runQuery(internal.usage.checkStorage, { table: "applications" });
 
     const fetchUrl = toPublicUrl(args.url);
     validateExternalUrl(fetchUrl);
 
+    await withCredits(ctx, "job_link", async (meter) => {
     // Use Jina Reader to fetch and render the page as clean text (15s timeout)
     const controller = new AbortController();
     const fetchTimer = setTimeout(() => controller.abort(), 15_000);
@@ -86,7 +85,7 @@ Return only valid JSON. If a field cannot be determined, use empty string or emp
         },
         { role: "user", content: text },
       ],
-      { model: "gpt-4o-mini", temperature: 0, maxTokens: 1000, costCtx: ctx }
+      { model: "gpt-4o-mini", temperature: 0, maxTokens: 1000, meter, shape: JOB_LINK }
     );
 
     // Post-process: clean title, company, and detect remote
@@ -122,7 +121,8 @@ Return only valid JSON. If a field cannot be determined, use empty string or emp
     // Use a stable key from the URL so re-pasting the same link deduplicates
     const urlKey = args.url.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 100);
     const jobId = await ctx.runMutation(internal.jobs.upsertJob, {
-      externalId: `manual-${urlKey}`,
+      externalId: `manual-${userId}-${urlKey}`,
+      ownerId: userId,
       source: "manual",
       title: cleanTitle,
       company: cleanCompany,
@@ -141,6 +141,7 @@ Return only valid JSON. If a field cannot be determined, use empty string or emp
       jobId,
       status: "not_started",
     });
+    });
   },
 });
 
@@ -149,14 +150,15 @@ export const getInsights = action({
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
-    await enforceAISecurityGate(ctx, identity.subject);
-
-    // SUBSCRIPTION: Company Intelligence Briefing is premium only
-    await ctx.runQuery(internal.subscriptions.enforcePremiumOnly, { clerkId: identity.subject });
 
     const job = await ctx.runQuery(api.jobs.get, { id: args.jobId });
     if (!job) throw new Error("Job not found");
-    if (job.companyBriefing) return; // Already cached
+    if (job.companyBriefing) return; // Already cached, so free
+
+    const company = job.company.slice(0, 200);
+    const title = job.title.slice(0, 200);
+
+    await withCredits(ctx, "briefing", async (meter) => {
 
     // Gather context from company website (if available)
     let websiteContext = "";
@@ -165,6 +167,7 @@ export const getInsights = action({
       try {
         const wc = new AbortController();
         const wt = setTimeout(() => wc.abort(), 15_000);
+        validateExternalUrl(job.companyWebsite);
         const res = await fetch(`https://r.jina.ai/${job.companyWebsite}`, {
           headers: { "Accept": "text/plain" },
           signal: wc.signal,
@@ -180,7 +183,7 @@ export const getInsights = action({
     // Search for recent news
     let newsContext = "";
     try {
-      const searchQuery = `${job.company} engineering hiring product launch news 2025 2026`;
+      const searchQuery = `${company} engineering hiring product launch news 2025 2026`;
       const nc = new AbortController();
       const nt = setTimeout(() => nc.abort(), 15_000);
       const res = await fetch(`https://s.jina.ai/${encodeURIComponent(searchQuery)}`, {
@@ -216,15 +219,15 @@ Be factual, specific, and actionable. The candidate should walk away feeling inf
         },
         {
           role: "user",
-          content: `Company: ${job.company}
-Role: ${job.title}
-Location: ${job.location || "Not specified"}
+          content: `Company: ${company}
+Role: ${title}
+Location: ${(job.location || "Not specified").slice(0, 200)}
 Job Description: ${(job.description || "").slice(0, 3_000)}
 ${websiteContext ? `\nCompany Website Content:\n${websiteContext}` : ""}
 ${newsContext ? `\nRecent News Search Results:\n${newsContext}` : ""}`,
         },
       ],
-      { model: "gpt-4o-mini", temperature: 0.3, costCtx: ctx }
+      { model: "gpt-4o-mini", temperature: 0.3, meter, shape: BRIEFING }
     );
 
     await ctx.runMutation(internal.jobs.saveBriefing, {
@@ -237,6 +240,7 @@ ${newsContext ? `\nRecent News Search Results:\n${newsContext}` : ""}`,
         generatedAt: Date.now(),
         dataFreshness: hasLiveData ? ("live" as const) : ("ai_knowledge_only" as const),
       },
+    });
     });
   },
 });

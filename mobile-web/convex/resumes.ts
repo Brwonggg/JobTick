@@ -3,13 +3,15 @@ import { mutation, query, action } from "./_generated/server";
 import { api, internal } from "./_generated/api";
 import { chatCompletionJSON } from "./lib/openai";
 import { extractRequirements, judgeAndScore, polishResume, suggestRewrites } from "./lib/judge";
-import { findSwaps, mergePolish } from "./lib/scoring";
-import { assertMaxLength, assertMaxJsonSize, validateExternalUrl } from "./lib/validators";
+import { findSwaps, listBullets, mergePolish } from "./lib/scoring";
+import { assertMaxLength, assertMaxJsonSize, assertResumeSize, validateExternalUrl } from "./lib/validators";
+import { TAILOR, RESUME } from "./lib/shapes";
 import { rateLimiter } from "./lib/rateLimits";
-import { enforceAISecurityGate } from "./lib/securityGate";
+import { allDone, withCredits } from "./lib/gate";
 import { toPublicUrl } from "./jobActions";
-import { enforceLifetimeLimit } from "./lib/usageLimits";
-import { getEffectiveTier } from "./subscriptions";
+import { enforceStorageLimit } from "./lib/limits";
+
+const MAX_SCORED_BULLETS = 60;
 
 // ---- Queries ----
 
@@ -78,8 +80,7 @@ export const create = mutation({
       .unique();
     if (!user) throw new Error("User not found");
 
-    // SUBSCRIPTION: Free users limited to 2 resume uploads
-    await enforceLifetimeLimit(ctx, user._id, getEffectiveTier(user), "resumes", "resume_uploads");
+    await enforceStorageLimit(ctx, user._id, "resumes");
 
     const now = Date.now();
     return await ctx.db.insert("resumes", {
@@ -190,42 +191,37 @@ export const tailor = action({
 
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
-    await enforceAISecurityGate(ctx, identity.subject);
-
-    // No job link or description means a free polish, decided here and not by the client
+    // No job link or description means a cheaper polish, decided here and not by the client
     const hasJob = Boolean(jobUrl || pasted);
 
-    // SUBSCRIPTION: Free users limited to 3 tailors/month
-    if (hasJob) {
-      await ctx.runMutation(internal.subscriptions.checkAndIncrementUsage, {
-        clerkId: identity.subject,
-        feature: "resume_tailoring",
-      });
+    const record = await ctx.runQuery(api.resumes.get, { id: args.resumeId });
+    if (!record) throw new Error("Resume not found");
+
+    if (!record.parsedData) {
+      throw new Error(
+        "This resume has no parsed data. Please create a resume using the Create tab first."
+      );
+    }
+    // Saved form entries and old scores are not resume content, so no prompt sees them
+    const { formInputs: _formInputs, scores: _scores, ...resume } = record.parsedData as Record<string, any>;
+    assertResumeSize(resume);
+    // Longer lists come back with items skipped or cut off, so refuse them before charging
+    if (listBullets(resume).length > MAX_SCORED_BULLETS) {
+      throw new ConvexError(`This resume has more than ${MAX_SCORED_BULLETS} bullet points, the most the AI tools can score. Remove some and try again.`);
     }
 
-    try {
-      const record = await ctx.runQuery(api.resumes.get, { id: args.resumeId });
-      if (!record) throw new Error("Resume not found");
-
-      if (!record.parsedData) {
-        throw new Error(
-          "This resume has no parsed data. Please create a resume using the Create tab first."
-        );
-      }
-      // Saved form entries and old scores are not resume content, so no prompt sees them
-      const { formInputs: _formInputs, scores: _scores, ...resume } = record.parsedData as Record<string, any>;
-
+    return await withCredits(ctx, hasJob ? "tailor" : "polish", async (meter): Promise<any> => {
       if (!hasJob) {
-        const polished = await polishResume(ctx, resume);
+        const polished = await polishResume(meter, resume);
         const tailored = mergePolish(resume, polished);
-        const [before, after] = await Promise.all([
-          judgeAndScore(ctx, resume, null),
-          judgeAndScore(ctx, tailored, null),
+        const [before, after] = await allDone<[any, any]>([
+          judgeAndScore(meter, resume, null),
+          judgeAndScore(meter, tailored, null),
         ]);
         return {
           tailored_resume: tailored,
           insights: { key_changes: Array.isArray(polished?.key_changes) ? polished.key_changes : [] },
-          scores: buildScores("polish", before, await suggestRewrites(ctx, after), []),
+          scores: buildScores("polish", before, await suggestRewrites(meter, after), []),
         };
       }
 
@@ -239,7 +235,7 @@ export const tailor = action({
         });
         jobDescription = response.ok ? (await response.text()).slice(0, 15_000) : "";
       }
-      const requirements = jobDescription.length < 50 ? null : await extractRequirements(ctx, jobDescription);
+      const requirements = jobDescription.length < 50 ? null : await extractRequirements(meter, jobDescription);
       if (!requirements) {
         throw new ConvexError(
           pasted
@@ -248,7 +244,7 @@ export const tailor = action({
         );
       }
 
-      const result = await chatCompletionJSON(
+      const result: any = await chatCompletionJSON(
         [
           {
             role: "system",
@@ -350,7 +346,7 @@ Return only the JSON object, no markdown.`,
             content: `Resume:\n${JSON.stringify(resume, null, 2)}\n\nJob Description:\n${jobDescription}`,
           },
         ],
-        { model: "gpt-4o-mini", temperature: 0.3, costCtx: ctx }
+        { model: "gpt-4o-mini", temperature: 0.3, maxTokens: 6_000, meter, shape: TAILOR }
       );
 
       // Awards and interests must survive tailoring unchanged (reordering allowed)
@@ -387,23 +383,14 @@ Return only the JSON object, no markdown.`,
       }
 
       if (!tailored) throw new Error("AI returned an invalid response. Please try again.");
-      const [before, after] = await Promise.all([
-        judgeAndScore(ctx, resume, requirements),
-        judgeAndScore(ctx, tailored, requirements),
+      const [before, after] = await allDone<[any, any]>([
+        judgeAndScore(meter, resume, requirements),
+        judgeAndScore(meter, tailored, requirements),
       ]);
 
       const swaps = findSwaps(resume, tailored, before, after);
-      return { ...result, scores: buildScores("job", before, await suggestRewrites(ctx, after), swaps) };
-    } catch (err) {
-      // Give the credit back so a failed request does not use up the free quota
-      if (hasJob) {
-        await ctx.runMutation(internal.subscriptions.refundUsage, {
-          clerkId: identity.subject,
-          feature: "resume_tailoring",
-        });
-      }
-      throw err;
-    }
+      return { ...result, scores: buildScores("job", before, await suggestRewrites(meter, after), swaps) };
+    });
   },
 });
 
@@ -426,11 +413,8 @@ export const formatFromForm = action({
 
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
-    await enforceAISecurityGate(ctx, identity.subject);
 
-    const prompt = `You are a professional resume writer. The user has provided information about their background. Parse this into a structured, professional resume.
-
-## User Input
+    const input = `## User Input
 
 ### Personal Information
 ${args.personalText || "Not provided"}
@@ -445,7 +429,9 @@ ${args.experienceText}
 ${args.projectsText}
 
 ### Technical Skills
-${args.skillsText}
+${args.skillsText}`;
+
+    const instructions = `You are a professional resume writer. The user message holds information about their background. Parse it into a structured, professional resume.
 
 ## Instructions
 - Extract and structure ALL information provided
@@ -513,19 +499,12 @@ ${args.skillsText}
 
 Return only the JSON, no additional text.`;
 
-    const result = await chatCompletionJSON(
+    return await withCredits(ctx, "form_format", (meter) => chatCompletionJSON(
       [
-        {
-          role: "system",
-          content:
-            "You are an expert resume writer. Parse user input into structured, professional resume data. Return only valid JSON.",
-        },
-        { role: "user", content: prompt },
+        { role: "system", content: instructions },
+        { role: "user", content: input },
       ],
-      { model: "gpt-4o-mini", temperature: 0.3, costCtx: ctx }
-    );
-
-    return result;
+      { model: "gpt-4o-mini", temperature: 0.3, maxTokens: 8_000, meter, shape: RESUME }
+    ));
   },
 });
-
