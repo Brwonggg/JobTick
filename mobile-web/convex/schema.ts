@@ -32,11 +32,13 @@ export default defineSchema({
       v.literal("student"),
       v.literal("graduate")
     ),
-    subscriptionTier: v.union(v.literal("free"), v.literal("premium")),
+    // Unused since the paywall was removed. Delete after users:clearPlanFields has run on production.
+    subscriptionTier: v.optional(v.union(v.literal("free"), v.literal("premium"))),
     preferences: v.optional(v.record(v.string(), v.union(v.string(), v.boolean(), v.number()))),
     bannedAt: v.optional(v.number()),
     devTestingFree: v.optional(v.boolean()),
     rateLimitViolations: v.optional(v.number()),
+    violationsSince: v.optional(v.number()),
     createdAt: v.number(),
     updatedAt: v.number(),
   })
@@ -57,6 +59,7 @@ export default defineSchema({
   jobs: defineTable({
     externalId: v.optional(v.string()),
     source: v.string(),
+    ownerId: v.optional(v.id("users")), // set on manual jobs, which only the owner may see
     title: v.string(),
     company: v.string(),
     location: v.optional(v.string()),
@@ -89,6 +92,7 @@ export default defineSchema({
   })
     .index("by_externalId_source", ["externalId", "source"])
     .index("by_isActive", ["isActive"])
+    .index("by_ownerId", ["ownerId"])
     .searchIndex("search_title", { searchField: "title" })
     .searchIndex("search_company", { searchField: "company" }),
 
@@ -165,13 +169,12 @@ export default defineSchema({
     createdAt: v.number(),
   }),
 
-  usageTracking: defineTable({
+  // AI credits each user has spent today
+  aiCredits: defineTable({
     userId: v.id("users"),
-    feature: v.string(), // "resume_tailoring", "ats_score", "interview_prep"
-    count: v.number(),
-    periodStart: v.number(), // start of current month (epoch ms)
-  })
-    .index("by_userId_feature", ["userId", "feature"]),
+    dayStart: v.number(),
+    used: v.number(),
+  }).index("by_userId", ["userId"]),
 
   dailyCompletions: defineTable({
     userId: v.id("users"),
@@ -209,6 +212,9 @@ export default defineSchema({
     monthlyBudgetCap: v.number(), // max monthly spend in USD
     currentMonthSpend: v.number(), // accumulated estimated cost this month
     currentMonthStart: v.number(), // epoch ms of month start (for auto-reset)
+    dailyBudgetCap: v.optional(v.number()),
+    currentDaySpend: v.optional(v.number()),
+    currentDayStart: v.optional(v.number()),
   }),
 
   companyResources: defineTable({

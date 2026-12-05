@@ -1,11 +1,10 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useQuery, useAction, useMutation } from 'convex/react';
 import { api } from '../../convex/_generated/api';
-import { useSubscription } from '../hooks/useSubscription';
 import { cleanErrorMessage } from '../hooks/useErrorToast';
-import UpgradePrompt from '../components/UpgradePrompt';
 import SuggestionCard from '../components/SuggestionCard';
 import { QUESTION_BANK } from '../data/interviewQuestions';
+import Cost from '../components/Cost';
 
 const CATEGORY_LABELS = {
   behavioral: 'Behavioral',
@@ -67,7 +66,6 @@ function loadSaved() {
 }
 
 function InterviewPrepScreen() {
-  const { canInterviewPrep, canInterviewCoach, isPremium, usage } = useSubscription();
   const resumesQuery = useQuery(api.resumes.list);
   const applicationsQuery = useQuery(api.applications.list);
   const allJobsQuery = useQuery(api.jobs.list, { limit: 100 });
@@ -321,7 +319,7 @@ function InterviewPrepScreen() {
             style={{ fontSize: '13px', gap: '6px' }}
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
-            {generating ? 'Regenerating...' : 'Regenerate'}
+            {generating ? 'Regenerating...' : <>Regenerate<Cost tool="interview_prep" /></>}
           </button>
         </div>
 
@@ -429,6 +427,7 @@ function InterviewPrepScreen() {
               placeholder="Type your answer here... Try to use the STAR method (Situation, Task, Action, Result)."
               value={coachResponse}
               onChange={(e) => setCoachResponse(e.target.value)}
+              maxLength={8000}
               rows={8}
               style={{ marginTop: '12px' }}
             />
@@ -450,16 +449,11 @@ function InterviewPrepScreen() {
               className="btn btn-primary"
               style={{ width: '100%', marginTop: '8px' }}
               onClick={handleAssess}
-              disabled={coachLoading || coachResponse.trim().length < 20 || !canInterviewCoach}
+              disabled={coachLoading || coachResponse.trim().length < 20}
             >
-              {coachLoading ? 'Analyzing your response...' : 'Get AI Assessment'}
+              {coachLoading ? 'Analyzing your response...' : <>Get AI Assessment<Cost tool="interview_coach" /></>}
             </button>
 
-            {!isPremium && (
-              <div style={{ marginTop: '8px' }}>
-                <UpgradePrompt feature="interview coaching" remaining={usage?.interviewCoach?.remaining} limit={usage?.interviewCoach?.limit} compact />
-              </div>
-            )}
 
             {loadingOverlay(coachLoading, 'Analyzing Your Response', 'Our AI coach is reviewing your answer...')}
           </div>
@@ -795,16 +789,6 @@ function InterviewPrepScreen() {
           <div style={{ color: '#EF4444', fontSize: '14px', marginBottom: '8px' }}>{error}</div>
         )}
 
-        {!isPremium && (
-          <div style={{ marginBottom: '12px' }}>
-            <UpgradePrompt
-              feature="interview preps"
-              remaining={usage?.interviewPrep?.remaining}
-              limit={usage?.interviewPrep?.limit}
-              compact
-            />
-          </div>
-        )}
 
         <button
           className="btn btn-primary"
@@ -812,7 +796,7 @@ function InterviewPrepScreen() {
           onClick={handleGenerate}
           disabled={generating || !effectiveResumeId}
         >
-          {generating ? 'Generating prep...' : 'Generate Interview Prep'}
+          {generating ? 'Generating prep...' : <>Generate Interview Prep<Cost tool="interview_prep" /></>}
         </button>
       </div>
 

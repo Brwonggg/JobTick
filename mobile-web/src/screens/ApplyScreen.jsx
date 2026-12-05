@@ -1,9 +1,9 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useAction } from 'convex/react';
 import { api } from '../../convex/_generated/api';
-import { useSubscription } from '../hooks/useSubscription';
-import UpgradePrompt from '../components/UpgradePrompt';
+import Cost from '../components/Cost';
+import { cleanErrorMessage } from '../hooks/useErrorToast';
 
 const INSIGHT_TIPS = [
   'Scanning company website and recent news...',
@@ -34,13 +34,11 @@ function ApplyScreen() {
   const { state } = useLocation();
   const navigate = useNavigate();
 
-  const { canUseCompanyBriefing } = useSubscription();
   const [showCopyToast, setShowCopyToast] = useState(false);
   const [briefingLoading, setBriefingLoading] = useState(false);
   const [briefingError, setBriefingError] = useState('');
   const [insightTip, setInsightTip] = useState(0);
   const [insightTipAnim, setInsightTipAnim] = useState('');
-  const triggeredRef = useRef(false);
 
   // Always query from DB so we reactively get the briefing after it's saved.
   // Use navigation state as fallback for instant first render.
@@ -49,21 +47,17 @@ function ApplyScreen() {
 
   const generateInsights = useAction(api.jobActions.getInsights);
 
-  // Auto-generate briefing on mount if not cached (premium only)
-  useEffect(() => {
-    if (!canUseCompanyBriefing) return;
-    if (!job || job.companyBriefing || triggeredRef.current || briefingLoading) return;
-    if (!job.description?.trim()) return;
-    triggeredRef.current = true;
+  // The briefing costs credits, so it only runs when asked for
+  const handleBriefing = () => {
     setBriefingLoading(true);
     setBriefingError('');
     generateInsights({ jobId })
       .catch(err => {
         console.error('Failed to generate briefing:', err);
-        setBriefingError('Failed to generate briefing. Please try again.');
+        setBriefingError(cleanErrorMessage(err.message) || 'Failed to generate briefing. Please try again.');
       })
       .finally(() => setBriefingLoading(false));
-  }, [job, jobId, generateInsights, briefingLoading, canUseCompanyBriefing]);
+  };
 
   // Rotate insight tips while loading
   useEffect(() => {
@@ -165,16 +159,9 @@ function ApplyScreen() {
       )}
 
       {/* Company Intelligence Briefing */}
-      {canUseCompanyBriefing && !job.description?.trim() ? (
+      {!job.description?.trim() ? (
         <div className="intel-section">
           <p className="text-muted">Company insights are not available for manually added jobs.</p>
-        </div>
-      ) : !canUseCompanyBriefing ? (
-        <div style={{ margin: '20px 0' }}>
-          <UpgradePrompt
-            feature="Company Intelligence Briefing"
-            message="Get AI-generated company research, values analysis, team priorities, and recent news to prepare for your interviews. Available on the Pro plan."
-          />
         </div>
       ) : briefingLoading ? (
         <div className="intel-loading-rich">
@@ -215,23 +202,12 @@ function ApplyScreen() {
             <div className="briefing-content">{briefing.recentNews}</div>
           </div>
         </>
-      ) : briefingError ? (
-        <div className="intel-section">
-          <p className="text-muted">{briefingError}</p>
-          <button
-            className="action-btn action-btn-primary"
-            style={{ marginTop: '8px' }}
-            onClick={() => {
-              triggeredRef.current = false;
-              setBriefingError('');
-            }}
-          >
-            Retry
-          </button>
-        </div>
       ) : (
         <div className="intel-section">
-          <p className="text-muted">Preparing company briefing...</p>
+          <p className="text-muted">{briefingError || 'Get company values, team priorities, role fit and recent news.'}</p>
+          <button className="action-btn action-btn-primary" style={{ marginTop: '8px' }} onClick={handleBriefing}>
+            Generate company briefing<Cost tool="briefing" />
+          </button>
         </div>
       )}
 

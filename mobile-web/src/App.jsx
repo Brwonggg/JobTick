@@ -16,7 +16,7 @@ import JobDetailScreen from './screens/JobDetailScreen';
 import LandingPage from './screens/LandingPage';
 import TopNav from './components/TopNav';
 import BottomNav from './components/BottomNav';
-import UpgradeBanner from './components/UpgradeBanner';
+import CreditsBar from './components/CreditsBar';
 import { ConvexError } from 'convex/values';
 import AuthGuard from './components/AuthGuard';
 import { ErrorToastProvider, cleanErrorMessage } from './hooks/useErrorToast';
@@ -98,7 +98,7 @@ function AppLayout() {
   return (
     <div className="app-container">
       <TopNav />
-      {!hideSidebar && <UpgradeBanner />}
+      {!hideSidebar && <div className="app-content"><CreditsBar /></div>}
       <div className={hideSidebar ? '' : 'app-content'}>
         <ErrorBoundary key={location.pathname}>
           <Routes>

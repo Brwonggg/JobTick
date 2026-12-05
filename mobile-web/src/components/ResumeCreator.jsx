@@ -9,6 +9,7 @@ import { pickProjectLink } from '../utils/links';
 import { LANGUAGE_OPTIONS, TECHNOLOGY_GROUPS, LIBRARY_OPTIONS } from '../data/skillOptions';
 import { useErrorToast, cleanErrorMessage } from '../hooks/useErrorToast';
 import { EXTRA_KEYS, skillLabel, skillsHeading, orderedSkillEntries, normalizeSkills, tidyLibraryNames } from '../utils/skillSections';
+import Cost from './Cost';
 
 const STEPS = [
   {
@@ -1566,7 +1567,7 @@ ${[proj.summary, proj.impact1, proj.impact2].map(l => (l || '').trim()).filter(B
         <div className="creator-form-fields">
           <div className="experience-entry">
             <div className="form-field">
-              <label className="field-label">Import from GitHub (optional)</label>
+              <label className="field-label">Import from GitHub (optional)<Cost tool="github_import" each /></label>
               <div style={{ display: 'flex', gap: 8 }}>
                 <input
                   type="text"
@@ -1660,7 +1661,7 @@ ${[proj.summary, proj.impact1, proj.impact2].map(l => (l || '').trim()).filter(B
           onClick={handleNext}
           disabled={!canProceed() || ghBusy}
         >
-          {step === STEPS.length - 1 ? 'Generate Resume' : 'Next'}
+          {step === STEPS.length - 1 ? <>Generate Resume<Cost tool="form_format" /></> : 'Next'}
         </button>
       </div>
 

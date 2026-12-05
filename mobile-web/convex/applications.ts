@@ -2,8 +2,8 @@ import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { assertMaxLength, assertInEnum, APPLICATION_STATUSES } from "./lib/validators";
 import { rateLimiter } from "./lib/rateLimits";
-import { enforceLifetimeLimit } from "./lib/usageLimits";
-import { getEffectiveTier } from "./subscriptions";
+import { enforceStorageLimit } from "./lib/limits";
+import { canSee } from "./lib/jobAccess";
 
 export const list = query({
   args: {},
@@ -97,8 +97,8 @@ export const create = mutation({
       .unique();
     if (!user) throw new Error("User not found");
 
-    // SUBSCRIPTION: Free users limited to 10 applications
-    await enforceLifetimeLimit(ctx, user._id, getEffectiveTier(user), "applications", "applications");
+    await enforceStorageLimit(ctx, user._id, "applications");
+    if (!canSee(await ctx.db.get(args.jobId), user._id)) throw new Error("Job not found");
 
     const now = Date.now();
     return await ctx.db.insert("applications", {

@@ -8,13 +8,11 @@ import SuggestionCard from '../components/SuggestionCard';
 import LinkArrow from '../components/LinkArrow';
 import ResumeCreator from '../components/ResumeCreator';
 import ResumeViewer from '../components/ResumeViewer';
-import { useSubscription } from '../hooks/useSubscription';
 import { useErrorToast, cleanErrorMessage } from '../hooks/useErrorToast';
-import UpgradePrompt from '../components/UpgradePrompt';
 import { skillLabel, skillsHeading, orderedSkillEntries, tidyLibraryNames } from '../utils/skillSections';
+import Cost from '../components/Cost';
 
 function ProfileScreen() {
-  const { isPremium, canUploadResume, canTailor, canUsePdfParsing, usage } = useSubscription();
   const { showErrorToast } = useErrorToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState(() => searchParams.get('tab') || 'resumes');
@@ -126,6 +124,7 @@ function ProfileScreen() {
     setUploadError('');
 
     try {
+      if (uploadFile.size > 5 * 1024 * 1024) throw new Error('That PDF is larger than 5 MB. Please upload a smaller file.');
       // 1. Get Convex storage upload URL
       const uploadUrl = await generateUploadUrl();
 
@@ -358,22 +357,6 @@ function ProfileScreen() {
             <>
               <div className="card">
                 <div className="card-title">Upload New Resume</div>
-                {!isPremium && usage?.resumeUploads && (
-                  <div style={{ marginBottom: '12px' }}>
-                    <UpgradePrompt
-                      feature="resume uploads"
-                      remaining={usage.resumeUploads.remaining}
-                      limit={usage.resumeUploads.limit}
-                      compact
-                      lifetime
-                    />
-                  </div>
-                )}
-                {!canUsePdfParsing && (
-                  <div style={{ marginBottom: '12px', fontSize: '12px', color: 'var(--text-muted)', background: 'var(--blue-100)', padding: '8px 12px', borderRadius: 'var(--radius)' }}>
-                    AI PDF parsing is a Pro feature. Free users can use the Create tab instead.
-                  </div>
-                )}
                 {uploadError && <div className="alert alert-error">{uploadError}</div>}
 
                 <div
@@ -423,7 +406,7 @@ function ProfileScreen() {
                       disabled={uploading}
                       style={{ marginTop: '12px' }}
                     >
-                      {uploading ? 'Uploading & Parsing...' : 'Upload Resume'}
+                      {uploading ? 'Uploading & Parsing...' : <>Upload Resume<Cost tool="pdf_parse" /></>}
                     </button>
                   </form>
                 )}
@@ -756,7 +739,7 @@ function ProfileScreen() {
                         {rec.action_step && (
                           <div style={{ marginTop: '16px', paddingTop: '16px', borderTop: '1px solid var(--border)', fontSize: '14px' }}>
                             <span style={{ fontWeight: 600, color: 'var(--charcoal)' }}>Next step: </span>
-                            {rec.action_step.startsWith('http') ? (
+                            {rec.action_step.startsWith('https://') ? (
                               <a href={rec.action_step} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--blue-600)', textDecoration: 'none' }}>{rec.action_step}</a>
                             ) : (
                               <span style={{ color: 'var(--slate-600)' }}>{rec.action_step}</span>
@@ -995,23 +978,14 @@ function ProfileScreen() {
                     />
                   </div>
 
-                  {!isPremium && usage?.resumeTailoring && (
-                    <div style={{ marginBottom: '12px' }}>
-                      <UpgradePrompt
-                        feature="resume tailors"
-                        remaining={usage.resumeTailoring.remaining}
-                        limit={usage.resumeTailoring.limit}
-                        compact
-                      />
-                    </div>
-                  )}
 
                   <button
                     type="submit"
                     className="btn btn-primary"
-                    disabled={!selectedResume || !resumes.find(r => r._id === selectedResume)?.parsedData || (!canTailor && Boolean(jobUrl.trim() || jobText.trim()))}
+                    disabled={!selectedResume || !resumes.find(r => r._id === selectedResume)?.parsedData}
                   >
                     {jobUrl.trim() || jobText.trim() ? 'Tailor Resume' : 'Polish Resume'}
+                    <Cost tool={jobUrl.trim() || jobText.trim() ? 'tailor' : 'polish'} />
                   </button>
                 </form>
               )}

@@ -55,12 +55,6 @@ const FocusIcon = () => (
   </svg>
 );
 
-const CheckIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#22c55e" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-    <polyline points="20 6 9 17 4 12" />
-  </svg>
-);
-
 const ClipboardIcon = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
     <rect x="5" y="2" width="14" height="20" rx="2" />
@@ -100,7 +94,6 @@ const ease = [0.16, 1, 0.3, 1];
 function LandingPage() {
   const navigate = useNavigate();
   const [scrolled, setScrolled] = useState(false);
-  const [isQuarterly, setIsQuarterly] = useState(false);
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
   const featureRefs = useRef([]);
   // Scroll detection for sticky header
@@ -165,7 +158,6 @@ function LandingPage() {
             <nav className="lp-nav">
               <button onClick={() => window.scrollTo({ top: document.getElementById('about').getBoundingClientRect().top + window.scrollY + 20, behavior: 'smooth' })}>About</button>
               <button onClick={() => window.scrollTo({ top: document.getElementById('features').getBoundingClientRect().top + window.scrollY - 200, behavior: 'smooth' })}>Features</button>
-              <button onClick={() => window.scrollTo({ top: document.getElementById('pricing').getBoundingClientRect().top + window.scrollY + 45, behavior: 'smooth' })}>Pricing</button>
             </nav>
           </div>
 
@@ -294,115 +286,6 @@ function LandingPage() {
                 <p className="lp-feature-desc">{feat.description}</p>
               </div>
             ))}
-          </div>
-        </section>
-        {/* Pricing Section */}
-        <section className="lp-pricing" id="pricing">
-          <div className="lp-pricing-header">
-            <motion.h2
-              className="lp-pricing-title"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-            >
-              Simple, transparent pricing.
-            </motion.h2>
-            <motion.p
-              className="lp-pricing-sub"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.1 }}
-            >
-              Start free, upgrade when you're ready.
-            </motion.p>
-            <motion.div
-              className="lp-pricing-toggle-wrap"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.2 }}
-            >
-              <div className="lp-pricing-toggle">
-                <button
-                  className={`lp-pricing-toggle-btn${!isQuarterly ? ' active' : ''}`}
-                  onClick={() => setIsQuarterly(false)}
-                >
-                  Monthly
-                </button>
-                <button
-                  className={`lp-pricing-toggle-btn lp-pricing-toggle-btn-quarterly${isQuarterly ? ' active' : ''}`}
-                  onClick={() => setIsQuarterly(true)}
-                >
-                  Quarterly <span className="lp-pricing-discount">-33%</span>
-                </button>
-                <div
-                  className="lp-pricing-toggle-pill"
-                  style={{ transform: isQuarterly ? 'translateX(140px)' : 'translateX(0)' }}
-                />
-              </div>
-            </motion.div>
-          </div>
-
-          <div className="lp-pricing-cards">
-            <motion.div
-              className="lp-pricing-card"
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              whileHover={{ y: -8, transition: { type: 'tween', duration: 0.25, ease: [0.16, 1, 0.3, 1] } }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6, y: { duration: 0.35, ease: [0.22, 1, 0.36, 1] } }}
-            >
-              <h3 className="lp-pricing-plan-name">Free</h3>
-              <div className="lp-pricing-price">
-                <span className="lp-pricing-amount">$0</span>
-              </div>
-              <p className="lp-pricing-features-label">INCLUDED FEATURES</p>
-              <ul className="lp-pricing-features">
-                <li><CheckIcon /> 10 applications, manual only</li>
-                <li><CheckIcon /> Resume creator (unlimited)</li>
-                <li><CheckIcon /> 2 resume uploads</li>
-                <li><CheckIcon /> 3 resume tailors / month</li>
-                <li><CheckIcon /> ATS score + comparison (3 uses)</li>
-                <li><CheckIcon /> 1 interview prep / month</li>
-                <li><CheckIcon /> Email Templates</li>
-                <li><CheckIcon /> PDF export</li>
-              </ul>
-              <button className="lp-pricing-btn-primary" onClick={() => navigate('/register')}>
-                Get started
-              </button>
-            </motion.div>
-
-            <motion.div
-              className="lp-pricing-card lp-pricing-card-pro"
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              whileHover={{ y: -8, transition: { type: 'tween', duration: 0.25, ease: [0.16, 1, 0.3, 1] } }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: 0.1, y: { duration: 0.35, ease: [0.22, 1, 0.36, 1] } }}
-            >
-              <div className="lp-pricing-badge">Most popular</div>
-              <h3 className="lp-pricing-plan-name">Pro</h3>
-              <div className="lp-pricing-price">
-                <span className="lp-pricing-amount">${isQuarterly ? '12' : '18'}</span>
-                <span className="lp-pricing-period">/mo</span>
-              </div>
-              <p className="lp-pricing-features-label">EVERYTHING IN FREE, PLUS</p>
-              <ul className="lp-pricing-features">
-                <li><CheckIcon /> Unlimited applications + URL parsing</li>
-                <li><CheckIcon /> Unlimited resume uploads</li>
-                <li><CheckIcon /> Unlimited resume tailoring</li>
-                <li><CheckIcon /> Unlimited ATS scores + comparison</li>
-                <li><CheckIcon /> Unlimited interview prep</li>
-                <li><CheckIcon /> Career gap analysis</li>
-                <li><CheckIcon /> Company insights</li>
-                <li><CheckIcon /> Sankey diagram analytics</li>
-                <li><CheckIcon /> Conversion rate stats</li>
-              </ul>
-              <button className="lp-pricing-btn-primary" onClick={() => navigate(`/register?plan=pro&interval=${isQuarterly ? 'quarterly' : 'monthly'}`)}>
-                Get started
-              </button>
-            </motion.div>
           </div>
         </section>
       </main>
