@@ -32,11 +32,8 @@ export default defineSchema({
       v.literal("student"),
       v.literal("graduate")
     ),
-    // Unused since the paywall was removed. Delete after users:clearPlanFields has run on production.
-    subscriptionTier: v.optional(v.union(v.literal("free"), v.literal("premium"))),
     preferences: v.optional(v.record(v.string(), v.union(v.string(), v.boolean(), v.number()))),
     bannedAt: v.optional(v.number()),
-    devTestingFree: v.optional(v.boolean()),
     rateLimitViolations: v.optional(v.number()),
     violationsSince: v.optional(v.number()),
     createdAt: v.number(),

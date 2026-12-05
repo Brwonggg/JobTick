@@ -124,18 +124,6 @@ export const getCurrentUser = query({
   },
 });
 
-// One-off: clear the old plan fields. Once run everywhere, remove them from the schema.
-export const clearPlanFields = internalMutation({
-  args: {},
-  handler: async (ctx) => {
-    const users = await ctx.db.query("users").collect();
-    for (const user of users) {
-      await ctx.db.patch(user._id, { subscriptionTier: undefined, devTestingFree: undefined });
-    }
-    return users.length;
-  },
-});
-
 // Cascade delete: removes a user and all their related data
 export const deleteUserAndData = internalMutation({
   args: { userId: v.id("users") },
